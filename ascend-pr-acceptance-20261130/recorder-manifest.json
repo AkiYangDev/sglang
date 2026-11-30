@@ -1,0 +1,20 @@
+{
+  "base": "fd3c7f64615b944acd43c76e4f494158accb34e0",
+  "head": "7d323f542ff92d96878b124b24ca8009ad9d0671",
+  "tree": "a87dc046e0195a7946f6030fe53461227a6b4c07",
+  "files": {
+    "python/sglang/srt/eplb/expert_distribution.py": {
+      "base": "a9e28f5e18f2155bccf8d994c3ed4f2c3f786960a4863f3641aa96b19d75c81b",
+      "candidate": "ef8fb2c29496d9c7e85dfd01c19c35af483ec7d0da61911b7a6178df4985af5b"
+    },
+    "python/sglang/srt/hardware_backend/npu/moe/topk.py": {
+      "base": "516ee35f681b233a43936514cc9232c3b8b69df93c831f306b1f41e0563235f1",
+      "candidate": "ffc48b003f5edb08ae1aeb6d6f28cc096d18b402d7db27413c5f4ac6589c1dec"
+    },
+    "python/sglang/srt/layers/moe/hash_topk.py": {
+      "base": "df33ba182a08e8fe26127ad92c49c55256e1d99ddcfc4ac4b3aceaf290a8804b",
+      "candidate": "88af5d7d96218507ec1e835f977d09d51886eec5da7394de6a040af4c19b3759"
+    }
+  }
+}
+
