@@ -57,6 +57,7 @@ from sglang.srt.distributed.parallel_state import inplace_all_reduce
 from sglang.srt.environ import envs
 from sglang.srt.hf_transformers.tokenizer import get_tokenizer
 from sglang.srt.layers.dp_attention import (
+    DpPaddingMode,
     attn_cp_all_gather_into_tensor,
     dp_gather_replicate,
     dp_reduce_scatter_tensor,
@@ -70,6 +71,7 @@ from sglang.srt.layers.linear import ReplicatedLinear
 from sglang.srt.layers.quantization.base_config import QuantizationConfig
 from sglang.srt.layers.utils.common import add_prefix
 from sglang.srt.managers.req_types import MM_PAD_SHIFT_VALUE
+from sglang.srt.model_executor.cuda_graph_config import Backend
 from sglang.srt.model_executor.forward_batch_info import ForwardBatch
 from sglang.srt.model_executor.runner_backend_utils.breakable_cuda_graph.breakable_cuda_graph import (
     eager_on_graph,
@@ -82,10 +84,12 @@ from sglang.srt.model_executor.runner_backend_utils.tc_piecewise_cuda_graph impo
 )
 from sglang.srt.runtime_context import (
     get_context,
+    get_disagg,
     get_exec,
     get_model,
     get_parallel,
     get_serving,
+    get_spec,
 )
 from sglang.srt.utils import is_cuda, is_gfx95_supported, is_hip, is_npu
 
@@ -1704,8 +1708,12 @@ class EngramEmbedding(nn.Module):
     def _dp_sharded_lookup(
         self, indices: torch.Tensor, forward_batch: Optional[ForwardBatch]
     ) -> torch.Tensor:
-        """Gather DP ranks' indices before looking up TP-sharded rows."""
+        """Look up the DP ranks' indices in the TP-sharded table."""
         assert forward_batch is not None, "the DP engram lookup needs the batch"
+        if (sizes := self._dp_column_exchange_sizes(forward_batch)) is not None:
+            out = self._dp_column_exchange_lookup(indices, sizes)
+            return out.view(*indices.shape, self.dim)
+
         exchanges = (EngramLookup.REDUCE_SCATTER, EngramLookup.ALL_TO_ALL)
         sizes = (
             self._dp_sizes(indices, forward_batch) if self.lookup in exchanges else None
@@ -1723,6 +1731,73 @@ class EngramEmbedding(nn.Module):
         else:
             out = self._dp_all_to_all_lookup(ids, sizes)
         return out.view(*indices.shape, self.dim)
+
+    def _dp_column_exchange_sizes(
+        self, forward_batch: ForwardBatch
+    ) -> Optional[list[int]]:
+        if (
+            not envs.SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE.get()
+            or self.lookup != EngramLookup.ALL_REDUCE
+            or self.host_table is not None
+            or not self._cols_per_rank
+            or not forward_batch.is_extend_in_batch
+            or forward_batch.dp_padding_mode is not DpPaddingMode.SUM_LEN
+            or world_dp_gather_enabled()
+            or envs.SGLANG_SCHEDULER_SKIP_ALL_GATHER.get()
+        ):
+            return None
+
+        from sglang.srt.hardware_backend.npu.utils import is_npu_arch35
+
+        parallel, disagg, execution = get_parallel(), get_disagg(), get_exec()
+        if (
+            not is_npu_arch35()
+            or parallel.nnodes != 1
+            or parallel.attn_cp_size != 1
+            or self.tp_size != parallel.attn_dp_size
+            or self.tp_size != 8
+            or disagg.disaggregation_mode != "prefill"
+            or disagg.enable_pd_role_switch
+            or get_spec().speculative_algorithm is not None
+            or execution.graph.cuda_graph_config.prefill.backend != Backend.DISABLED
+            or execution.overlap.enable_single_batch_overlap
+            or execution.overlap.enable_two_batch_overlap
+        ):
+            return None
+
+        # Use the scheduler's shared, unpadded counts. A rank-local decision
+        # could put different collectives at the same position in the TP group.
+        sizes = get_dp_global_num_tokens()
+        if (
+            sizes is None
+            or len(sizes) != self.tp_size
+            or sizes[0] <= 0
+            or any(size != sizes[0] for size in sizes)
+        ):
+            return None
+        return sizes
+
+    def _dp_column_exchange_lookup(
+        self, indices: torch.Tensor, sizes: list[int]
+    ) -> torch.Tensor:
+        group = get_parallel().tp_group
+        # The hasher emits IDs within each column's table range. The table
+        # assigns contiguous column groups to TP ranks in group order.
+        packed = (
+            indices.reshape(sizes[0], self.tp_size, self._cols_per_rank)
+            .transpose(0, 1)
+            .contiguous()
+        )
+        received = torch.empty_like(packed)
+        group.all_to_all_single(received.view(-1), packed.view(-1))
+        values = self._owned_rows(received.flatten(0, 1))
+        # Match the default lookup, which adds zeros from the other shards.
+        received_rows = self._dp_exchange_column_rows(values.add_(0.0), sizes)
+        return (
+            received_rows.view(self.tp_size, sizes[0], -1)
+            .transpose(0, 1)
+            .reshape(sizes[0], -1)
+        )
 
     def _dp_reduce_scatter_lookup(
         self, ids: torch.Tensor, sizes: list[int]
@@ -1745,11 +1820,20 @@ class EngramEmbedding(nn.Module):
         its part, 1/tp of the bytes a reduce-scatter moves. Hash ids are [token,
         n-gram size, head], so the columns are in that order."""
         parallel = get_parallel()
-        group = parallel.tp_group
-        k, n = self._cols_per_rank, sizes[parallel.attn_dp_rank]
+        k = self._cols_per_rank
         start = parallel.tp_rank * k
         own = ids.flatten(1)[:, start : start + k].contiguous()
-        values = self._owned_rows(own).view(own.shape[0], -1)
+        recv = self._dp_exchange_column_rows(self._owned_rows(own), sizes)
+        # [source rank, token, its columns] -> [token, columns in rank order]
+        return engram_rows_to_token_major(recv, self.tp_size)
+
+    def _dp_exchange_column_rows(
+        self, values: torch.Tensor, sizes: list[int]
+    ) -> torch.Tensor:
+        parallel = get_parallel()
+        group = parallel.tp_group
+        n = sizes[parallel.attn_dp_rank]
+        values = values.flatten(1)
         recv = values.new_empty((self.tp_size * n, values.shape[1]))
         if len(set(sizes)) > 1:
             torch.distributed.all_to_all_single(
@@ -1762,8 +1846,7 @@ class EngramEmbedding(nn.Module):
         else:
             # Equal counts (MAX_LEN batches, CUDA graphs) take the fixed-size collective.
             group.all_to_all_single(recv.view(-1), values.view(-1))
-        # [source rank, token, its columns] -> [token, columns in rank order]
-        return engram_rows_to_token_major(recv, self.tp_size)
+        return recv
 
     def _dp_sizes(
         self, indices: torch.Tensor, forward_batch: ForwardBatch

@@ -43,6 +43,11 @@ This document provides a list of commonly used environment variables and aims to
       <td><code>false</code></td>
     </tr>
     <tr>
+      <td><code>SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE</code></td>
+      <td>Set to <code>1</code> on every rank before startup to exchange Engram hash IDs by table column on a fixed, eager Ascend 950 Prefill worker. Use device-resident shards, the default Engram lookup, single-node TP8 and attention DP8, CP1, and the scheduler's DP metadata gather. Disable speculation and single- and two-batch overlap. Batches with empty, uneven, or padded ranks use the existing lookup.</td>
+      <td><code>false</code></td>
+    </tr>
+    <tr>
       <td><code>SGLANG_NPU_DISABLE_ACL_FORMAT_WEIGHT</code></td>
       <td>Disable casting model weight tensor to a specific NPU <br/> ACL format.</td>
       <td><code>false</code></td>
