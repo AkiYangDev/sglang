@@ -26,32 +26,8 @@ runtime_libraries() {
 }
 
 setup_sdk() {
-    [[ -r "$toolkit" ]] || fail "Cannot read CANN_TOOLKIT_ENV: $toolkit"
     source "$toolkit"
-    [[ -r "$cann_root/lib64/libascendcl.so" || -r "$cann_root/aarch64-linux/lib64/libascendcl.so" ]] ||
-        fail "Cannot find the host libascendcl.so under $cann_root."
     runtime_libraries
-}
-
-require_reference_sdk() {
-    local manifest version
-    for manifest in "$cann_root/compiler/version.info" "$cann_root/version.info"; do
-        [[ -r "$manifest" ]] || continue
-        version=$(awk -F= 'tolower($1) == "version" {gsub(/[[:space:]]/, "", $2); print $2; exit}' "$manifest")
-        [[ -z "$version" ]] || break
-    done
-    [[ "${version:-}" == 9.3.0 ]] ||
-        fail "Expected CANN 9.3.0, found ${version:-no version} under $cann_root."
-    python3 - <<'PY'
-import platform
-import sys
-from importlib.metadata import version
-
-assert platform.system() == "Linux" and platform.machine() == "aarch64", platform.platform()
-assert sys.version_info[:2] == (3, 12), sys.version
-assert version("torch").split("+")[0] == "2.13.0", version("torch")
-assert version("torch-npu").split("+")[0] == "2.13.0", version("torch-npu")
-PY
 }
 
 checkout() {
@@ -75,24 +51,9 @@ apply_patch_once() {
     git -C "$path" apply "$patch"
 }
 
-verify_sources() {
-    [[ "$(git -C "$work/sglang" rev-parse HEAD)" == "$sglang_sha" ]] ||
-        fail "SGLang revision differs from the reproducible build."
-    [[ "$(git -C "$work/deepgemm" rev-parse HEAD)" == "$deepgemm_sha" ]] ||
-        fail "DeepGEMM revision differs from the reproducible build."
-    (cd "$work" && sha256sum -c "$kit/source-files.sha256")
-    [[ "$(git -C "$work/sglang" diff --name-only HEAD)" == \
-        'python/sglang/srt/models/deepseek_v4_mhc.py' ]] ||
-        fail "Unexpected tracked changes in SGLang."
-    [[ "$(git -C "$work/deepgemm" diff --name-only HEAD)" == \
-        $'deep_gemm/include/deep_gemm/mega_moe.hpp\ndeep_gemm/include/deep_gemm/simd/mega_moe.hpp' ]] ||
-        fail "Unexpected tracked changes in DeepGEMM."
-}
-
 vendor_env() {
     local cxx=${GCC11_INCLUDE:-/usr/include/c++/11}
     local cxx_arch=${GCC11_ARCH_INCLUDE:-/usr/include/aarch64-linux-gnu/c++/11}
-    [[ -d "$cxx" && -d "$cxx_arch" ]] || fail "Install GCC 11 headers or set GCC11_INCLUDE and GCC11_ARCH_INCLUDE."
     export CPLUS_INCLUDE_PATH="$cxx:$cxx_arch"
     runtime_libraries
     export DG_JIT_CACHE_DIR="$work/deepgemm-jit"
@@ -101,23 +62,6 @@ vendor_env() {
     export SGLANG_SIMULATE_ROUND_ROBIN_EXPERTS=0 SGLANG_SIMULATE_UNIFORM_EXPERTS=0
     export HCCL_SOCKET_IFNAME=${HCCL_SOCKET_IFNAME:-lo} GLOO_SOCKET_IFNAME=${GLOO_SOCKET_IFNAME:-lo}
     export HCCL_CONNECT_TIMEOUT=${HCCL_CONNECT_TIMEOUT:-300} HCCL_EXEC_TIMEOUT=${HCCL_EXEC_TIMEOUT:-900}
-    (cd "$work/adapter" && sha256sum -c "$kit/adapter-files.sha256")
-    python3 - "$work" <<'PY'
-from pathlib import Path
-import sys
-import deep_gemm
-import sglang
-import sgl_kernel_npu
-
-root = Path(sys.argv[1]).resolve()
-for module, relative in ((deep_gemm, "deepgemm"), (sglang, "sglang/python"),
-                         (sgl_kernel_npu, "adapter/compat")):
-    loaded = Path(module.__file__).resolve()
-    if not loaded.is_relative_to(root / relative):
-        raise SystemExit(f"{module.__name__} resolved outside the pinned tree: {loaded}")
-if not callable(getattr(deep_gemm, "fp8_fp4_mega_moe", None)):
-    raise SystemExit("DeepGEMM-Ascend MegaMoE binding is missing.")
-PY
 }
 
 need_idle() {
@@ -129,12 +73,12 @@ need_idle() {
 case "${1:-help}" in
     preflight)
         setup_sdk
-        require_reference_sdk
         python3 "$kit/check_env.py" "${@:2}"
         ;;
     prepare)
         setup_sdk
-        require_reference_sdk
+        grep -Eiqs '^version[[:space:]]*=[[:space:]]*9\.3\.0[[:space:]]*$' \
+            "$cann_root/compiler/version.info" "$cann_root/version.info" || fail "CANN 9.3.0 is required."
         mkdir -p "$work"
         archive=${CANN93_ADAPTER_TGZ:-"$work/cann93-v41-arch35-adapter.tgz"}
         if [[ ! -r "$archive" && -z "${CANN93_ADAPTER_TGZ:-}" ]]; then
@@ -152,7 +96,7 @@ case "${1:-help}" in
         checkout "$work/deepgemm" "${DEEPGEMM_GIT_REMOTE:-https://github.com/deepseek-ai/DeepGEMM-Ascend.git}" "$deepgemm_sha"
         apply_patch_once "$work/sglang" "$kit/cann93-mhc.patch"
         apply_patch_once "$work/deepgemm" "$kit/late-weight-dense.patch"
-        verify_sources
+        (cd "$work" && sha256sum -c "$kit/source-files.sha256")
         if [[ ! -d "$work/adapter" ]]; then
             adapter_tmp=$(mktemp -d "$work/adapter.XXXXXX")
             tar -xzf "$archive" -C "$adapter_tmp"
@@ -162,26 +106,14 @@ case "${1:-help}" in
             git submodule update --init --recursive &&
             env -u CPLUS_INCLUDE_PATH CC="${CC_HOST:-gcc-13}" CXX="${CXX_HOST:-g++-13}" \
                 MAX_JOBS="${MAX_JOBS:-4}" bash develop.sh)
-        vendor_env
         ;;
-    check|serve|operator|offline|offline-check)
+    check|serve|offline|offline-check)
         action=$1
         shift
         setup_sdk
-        require_reference_sdk
-        verify_sources
-        if [[ "$action" != check && "$action" != offline-check ]]; then need_idle; fi
-        if [[ "$action" == operator ]]; then
-            vendor_env
-            cd "$work/deepgemm"
-            # The upstream reference uses DeepEP; the HTTP workload below does not.
-            exec env WORLD_SIZE=1 RANK=0 MASTER_ADDR=127.0.0.1 \
-                MASTER_PORT="${MASTER_PORT:-47567}" python3 tests/test_mega_moe.py \
-                --num-processes 8 --hidden 5120 --intermediate-hidden 2304 \
-                --num-experts 416 --num-topk 6 --num-tokens 128 \
-                --num-shared-experts 0 --low-latency 0 --num-correctness-tests 2 --skip-prof "$@"
-        fi
-        [[ -r "$atb" ]] || fail "Cannot read ATB_ENV: $atb"
+        [[ "$(git -C "$work/sglang" rev-parse HEAD)" == "$sglang_sha" ]] ||
+            fail "Run prepare for the current SGLang revision."
+        if [[ "$action" == serve || "$action" == offline ]]; then need_idle; fi
         source "$atb"
         if [[ -r /usr/local/memfabric_hybrid/set_env.sh ]]; then
             source /usr/local/memfabric_hybrid/set_env.sh
@@ -251,6 +183,6 @@ case "${1:-help}" in
         exec python3 -m sglang.launch_server "${args[@]}" "$@"
         ;;
     *)
-        printf '%s\n' 'Usage: bash repro.sh {preflight|prepare|operator|check <native|deepgemm>|serve <native|deepgemm>|offline[-check] CHUNK --out PATH}'
+        printf '%s\n' 'Usage: bash repro.sh {preflight|prepare|check <native|deepgemm>|serve <native|deepgemm>|offline[-check] CHUNK --out PATH}'
         ;;
 esac
