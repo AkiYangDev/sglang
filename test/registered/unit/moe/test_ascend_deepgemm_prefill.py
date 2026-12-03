@@ -33,6 +33,54 @@ def _checkpoint_layer():
 
 
 class TestDeepGemmPrefill(unittest.TestCase):
+    def test_two_prefill_fusions_are_independent(self):
+        base = dict(prefill="fused_op", fused_op_provider="deepgemm")
+        for shared in (False, True):
+            for gate in (False, True):
+                mode = AscendOpsConfig(
+                    **base, deepgemm_shared_expert=shared, deepgemm_mega_gate=gate
+                )
+                self.assertEqual(
+                    (mode.deepgemm_shared_expert, mode.deepgemm_mega_gate),
+                    (shared, gate),
+                )
+        with self.assertRaises(ValueError):
+            AscendOpsConfig(deepgemm_shared_expert=True)
+        with self.assertRaises(ValueError):
+            AscendOpsConfig(**base, deepgemm_mega_gate="false")
+
+    def test_shared_fp8_scale_pairs_stay_with_the_output_channel(self):
+        def linear(k, n):
+            data = torch.arange(k * n).remainder(251).byte().reshape(k, n)
+            sf = torch.arange(k // 32 * n).byte().reshape(k // 64, n, 2)
+            return SimpleNamespace(
+                weight=data.view(torch.float8_e4m3fn), weight_scale_inv=sf, bias=None
+            )
+
+        shared = SimpleNamespace(
+            gate_up_proj=linear(128, 64), down_proj=linear(64, 128)
+        )
+        provider = SimpleNamespace(transform_weights_for_mega_moe=lambda *pairs: pairs)
+        with patch.object(
+            deepgemm_prefill, "get_deepgemm_ascend", return_value=provider
+        ):
+            pairs = deepgemm_prefill.pack_shared_weights(shared)
+            for op, (weight, scale) in zip(
+                (shared.gate_up_proj, shared.down_proj), pairs
+            ):
+                torch.testing.assert_close(
+                    weight.view(torch.uint8), op.weight.view(torch.uint8).T
+                )
+                torch.testing.assert_close(
+                    scale.view(torch.uint8),
+                    op.weight_scale_inv.permute(1, 0, 2).flatten(1),
+                )
+            shared.down_proj.weight_scale_inv = (
+                shared.down_proj.weight_scale_inv.flatten()
+            )
+            with self.assertRaises(ValueError):
+                deepgemm_prefill.pack_shared_weights(shared)
+
     def test_provider_is_opt_in_for_the_fused_prefill_mode(self):
         self.assertEqual(AscendOpsConfig().fused_op_provider, "cann")
         ops = AscendOpsConfig.from_json_str(

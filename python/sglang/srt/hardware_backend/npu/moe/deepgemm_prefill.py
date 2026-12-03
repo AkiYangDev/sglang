@@ -80,6 +80,95 @@ def prepare_deepgemm_prefill_weights(layer: torch.nn.Module, *, up_first: bool) 
     )
 
 
+def pack_shared_weights(shared):
+    """Convert the NPU linear layout [K,N] with paired E8M0 scales to MegaMoE."""
+
+    def pair(linear):
+        weight, scales = linear.weight.detach(), linear.weight_scale_inv.detach()
+        k, n = weight.shape
+        if (
+            weight.dtype != torch.float8_e4m3fn
+            or k % 64
+            or scales.shape != (k // 64, n, 2)
+            or scales.element_size() != 1
+            or linear.bias is not None
+        ):
+            raise ValueError(
+                "Expected replicated MXFP8 shared weights with paired E8M0 scales"
+            )
+        return (
+            weight.T.contiguous(),
+            scales.transpose(0, 1).contiguous().view(torch.int16).reshape(n, k // 64),
+        )
+
+    return get_deepgemm_ascend().transform_weights_for_mega_moe(
+        pair(shared.gate_up_proj), pair(shared.down_proj)
+    )
+
+
+def prefill_mega_gate(mlp, x, input_ids, router_logits):
+    from sglang.srt.eplb.expert_distribution import (
+        get_global_expert_distribution_recorder,
+    )
+    from sglang.srt.eplb.expert_location import get_global_expert_location_metadata
+    from sglang.srt.layers.moe.topk import (
+        StandardTopKOutput,
+        routing_simulation_enabled,
+    )
+    from sglang.srt.state_capturer.routed_experts import get_global_experts_capturer
+
+    dispatcher = mlp.experts.dispatcher
+    buf = dispatcher._mega_moe_symm_buffer
+    # The first ordinary dispatch allocates the EP group's buffer collectively,
+    # including ranks with no local rows. Keep the original capture/simulation hooks.
+    if (
+        buf is None
+        or routing_simulation_enabled()
+        or get_global_experts_capturer() is not None
+    ):
+        return None
+    rows = x.size(0)
+    if rows > buf.num_max_tokens_per_rank:
+        raise ValueError("MegaGate input exceeds the registered EP buffer")
+    mapping = get_global_expert_location_metadata()
+    kwargs = {}
+    if mapping is not None:
+        maps, counts = mapping.mega_gate_maps("static")
+        kwargs.update(
+            to_physical_map=maps[mlp.layer_id], logical_count=counts[mlp.layer_id]
+        )
+    if mlp.is_hash:
+        if input_ids is None or input_ids.numel() != rows:
+            raise ValueError(
+                "MegaGate hash routing requires one original token ID per row"
+            )
+        kwargs.update(
+            unmapped_topk_idx=mlp.topk.tid2eid[input_ids.reshape(-1)].long(),
+            fix_routing_mask=torch.ones(rows, device=x.device, dtype=torch.bool),
+        )
+    ids, weights = buf.topk_idx[:rows], buf.topk_weights[:rows]
+    bias = mlp.gate.e_score_correction_bias
+    provider = get_deepgemm_ascend()
+    provider.bf16_mega_gate(
+        x,
+        mlp.gate.weight,
+        num_topk=mlp.top_k,
+        use_shared_as_routed=False,
+        num_shared_experts=0,
+        ep_rank=dispatcher._fused_group.rank(),
+        routed_scaling_factor=mlp.routed_scaling_factor
+        if mlp.routed_scaling_factor_fused_in_topk
+        else 1.0,
+        scoring_func="sqrtsoftplus",
+        router_logits=router_logits,
+        bias=bias.float() if bias is not None else None,
+        out=(ids, weights),
+        **kwargs,
+    )
+    get_global_expert_distribution_recorder().on_select_experts(topk_ids=ids)
+    return StandardTopKOutput(weights, ids, None)
+
+
 def run_deepgemm_prefill(
     x: torch.Tensor, config: MoeRunnerConfig, state: _MegaMoEState, sym_buffer
 ) -> torch.Tensor:
@@ -98,8 +187,10 @@ def run_deepgemm_prefill(
         sym_buffer.x[:rows].copy_(quant)
         scale_dst = sym_buffer.x_sf[:rows]
         scale_dst.copy_(scales.contiguous().view(scale_dst.dtype).view_as(scale_dst))
-        sym_buffer.topk_idx[:rows].copy_(state.topk_ids)
-        sym_buffer.topk_weights[:rows].copy_(state.topk_weights)
+        if state.topk_ids.data_ptr() != sym_buffer.topk_idx.data_ptr():
+            sym_buffer.topk_idx[:rows].copy_(state.topk_ids)
+        if state.topk_weights.data_ptr() != sym_buffer.topk_weights.data_ptr():
+            sym_buffer.topk_weights[:rows].copy_(state.topk_weights)
     else:
         # A rank with no local tokens must still serve remote expert traffic.
         sym_buffer.x[:1].zero_()
@@ -108,11 +199,22 @@ def run_deepgemm_prefill(
         sym_buffer.topk_weights[:1].zero_()
 
     output = x.new_empty((max(rows, 1), config.hidden_size))
+    shared = getattr(config.layer, "_ascend_shared_weights", None)
+    shared_args = (
+        {
+            "shared_l1_weights": shared[0],
+            "shared_l2_weights": shared[1],
+            "shared_routed_post_scale": config.layer._ascend_shared_post_scale,
+        }
+        if shared is not None
+        else {}
+    )
     get_deepgemm_ascend().fp8_fp4_mega_moe(
         output,
         _expert_pair(config.layer, "w13"),
         _expert_pair(config.layer, "w2"),
         sym_buffer,
+        **shared_args,
         activation_clamp=config.swiglu_limit,
         low_latency=getattr(state, "low_latency", False),
     )

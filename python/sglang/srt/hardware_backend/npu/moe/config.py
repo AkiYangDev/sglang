@@ -40,8 +40,21 @@ class AscendOpsConfig:
     ll_dispatch_alg: str = "fullmesh_v1"
     ll_combine_alg: str = ""
     fused_op_provider: str = "cann"
+    deepgemm_shared_expert: bool = False
+    deepgemm_mega_gate: bool = False
 
     def __post_init__(self) -> None:
+        for value in (self.deepgemm_shared_expert, self.deepgemm_mega_gate):
+            if type(value) is not bool:
+                raise ValueError("DeepGEMM fusion options must be JSON booleans")
+        if (self.deepgemm_shared_expert or self.deepgemm_mega_gate) and (
+            self.fused_op_provider != "deepgemm"
+            or self.prefill != "fused_op"
+            or self.decode != "low_latency"
+        ):
+            raise ValueError(
+                "DeepGEMM shared expert and MegaGate require a Prefill-only DeepGEMM provider"
+            )
         if self.prefill not in self.PREFILL_CHOICES:
             raise ValueError(
                 f"invalid moe-ascend-ops-config prefill mode {self.prefill!r}; "

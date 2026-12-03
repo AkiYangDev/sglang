@@ -68,6 +68,10 @@ def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35
         dispatch_quant_out_dtype=quant_dtype,
     )
     capacity = state.buffer_capacity
+    if state.provider == "deepgemm":
+        geometry["num_shared_experts"] = int(
+            dispatcher.moe_ascend_ops_config.deepgemm_shared_expert
+        )
     registered = buffers.get(state.group)
     if registered is None:
         # The CANN provider looks up an initialized HCCL communicator.
@@ -87,6 +91,7 @@ def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35
                 num_topk=geometry["num_topk"],
                 hidden=geometry["hidden"],
                 intermediate_hidden=geometry["intermediate_hidden"],
+                num_shared_experts=geometry["num_shared_experts"],
             )
         else:
             _, create_buffer = _mega_moe_ops()
