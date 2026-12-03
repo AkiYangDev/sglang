@@ -1,15 +1,20 @@
 # Experimental Ascend Prefill fusions
 
-The two optional paths require a rebuilt DeepGEMM-Ascend extension and its matching device headers. The routed-only path retains its existing ABI. In an Ascend build environment with PyTorch, torch-npu and CANN configured, use a fresh checkout:
+Enabling either option requires a rebuilt DeepGEMM-Ascend extension and its matching device headers. The routed-only path retains its existing ABI. The vendor patches are available from a pinned SGLang commit. Run the following in an Ascend build environment with PyTorch, torch-npu and CANN configured.
 
 ```bash
-sglang_root=$(git rev-parse --show-toplevel)
-git clone --recurse-submodules https://github.com/deepseek-ai/DeepGEMM-Ascend.git
+patch_dir=$(mktemp -d)
+patch_ref=caba85df56cd583507adbe2ed346e6dffe41bc75
+patch_url="https://raw.githubusercontent.com/AkiYangDev/sglang/$patch_ref/3rdparty/ascend/deepgemm"
+curl -fLsS "$patch_url/late-weight-dense.patch" -o "$patch_dir/late-weight-dense.patch"
+curl -fLsS "$patch_url/prefill-fusions.patch" -o "$patch_dir/prefill-fusions.patch"
+
+git clone https://github.com/deepseek-ai/DeepGEMM-Ascend.git
 cd DeepGEMM-Ascend
 git checkout fd5d22d85e17d6b47bab5587a53cde4a7c3c7cf7
 git submodule update --init --recursive
-git apply "$sglang_root/3rdparty/ascend/deepgemm/late-weight-dense.patch"
-git apply "$sglang_root/3rdparty/ascend/deepgemm/prefill-fusions.patch"
+git apply "$patch_dir/late-weight-dense.patch"
+git apply "$patch_dir/prefill-fusions.patch"
 python -m pip install --no-build-isolation .
 ```
 
