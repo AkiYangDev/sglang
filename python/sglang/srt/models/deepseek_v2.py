@@ -1033,10 +1033,6 @@ class DeepseekV2MoE(nn.Module):
             self._use_ascend_mega_gate = (
                 modes.deepgemm_mega_gate
                 and is_deepseek_v4
-                # Hash routing fixes the expert set in the checkpoint. For
-                # learned routing, the vendor score approximation can switch
-                # the last selected expert at a nearly tied top-k boundary.
-                and self.is_hash
                 and config.scoring_func == "sqrtsoftplus"
                 and self.num_fused_shared_experts == 0
             )
@@ -1646,10 +1642,10 @@ class DeepseekV2MoE(nn.Module):
             router_logits = self.gate(hidden_states, forward_batch=forward_batch)
             if self._use_ascend_mega_gate:
                 from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
-                    prefill_hash_mega_gate,
+                    prefill_mega_gate,
                 )
 
-                topk_output = prefill_hash_mega_gate(
+                topk_output = prefill_mega_gate(
                     self, hidden_states, input_ids_global, router_logits
                 )
             if (

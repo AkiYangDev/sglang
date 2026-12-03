@@ -113,8 +113,8 @@ def pack_shared_weights(shared, routed_post_scale: float) -> PackedSharedExpert:
     return PackedSharedExpert(gate_up, down, routed_post_scale)
 
 
-def prefill_hash_mega_gate(mlp, x, input_ids, router_logits):
-    """Write checkpoint-defined hash routes into the EP buffer if it is ready."""
+def prefill_mega_gate(mlp, x, input_ids, router_logits):
+    """Score native BF16 logits and write logical-to-physical routes into the EP buffer."""
     from sglang.srt.eplb.expert_distribution import (
         get_global_expert_distribution_recorder,
     )
@@ -146,16 +146,22 @@ def prefill_hash_mega_gate(mlp, x, input_ids, router_logits):
         kwargs.update(
             to_physical_map=maps[mlp.layer_id], logical_count=counts[mlp.layer_id]
         )
-    if input_ids is None or input_ids.numel() != rows:
-        raise ValueError("MegaGate hash routing requires one original token ID per row")
-    # All hash-routed rows use checkpoint IDs. Reuse one immutable mask
-    # across layers and batch sizes for the lifetime of this EP buffer.
-    fixed_rows = getattr(buf, "_sglang_fixed_routing_rows", None)
-    if fixed_rows is None:
-        fixed_rows = torch.ones(
-            buf.num_max_tokens_per_rank, device=x.device, dtype=torch.bool
+    if mlp.is_hash:
+        if input_ids is None or input_ids.numel() != rows:
+            raise ValueError(
+                "MegaGate hash routing requires one original token ID per row"
+            )
+        # The mask stays read-only across layers and batch sizes sharing this buffer.
+        fixed_rows = getattr(buf, "_sglang_fixed_routing_rows", None)
+        if fixed_rows is None:
+            fixed_rows = torch.ones(
+                buf.num_max_tokens_per_rank, device=x.device, dtype=torch.bool
+            )
+            buf._sglang_fixed_routing_rows = fixed_rows
+        kwargs.update(
+            unmapped_topk_idx=mlp.topk.tid2eid[input_ids.reshape(-1)].long(),
+            fix_routing_mask=fixed_rows[:rows],
         )
-        buf._sglang_fixed_routing_rows = fixed_rows
     ids, weights = buf.topk_idx[:rows], buf.topk_weights[:rows]
     bias = mlp.gate.e_score_correction_bias
     provider = get_deepgemm_ascend()
@@ -171,8 +177,6 @@ def prefill_hash_mega_gate(mlp, x, input_ids, router_logits):
         else 1.0,
         scoring_func="sqrtsoftplus",
         router_logits=router_logits,
-        unmapped_topk_idx=mlp.topk.tid2eid[input_ids.reshape(-1)].long(),
-        fix_routing_mask=fixed_rows[:rows],
         bias=bias.float() if bias is not None else None,
         out=(ids, weights),
         **kwargs,

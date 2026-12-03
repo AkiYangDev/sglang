@@ -243,3 +243,39 @@
                      uint32_t m_block_idx, n_block_idx, k_split_idx;
                      scheduler.get_task(task_idx, m_block_idx, n_block_idx, k_split_idx);
                      const uint32_t m_idx = m_block_idx * BLOCK_M;
+--- a/deep_gemm/include/deep_gemm/simd/mega_gate.hpp
++++ b/deep_gemm/include/deep_gemm/simd/mega_gate.hpp
+@@ -41,6 +41,25 @@
+             uint32_t count = SHAPE_N - expert_idx;
+             asc_select(bad, bad, zeros, asc_update_mask_b32(count));
+             asc_add(errors, errors, bad, mask);
++#ifdef DG_GATE_NATIVE_LOGITS
++            // Match the FP32 rounding sequence of the Ascend 950 native
++            // sqrt-softplus gate before adding its learned correction bias.
++            vector_float t, log_term, small_term, positive;
++            vector_bool small;
++            asc_abs(t, value, mask);
++            asc_mul_scalar(t, t, -1.0f, mask);
++            asc_exp(t, t, mask);
++            asc_lt_scalar(small, t, 0x1p-8f, mask);
++            asc_mul_scalar(small_term, t, 0.5f, mask);
++            asc_sub(small_term, one, small_term, mask);
++            asc_mul(small_term, t, small_term, mask);
++            asc_add_scalar(log_term, t, 1.0f, mask);
++            asc_ln(log_term, log_term, mask);
++            asc_select(log_term, small_term, log_term, small);
++            asc_relu(positive, value, mask);
++            asc_add(value, positive, log_term, mask);
++            asc_sqrt(value, value, mask);
++#else
+             // Same sqrt(log1p(q)/q) polynomial as tile-kernels' Ascend gate.
+             vector_float a, t, p, negative, positive;
+             vector_bool is_positive;
+@@ -69,6 +88,7 @@
+             asc_mula(positive, negative, negative, mask);
+             asc_sqrt(positive, positive, mask);
+             asc_select(value, positive, negative, is_positive);
++#endif
+             asc_add(value, value, invalid, mask);
+             uint32_t remaining = SHAPE_N - expert_idx;
+             asc_storealign(values + row_idx * kStride + expert_idx, value, asc_update_mask_b32(remaining));

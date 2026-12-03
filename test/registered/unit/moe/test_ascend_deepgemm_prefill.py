@@ -88,7 +88,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 x = torch.empty(rows, 64, dtype=torch.bfloat16)
                 logits = torch.empty(rows, 4, dtype=torch.bfloat16)
                 tokens = torch.arange(rows) % 2
-                routes = deepgemm_prefill.prefill_hash_mega_gate(mlp, x, tokens, logits)
+                routes = deepgemm_prefill.prefill_mega_gate(mlp, x, tokens, logits)
                 torch.testing.assert_close(routes.topk_ids, mlp.topk.tid2eid[tokens])
                 self.assertEqual(routes.topk_ids.data_ptr(), buffer.topk_idx.data_ptr())
                 self.assertEqual(
@@ -96,7 +96,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 )
             self.assertEqual(masks[0], masks[1])
             self.assertIsNone(
-                deepgemm_prefill.prefill_hash_mega_gate(mlp, x, tokens, logits.float())
+                deepgemm_prefill.prefill_mega_gate(mlp, x, tokens, logits.float())
             )
 
     def test_two_prefill_fusions_are_independent(self):
