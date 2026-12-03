@@ -99,21 +99,64 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 deepgemm_prefill.prefill_mega_gate(mlp, x, tokens, logits.float())
             )
 
-    def test_two_prefill_fusions_are_independent(self):
-        base = {"prefill": "fused_op", "fused_op_provider": "deepgemm"}
-        for shared in (False, True):
-            for gate in (False, True):
-                mode = AscendOpsConfig(
-                    **base, deepgemm_shared_expert=shared, deepgemm_mega_gate=gate
-                )
-                self.assertEqual(
-                    (mode.deepgemm_shared_expert, mode.deepgemm_mega_gate),
-                    (shared, gate),
-                )
-        with self.assertRaises(ValueError):
-            AscendOpsConfig(deepgemm_shared_expert=True)
-        with self.assertRaises(ValueError):
-            AscendOpsConfig(**base, deepgemm_mega_gate="false")
+    def test_only_deepgemm_prefill_uses_both_fusions(self):
+        modes = (
+            ('{"prefill":"fused_op","fused_op_provider":"deepgemm"}', True),
+            (
+                '{"prefill":"fused_op","decode":"fused_op","fused_op_provider":"deepgemm"}',
+                False,
+            ),
+            ('{"prefill":"fused_op","fused_op_provider":"cann"}', False),
+            (None, False),
+        )
+        for config, expected in modes:
+            with self.subTest(config=config):
+                mode = AscendOpsConfig.from_json_str(config)
+                self.assertEqual(mode.uses_deepgemm_prefill_fusions, expected)
+        for key in ("deepgemm_shared_expert", "deepgemm_mega_gate"):
+            with self.assertRaisesRegex(ValueError, f"unknown AscendOps keys.*{key}"):
+                AscendOpsConfig.from_json_str(f'{{"{key}":true}}')
+
+    def test_prefill_requires_the_matching_vendor_extension(self):
+        def wrapper(*, shared_routed_post_scale=None):
+            pass
+
+        def moe():
+            """fp8_fp4_mega_moe(shared_routed_post_scale=...)"""
+
+        def gate():
+            """bf16_mega_gate(router_logits=...)"""
+
+        def legacy():
+            pass
+
+        check = deepgemm_prefill.require_deepgemm_prefill_fusions
+        self.addCleanup(check.cache_clear)
+        for wrapper_api, moe_api, gate_api, supported in (
+            (wrapper, moe, gate, True),
+            (legacy, moe, gate, False),
+            (wrapper, legacy, gate, False),
+            (wrapper, moe, legacy, False),
+        ):
+            provider = SimpleNamespace(
+                fp8_fp4_mega_moe=wrapper_api,
+                bf16_mega_gate=gate_api,
+                _C=SimpleNamespace(fp8_fp4_mega_moe=moe_api),
+            )
+            with (
+                self.subTest(wrapper=wrapper_api, moe=moe_api, gate=gate_api),
+                patch.object(
+                    deepgemm_prefill, "get_deepgemm_ascend", return_value=provider
+                ),
+            ):
+                check.cache_clear()
+                if supported:
+                    check()
+                else:
+                    with self.assertRaisesRegex(
+                        RuntimeError, "Rebuild DeepGEMM-Ascend"
+                    ):
+                        check()
 
     def test_shared_fp8_scale_pairs_stay_with_the_output_channel(self):
         def linear(k, n):

@@ -1029,22 +1029,28 @@ class DeepseekV2MoE(nn.Module):
         self._use_ascend_mega_gate = False
         if _is_npu and get_moe_a2a_backend().is_ascend_ops():
             modes = self.experts.dispatcher.moe_ascend_ops_config
-            self._fuse_ascend_shared_expert = modes.deepgemm_shared_expert
+            self._fuse_ascend_shared_expert = modes.uses_deepgemm_prefill_fusions
             self._use_ascend_mega_gate = (
-                modes.deepgemm_mega_gate
+                self._fuse_ascend_shared_expert
                 and is_deepseek_v4
                 and config.scoring_func == "sqrtsoftplus"
                 and self.num_fused_shared_experts == 0
             )
-            if self._fuse_ascend_shared_expert and not (
-                self._shared_expert_tp1
-                and self.shared_experts is not None
-                and config.n_shared_experts == 1
-                and not self._fuse_shared_experts_inside_sbo
-            ):
-                raise ValueError(
-                    "DeepGEMM shared fusion requires one replicated shared expert"
+            if self._fuse_ascend_shared_expert:
+                if not (
+                    self._shared_expert_tp1
+                    and self.shared_experts is not None
+                    and config.n_shared_experts == 1
+                    and not self._fuse_shared_experts_inside_sbo
+                ):
+                    raise ValueError(
+                        "DeepGEMM shared fusion requires one replicated shared expert"
+                    )
+                from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
+                    require_deepgemm_prefill_fusions,
                 )
+
+                require_deepgemm_prefill_fusions()
         # SGLANG_OPT_MOE_QUANT_ONCE eligibility, resolved lazily on first
         # forward (weights and runner are final by then). None = undecided.
         self._moe_quant_once: Optional[bool] = None

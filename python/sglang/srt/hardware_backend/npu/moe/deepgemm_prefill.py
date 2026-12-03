@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from inspect import signature
 from typing import TYPE_CHECKING, NamedTuple
 
 import torch
@@ -30,6 +31,33 @@ def get_deepgemm_ascend():
     ):
         raise RuntimeError("The installed DeepGEMM lacks the Ascend MegaMoE API")
     return deep_gemm
+
+
+@lru_cache(maxsize=1)
+def require_deepgemm_prefill_fusions() -> None:
+    """Check the required Python and extension APIs before loading weights."""
+    provider = get_deepgemm_ascend()
+    extension = getattr(provider, "_C", None)
+    moe = getattr(extension, "fp8_fp4_mega_moe", None)
+    gate = getattr(provider, "bf16_mega_gate", None)
+    try:
+        shared_scale = (
+            "shared_routed_post_scale"
+            in signature(provider.fp8_fp4_mega_moe).parameters
+        )
+    except (TypeError, ValueError):
+        shared_scale = False
+    if (
+        not shared_scale
+        or not callable(moe)
+        or "shared_routed_post_scale" not in (getattr(moe, "__doc__", None) or "")
+        or not callable(gate)
+        or "router_logits" not in (getattr(gate, "__doc__", None) or "")
+    ):
+        raise RuntimeError(
+            "DeepGEMM Prefill requires the Shared Expert and MegaGate build. "
+            "Rebuild DeepGEMM-Ascend using 3rdparty/ascend/deepgemm/README.md."
+        )
 
 
 def _expert_pair(

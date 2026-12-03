@@ -1,6 +1,6 @@
-# Experimental Ascend Prefill fusions
+# DeepGEMM-Ascend Prefill fusions
 
-Enabling either option requires a rebuilt DeepGEMM-Ascend extension and its matching device headers. The routed-only path retains its existing ABI. The vendor patches are available from a pinned SGLang commit. Run the following in an Ascend build environment with PyTorch, torch-npu and CANN configured.
+The dedicated DeepGEMM Prefill path enables Shared Expert fusion and MegaGate together. It requires a rebuilt DeepGEMM-Ascend extension and its matching device headers. The vendor patches are available from a pinned SGLang commit. Run the following in an Ascend build environment with PyTorch, torch-npu and CANN configured.
 
 ```bash
 patch_dir=$(mktemp -d)
@@ -20,11 +20,11 @@ python -m pip install --no-build-isolation .
 
 `late-weight-dense.patch` provides the routed numerics used by the comparison. Existing builds with this patch already applied only need the second patch and rebuild.
 
-On an existing supported DeepSeek V4.1 Flash 8-NPU eager Prefill launch, the two options can be enabled independently:
+Use the following MoE configuration on a supported DeepSeek V4.1 Flash 8-NPU eager Prefill worker.
 
 ```bash
 --moe-a2a-backend ascend_ops \
---moe-ascend-ops-config '{"prefill":"fused_op","decode":"low_latency","fused_op_provider":"deepgemm","deepgemm_shared_expert":true,"deepgemm_mega_gate":true}'
+--moe-ascend-ops-config '{"prefill":"fused_op","decode":"low_latency","fused_op_provider":"deepgemm"}'
 ```
 
-The shared path packs the single replicated MXFP8 expert and combines it inside MegaMoE. MegaGate consumes the model's BF16 router logits and writes physical IDs and normalized weights into the existing EP buffer. Learned routing uses the FP32 sqrt-softplus evaluation order of the native Ascend 950 gate before bias and top-k. Hash routing uses the checkpoint's expert IDs. Both options default to false. Device checks so far cover CANN 9.3.0-beta.1.
+The shared path packs the single replicated MXFP8 expert and combines it inside MegaMoE. MegaGate consumes the model's BF16 router logits and writes physical IDs and normalized weights into the existing EP buffer. Learned routing uses the FP32 sqrt-softplus evaluation order of the native Ascend 950 gate before bias and top-k. Hash routing uses the checkpoint's expert IDs. Device checks so far cover CANN 9.3.0-beta.1.
