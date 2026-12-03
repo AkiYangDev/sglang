@@ -6,7 +6,6 @@
     1000,
     50000
   ],
-  "deepinfer_sweep": true,
   "cases": [
     {
       "name": "ch2048",
