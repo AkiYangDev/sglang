@@ -92,11 +92,17 @@ run_offline() {
 }
 
 wait_ready() {
-    python3 - <<'PY'
+    python3 - "$1" <<'PY'
+import os, sys
 import json, time, urllib.request
+pid = int(sys.argv[1])
 url = "http://127.0.0.1:30197/server_info"
 deadline = time.time() + 2400
 while time.time() < deadline:
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        raise SystemExit("server process exited before becoming ready")
     try:
         with urllib.request.urlopen(url, timeout=10) as r:
             json.load(r)
@@ -126,7 +132,7 @@ run_serve_arm() {
     echo "== serve $mode -> $logdir/serve-$mode-$run_id.log =="
     bash "$kit/repro.sh" serve "$mode" >"$logdir/serve-$mode-$run_id.log" 2>&1 &
     pid=$!
-    if ! wait_ready; then
+    if ! wait_ready "$pid"; then
         stop_server "$pid"
         fail "serve $mode did not become ready; see $logdir/serve-$mode-$run_id.log"
     fi

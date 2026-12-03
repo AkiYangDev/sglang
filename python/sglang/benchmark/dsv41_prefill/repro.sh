@@ -23,6 +23,13 @@ runtime_libraries() {
     local site
     site=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
     export LD_LIBRARY_PATH="$cann_root/lib64:$cann_root/aarch64-linux/lib64:$driver/driver:$driver/common:$hcc:$extra$site/torch/lib:$site/torch_npu/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    # The hcc toolchain dir first in LD_LIBRARY_PATH shadows the system
+    # libstdc++ with a build missing the GLIBCXX_3.4.29 futex symbols that
+    # mooncake (the default PD transfer backend) needs. Preload the system
+    # one so both resolve.
+    if [[ -r /usr/lib/aarch64-linux-gnu/libstdc++.so.6 ]]; then
+        export LD_PRELOAD="/usr/lib/aarch64-linux-gnu/libstdc++.so.6${LD_PRELOAD:+:$LD_PRELOAD}"
+    fi
 }
 
 setup_sdk() {
