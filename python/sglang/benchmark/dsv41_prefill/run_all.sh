@@ -60,7 +60,7 @@ compgen -G "$work/deepgemm/build/lib.*/deep_gemm/_C*.so" >/dev/null \
 echo "== run_all =="
 echo "model : $MODEL_PATH"
 echo "layout: $P8_CPU_LAYOUT"
-npu-smi info 2>/dev/null | "$kit/check_idle.py" || fail "NPU cards are not idle"
+npu-smi info 2>/dev/null | python3 "$kit/check_idle.py" || fail "NPU cards are not idle"
 
 print_offline_result() {
     python3 - "$1" "$2/result.json" <<'PY'
