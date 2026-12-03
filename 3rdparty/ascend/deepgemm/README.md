@@ -1,6 +1,6 @@
-# DeepGEMM-Ascend Prefill fusions
+# DeepGEMM-Ascend Prefill Shared Expert
 
-The dedicated DeepGEMM Prefill path enables Shared Expert fusion and MegaGate together. It requires a rebuilt DeepGEMM-Ascend extension and its matching device headers. The vendor patches are available from a pinned SGLang commit. Run the following in an Ascend build environment with PyTorch, torch-npu and CANN configured.
+The dedicated DeepGEMM Prefill path fuses the single replicated MXFP8 shared expert into MegaMoE. It requires a rebuilt DeepGEMM-Ascend extension and its matching device headers. Run the following in an Ascend build environment with PyTorch, torch-npu and CANN configured.
 
 ```bash
 patch_dir=$(mktemp -d)
@@ -14,11 +14,11 @@ cd DeepGEMM-Ascend
 git checkout fd5d22d85e17d6b47bab5587a53cde4a7c3c7cf7
 git submodule update --init --recursive
 git apply "$patch_dir/late-weight-dense.patch"
-git apply "$patch_dir/prefill-fusions.patch"
+git apply --include='*/mega_moe.hpp' --include='deep_gemm/mega/inference.py' "$patch_dir/prefill-fusions.patch"
 python -m pip install --no-build-isolation .
 ```
 
-`late-weight-dense.patch` provides the routed numerics used by the comparison. Existing builds with this patch already applied only need the second patch and rebuild.
+`late-weight-dense.patch` provides the routed numerics used by the comparison. The second command selects the shared-expert changes from the archived vendor patch. Existing builds with the routed patch already applied can start from that command and rebuild.
 
 Use the following MoE configuration on a supported DeepSeek V4.1 Flash 8-NPU eager Prefill worker.
 
@@ -27,4 +27,4 @@ Use the following MoE configuration on a supported DeepSeek V4.1 Flash 8-NPU eag
 --moe-ascend-ops-config '{"prefill":"fused_op","decode":"low_latency","fused_op_provider":"deepgemm"}'
 ```
 
-The shared path packs the single replicated MXFP8 expert and combines it inside MegaMoE. MegaGate consumes the model's BF16 router logits and writes physical IDs and normalized weights into the existing EP buffer. Learned routing uses the FP32 sqrt-softplus evaluation order of the native Ascend 950 gate before bias and top-k. Hash routing uses the checkpoint's expert IDs. Device checks so far cover CANN 9.3.0-beta.1.
+The checkpoint's router and top-k selector produce the routing inputs. Device checks so far cover CANN 9.3.0-beta.1.

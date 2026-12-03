@@ -66,7 +66,7 @@ class AscendOpsConfig:
         return "fused_op" in (self.prefill, self.decode)
 
     @property
-    def uses_deepgemm_prefill_fusions(self) -> bool:
+    def uses_deepgemm_prefill_shared_expert(self) -> bool:
         # The separate DeepGEMM Decode mode keeps the routed MegaMoE layout.
         return self.fused_op_provider == "deepgemm" and self.decode == "low_latency"
 

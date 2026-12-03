@@ -1026,16 +1026,9 @@ class DeepseekV2MoE(nn.Module):
         )
         self._fuse_shared_experts_inside_sbo = SboFlags.fuse_shared_experts_inside_sbo()
         self._fuse_ascend_shared_expert = False
-        self._use_ascend_mega_gate = False
         if _is_npu and get_moe_a2a_backend().is_ascend_ops():
             modes = self.experts.dispatcher.moe_ascend_ops_config
-            self._fuse_ascend_shared_expert = modes.uses_deepgemm_prefill_fusions
-            self._use_ascend_mega_gate = (
-                self._fuse_ascend_shared_expert
-                and is_deepseek_v4
-                and config.scoring_func == "sqrtsoftplus"
-                and self.num_fused_shared_experts == 0
-            )
+            self._fuse_ascend_shared_expert = modes.uses_deepgemm_prefill_shared_expert
             if self._fuse_ascend_shared_expert:
                 if not (
                     self._shared_expert_tp1
@@ -1047,10 +1040,10 @@ class DeepseekV2MoE(nn.Module):
                         "DeepGEMM shared fusion requires one replicated shared expert"
                     )
                 from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
-                    require_deepgemm_prefill_fusions,
+                    require_deepgemm_shared_expert,
                 )
 
-                require_deepgemm_prefill_fusions()
+                require_deepgemm_shared_expert()
         # SGLANG_OPT_MOE_QUANT_ONCE eligibility, resolved lazily on first
         # forward (weights and runner are final by then). None = undecided.
         self._moe_quant_once: Optional[bool] = None
@@ -1644,16 +1637,7 @@ class DeepseekV2MoE(nn.Module):
 
         if hidden_states.shape[0] > 0:
             # router_logits: (num_tokens, n_experts)
-            topk_output = None
             router_logits = self.gate(hidden_states, forward_batch=forward_batch)
-            if self._use_ascend_mega_gate:
-                from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
-                    prefill_mega_gate,
-                )
-
-                topk_output = prefill_mega_gate(
-                    self, hidden_states, input_ids_global, router_logits
-                )
             if (
                 not sbo_enabled_flag
                 and self.num_fused_shared_experts == 0
@@ -1679,8 +1663,7 @@ class DeepseekV2MoE(nn.Module):
                 if getattr(self, "is_hash", False)
                 else {}
             )
-            if topk_output is None:
-                topk_output = self.topk(hidden_states, router_logits, **topk_kwargs)
+            topk_output = self.topk(hidden_states, router_logits, **topk_kwargs)
         else:
             topk_output = self.topk.empty_topk_output(
                 hidden_states.device,

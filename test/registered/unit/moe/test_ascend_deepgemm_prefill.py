@@ -32,74 +32,7 @@ def _checkpoint_layer():
 
 
 class TestDeepGemmPrefill(unittest.TestCase):
-    def test_hash_gate_writes_the_ep_buffer_and_reuses_its_mask(self):
-        buffer = SimpleNamespace(
-            num_max_tokens_per_rank=8,
-            topk_idx=torch.empty(8, 2, dtype=torch.int64),
-            topk_weights=torch.empty(8, 2),
-        )
-        mlp = SimpleNamespace(
-            experts=SimpleNamespace(
-                dispatcher=SimpleNamespace(
-                    _mega_moe_symm_buffer=buffer,
-                    _fused_group=SimpleNamespace(rank=lambda: 0),
-                )
-            ),
-            gate=SimpleNamespace(
-                weight=torch.empty(4, 64), e_score_correction_bias=None
-            ),
-            topk=SimpleNamespace(tid2eid=torch.tensor([[0, 1], [2, 3]])),
-            is_hash=True,
-            top_k=2,
-            routed_scaling_factor_fused_in_topk=False,
-        )
-        masks = []
-
-        def gate(x, weight, *, router_logits, out, fix_routing_mask, **kwargs):
-            self.assertIs(router_logits, logits)
-            self.assertTrue(fix_routing_mask.all())
-            masks.append(fix_routing_mask.data_ptr())
-            out[0].copy_(kwargs["unmapped_topk_idx"])
-            out[1].fill_(0.5)
-
-        with (
-            patch.object(
-                deepgemm_prefill,
-                "get_deepgemm_ascend",
-                return_value=SimpleNamespace(bf16_mega_gate=gate),
-            ),
-            patch(
-                "sglang.srt.eplb.expert_location.get_global_expert_location_metadata",
-                return_value=None,
-            ),
-            patch(
-                "sglang.srt.eplb.expert_distribution.get_global_expert_distribution_recorder"
-            ),
-            patch(
-                "sglang.srt.layers.moe.topk.routing_simulation_enabled",
-                return_value=False,
-            ),
-            patch(
-                "sglang.srt.state_capturer.routed_experts.get_global_experts_capturer",
-                return_value=None,
-            ),
-        ):
-            for rows in (2, 5):
-                x = torch.empty(rows, 64, dtype=torch.bfloat16)
-                logits = torch.empty(rows, 4, dtype=torch.bfloat16)
-                tokens = torch.arange(rows) % 2
-                routes = deepgemm_prefill.prefill_mega_gate(mlp, x, tokens, logits)
-                torch.testing.assert_close(routes.topk_ids, mlp.topk.tid2eid[tokens])
-                self.assertEqual(routes.topk_ids.data_ptr(), buffer.topk_idx.data_ptr())
-                self.assertEqual(
-                    routes.topk_weights.data_ptr(), buffer.topk_weights.data_ptr()
-                )
-            self.assertEqual(masks[0], masks[1])
-            self.assertIsNone(
-                deepgemm_prefill.prefill_mega_gate(mlp, x, tokens, logits.float())
-            )
-
-    def test_only_deepgemm_prefill_uses_both_fusions(self):
+    def test_only_deepgemm_prefill_fuses_the_shared_expert(self):
         modes = (
             ('{"prefill":"fused_op","fused_op_provider":"deepgemm"}', True),
             (
@@ -112,10 +45,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
         for config, expected in modes:
             with self.subTest(config=config):
                 mode = AscendOpsConfig.from_json_str(config)
-                self.assertEqual(mode.uses_deepgemm_prefill_fusions, expected)
-        for key in ("deepgemm_shared_expert", "deepgemm_mega_gate"):
-            with self.assertRaisesRegex(ValueError, f"unknown AscendOps keys.*{key}"):
-                AscendOpsConfig.from_json_str(f'{{"{key}":true}}')
+                self.assertEqual(mode.uses_deepgemm_prefill_shared_expert, expected)
 
     def test_prefill_requires_the_matching_vendor_extension(self):
         def wrapper(*, shared_routed_post_scale=None):
@@ -124,27 +54,22 @@ class TestDeepGemmPrefill(unittest.TestCase):
         def moe():
             """fp8_fp4_mega_moe(shared_routed_post_scale=...)"""
 
-        def gate():
-            """bf16_mega_gate(router_logits=...)"""
-
         def legacy():
             pass
 
-        check = deepgemm_prefill.require_deepgemm_prefill_fusions
+        check = deepgemm_prefill.require_deepgemm_shared_expert
         self.addCleanup(check.cache_clear)
-        for wrapper_api, moe_api, gate_api, supported in (
-            (wrapper, moe, gate, True),
-            (legacy, moe, gate, False),
-            (wrapper, legacy, gate, False),
-            (wrapper, moe, legacy, False),
+        for wrapper_api, moe_api, supported in (
+            (wrapper, moe, True),
+            (legacy, moe, False),
+            (wrapper, legacy, False),
         ):
             provider = SimpleNamespace(
                 fp8_fp4_mega_moe=wrapper_api,
-                bf16_mega_gate=gate_api,
                 _C=SimpleNamespace(fp8_fp4_mega_moe=moe_api),
             )
             with (
-                self.subTest(wrapper=wrapper_api, moe=moe_api, gate=gate_api),
+                self.subTest(wrapper=wrapper_api, moe=moe_api),
                 patch.object(
                     deepgemm_prefill, "get_deepgemm_ascend", return_value=provider
                 ),
