@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import torch
 
+import sglang.srt.layers.quantization  # noqa: F401 (initialize the registry first)
 from sglang.srt.environ import envs
 from sglang.srt.hardware_backend.npu.prefill_workspace import (
     prefill_workspace_bytes,
