@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import torch
-
 from sglang.srt.environ import envs
 from sglang.srt.hardware_backend.npu.moe import deepgemm_prefill
 from sglang.srt.hardware_backend.npu.moe.config import (
@@ -33,8 +32,75 @@ def _checkpoint_layer():
 
 
 class TestDeepGemmPrefill(unittest.TestCase):
+    def test_hash_gate_writes_the_ep_buffer_and_reuses_its_mask(self):
+        buffer = SimpleNamespace(
+            num_max_tokens_per_rank=8,
+            topk_idx=torch.empty(8, 2, dtype=torch.int64),
+            topk_weights=torch.empty(8, 2),
+        )
+        mlp = SimpleNamespace(
+            experts=SimpleNamespace(
+                dispatcher=SimpleNamespace(
+                    _mega_moe_symm_buffer=buffer,
+                    _fused_group=SimpleNamespace(rank=lambda: 0),
+                )
+            ),
+            gate=SimpleNamespace(
+                weight=torch.empty(4, 64), e_score_correction_bias=None
+            ),
+            topk=SimpleNamespace(tid2eid=torch.tensor([[0, 1], [2, 3]])),
+            is_hash=True,
+            top_k=2,
+            routed_scaling_factor_fused_in_topk=False,
+        )
+        masks = []
+
+        def gate(x, weight, *, router_logits, out, fix_routing_mask, **kwargs):
+            self.assertIs(router_logits, logits)
+            self.assertTrue(fix_routing_mask.all())
+            masks.append(fix_routing_mask.data_ptr())
+            out[0].copy_(kwargs["unmapped_topk_idx"])
+            out[1].fill_(0.5)
+
+        with (
+            patch.object(
+                deepgemm_prefill,
+                "get_deepgemm_ascend",
+                return_value=SimpleNamespace(bf16_mega_gate=gate),
+            ),
+            patch(
+                "sglang.srt.eplb.expert_location.get_global_expert_location_metadata",
+                return_value=None,
+            ),
+            patch(
+                "sglang.srt.eplb.expert_distribution.get_global_expert_distribution_recorder"
+            ),
+            patch(
+                "sglang.srt.layers.moe.topk.routing_simulation_enabled",
+                return_value=False,
+            ),
+            patch(
+                "sglang.srt.state_capturer.routed_experts.get_global_experts_capturer",
+                return_value=None,
+            ),
+        ):
+            for rows in (2, 5):
+                x = torch.empty(rows, 64, dtype=torch.bfloat16)
+                logits = torch.empty(rows, 4, dtype=torch.bfloat16)
+                tokens = torch.arange(rows) % 2
+                routes = deepgemm_prefill.prefill_hash_mega_gate(mlp, x, tokens, logits)
+                torch.testing.assert_close(routes.topk_ids, mlp.topk.tid2eid[tokens])
+                self.assertEqual(routes.topk_ids.data_ptr(), buffer.topk_idx.data_ptr())
+                self.assertEqual(
+                    routes.topk_weights.data_ptr(), buffer.topk_weights.data_ptr()
+                )
+            self.assertEqual(masks[0], masks[1])
+            self.assertIsNone(
+                deepgemm_prefill.prefill_hash_mega_gate(mlp, x, tokens, logits.float())
+            )
+
     def test_two_prefill_fusions_are_independent(self):
-        base = dict(prefill="fused_op", fused_op_provider="deepgemm")
+        base = {"prefill": "fused_op", "fused_op_provider": "deepgemm"}
         for shared in (False, True):
             for gate in (False, True):
                 mode = AscendOpsConfig(
@@ -64,9 +130,10 @@ class TestDeepGemmPrefill(unittest.TestCase):
         with patch.object(
             deepgemm_prefill, "get_deepgemm_ascend", return_value=provider
         ):
-            pairs = deepgemm_prefill.pack_shared_weights(shared)
+            packed = deepgemm_prefill.pack_shared_weights(shared, 1.75)
+            self.assertEqual(packed.routed_post_scale, 1.75)
             for op, (weight, scale) in zip(
-                (shared.gate_up_proj, shared.down_proj), pairs
+                (shared.gate_up_proj, shared.down_proj), (packed.gate_up, packed.down)
             ):
                 torch.testing.assert_close(
                     weight.view(torch.uint8), op.weight.view(torch.uint8).T
@@ -79,7 +146,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 shared.down_proj.weight_scale_inv.flatten()
             )
             with self.assertRaises(ValueError):
-                deepgemm_prefill.pack_shared_weights(shared)
+                deepgemm_prefill.pack_shared_weights(shared, 1.0)
 
     def test_provider_is_opt_in_for_the_fused_prefill_mode(self):
         self.assertEqual(AscendOpsConfig().fused_op_provider, "cann")

@@ -22,4 +22,4 @@ On an existing supported DeepSeek V4.1 Flash 8-NPU eager Prefill launch, the two
 --moe-ascend-ops-config '{"prefill":"fused_op","decode":"low_latency","fused_op_provider":"deepgemm","deepgemm_shared_expert":true,"deepgemm_mega_gate":true}'
 ```
 
-The shared path packs the single replicated MXFP8 expert and combines it inside MegaMoE. The gate path retains the model's BF16 router projection and sends its logits to the MegaGate scoring and selection stage. That stage writes expert IDs and weights into the existing EP buffer. Both options default to false. Device checks so far cover CANN 9.3.0-beta.1.
+The shared path packs the single replicated MXFP8 expert and combines it inside MegaMoE. On hash-routed layers, the gate path retains the model's BF16 router projection, takes the checkpoint's expert IDs, and writes mapped IDs and normalized weights into the existing EP buffer. Learned routing uses the native selector. In a cached 4K replay, the experimental full MegaGate selector changed two expert sets on the same inputs. Both options default to false. Device checks so far cover CANN 9.3.0-beta.1.

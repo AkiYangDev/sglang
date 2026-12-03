@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import torch
 
@@ -80,7 +80,13 @@ def prepare_deepgemm_prefill_weights(layer: torch.nn.Module, *, up_first: bool) 
     )
 
 
-def pack_shared_weights(shared):
+class PackedSharedExpert(NamedTuple):
+    gate_up: tuple[torch.Tensor, torch.Tensor]
+    down: tuple[torch.Tensor, torch.Tensor]
+    routed_post_scale: float
+
+
+def pack_shared_weights(shared, routed_post_scale: float) -> PackedSharedExpert:
     """Convert the NPU linear layout [K,N] with paired E8M0 scales to MegaMoE."""
 
     def pair(linear):
@@ -101,12 +107,14 @@ def pack_shared_weights(shared):
             scales.transpose(0, 1).contiguous().view(torch.int16).reshape(n, k // 64),
         )
 
-    return get_deepgemm_ascend().transform_weights_for_mega_moe(
+    gate_up, down = get_deepgemm_ascend().transform_weights_for_mega_moe(
         pair(shared.gate_up_proj), pair(shared.down_proj)
     )
+    return PackedSharedExpert(gate_up, down, routed_post_scale)
 
 
-def prefill_mega_gate(mlp, x, input_ids, router_logits):
+def prefill_hash_mega_gate(mlp, x, input_ids, router_logits):
+    """Write checkpoint-defined hash routes into the EP buffer if it is ready."""
     from sglang.srt.eplb.expert_distribution import (
         get_global_expert_distribution_recorder,
     )
@@ -123,6 +131,7 @@ def prefill_mega_gate(mlp, x, input_ids, router_logits):
     # including ranks with no local rows. Keep the original capture/simulation hooks.
     if (
         buf is None
+        or router_logits.dtype != torch.bfloat16
         or routing_simulation_enabled()
         or get_global_experts_capturer() is not None
     ):
@@ -137,15 +146,16 @@ def prefill_mega_gate(mlp, x, input_ids, router_logits):
         kwargs.update(
             to_physical_map=maps[mlp.layer_id], logical_count=counts[mlp.layer_id]
         )
-    if mlp.is_hash:
-        if input_ids is None or input_ids.numel() != rows:
-            raise ValueError(
-                "MegaGate hash routing requires one original token ID per row"
-            )
-        kwargs.update(
-            unmapped_topk_idx=mlp.topk.tid2eid[input_ids.reshape(-1)].long(),
-            fix_routing_mask=torch.ones(rows, device=x.device, dtype=torch.bool),
+    if input_ids is None or input_ids.numel() != rows:
+        raise ValueError("MegaGate hash routing requires one original token ID per row")
+    # All hash-routed rows use checkpoint IDs. Reuse one immutable mask
+    # across layers and batch sizes for the lifetime of this EP buffer.
+    fixed_rows = getattr(buf, "_sglang_fixed_routing_rows", None)
+    if fixed_rows is None:
+        fixed_rows = torch.ones(
+            buf.num_max_tokens_per_rank, device=x.device, dtype=torch.bool
         )
+        buf._sglang_fixed_routing_rows = fixed_rows
     ids, weights = buf.topk_idx[:rows], buf.topk_weights[:rows]
     bias = mlp.gate.e_score_correction_bias
     provider = get_deepgemm_ascend()
@@ -161,6 +171,8 @@ def prefill_mega_gate(mlp, x, input_ids, router_logits):
         else 1.0,
         scoring_func="sqrtsoftplus",
         router_logits=router_logits,
+        unmapped_topk_idx=mlp.topk.tid2eid[input_ids.reshape(-1)].long(),
+        fix_routing_mask=fixed_rows[:rows],
         bias=bias.float() if bias is not None else None,
         out=(ids, weights),
         **kwargs,
@@ -202,9 +214,9 @@ def run_deepgemm_prefill(
     shared = getattr(config.layer, "_ascend_shared_weights", None)
     shared_args = (
         {
-            "shared_l1_weights": shared[0],
-            "shared_l2_weights": shared[1],
-            "shared_routed_post_scale": config.layer._ascend_shared_post_scale,
+            "shared_l1_weights": shared.gate_up,
+            "shared_l2_weights": shared.down,
+            "shared_routed_post_scale": shared.routed_post_scale,
         }
         if shared is not None
         else {}
