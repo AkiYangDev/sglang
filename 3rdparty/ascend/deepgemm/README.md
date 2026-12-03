@@ -20,9 +20,11 @@ python -m pip install --no-build-isolation .
 
 `late-weight-dense.patch` provides the routed numerics used by the comparison. The second command selects the shared-expert changes from the archived vendor patch. Existing builds with the routed patch already applied can start from that command and rebuild.
 
-Use the following MoE configuration on a supported DeepSeek V4.1 Flash 8-NPU eager Prefill worker.
+Use the following arguments on a supported DeepSeek V4.1 Flash 8-NPU Prefill worker. The DeepGEMM Prefill provider requires eager execution and synchronous scheduling, with single-batch and two-batch overlap disabled.
 
 ```bash
+--disable-overlap-schedule \
+--disable-prefill-cuda-graph \
 --moe-a2a-backend ascend_ops \
 --moe-ascend-ops-config '{"prefill":"fused_op","decode":"low_latency","fused_op_provider":"deepgemm"}'
 ```
