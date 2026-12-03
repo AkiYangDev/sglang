@@ -153,5 +153,5 @@ run_serve() {
 
 case "${1:-4096}" in
     serve) shift $(($# ? 1 : 0)); run_serve "$@" ;;
-    *) run_offline "$@" ;;
+    *) run_offline "${@:-4096}" ;;
 esac

@@ -65,12 +65,12 @@ vendor_env() {
     runtime_libraries
     export DG_JIT_CACHE_DIR="$work/deepgemm-jit"
     export CANNBOTDSL_CACHE_DIR="$work/cannbot-cache"
-    # Prepend the pip site-packages so the pinned pip cannbot-dsl 0.8.0
+    # Place pip after the prepared packages so pip cannbot-dsl 0.8.0
     # (tensor.reinterpret, used by the adapter) shadows the cannbotdsl
     # bundled with the host CANN release that set_env.sh prepends.
     local site
     site=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
-    export PYTHONPATH="$site:$work/sglang/python:$work/adapter:$work/adapter/compat:$work/deepgemm${PYTHONPATH:+:$PYTHONPATH}"
+    export PYTHONPATH="$work/sglang/python:$work/adapter:$work/adapter/compat:$work/deepgemm:$site${PYTHONPATH:+:$PYTHONPATH}"
     export SGLANG_SIMULATE_ROUND_ROBIN_EXPERTS=0 SGLANG_SIMULATE_UNIFORM_EXPERTS=0
     export HCCL_SOCKET_IFNAME=${HCCL_SOCKET_IFNAME:-lo} GLOO_SOCKET_IFNAME=${GLOO_SOCKET_IFNAME:-lo}
     export HCCL_CONNECT_TIMEOUT=${HCCL_CONNECT_TIMEOUT:-300} HCCL_EXEC_TIMEOUT=${HCCL_EXEC_TIMEOUT:-900}
@@ -128,8 +128,7 @@ if '"Version=9.3.0" not in version' not in s:
         'if "Version=9.3.0-beta.1" not in version and "Version=9.3.0" not in version:')
     s = s.replace(
         'return "Version=9.3.0-beta.1" in version.read_text().splitlines()',
-        'lines = version.read_text().splitlines()
-'
+        'lines = version.read_text().splitlines()\n'
         '    return "Version=9.3.0-beta.1" in lines or "Version=9.3.0" in lines')
     open(p, "w").write(s)
 GATE

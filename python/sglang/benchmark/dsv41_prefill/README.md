@@ -1,8 +1,8 @@
 # DeepSeek-V4.1-Flash Prefill on Ascend 950
 
-This directory provides two benchmark entry points for a single Linux aarch64 host with eight Ascend 950DT cards, host CANN 9.3.0, ATB, Python 3.12, and torch/torch-npu 2.13.0. The development container must expose the host driver, toolkit and model weights. `prepare` builds the pinned DeepGEMM-Ascend revision with GCC 13. Its device JIT uses GCC 11 standard library headers, so `prepare` also prebuilds the cann_ops_transformer ops and the triton Ascend `npu_utils` host extension with the default toolchain headers: their g++-13 builds fail against the GCC 11 include path.
+This directory provides two benchmark entry points for a single Linux aarch64 host with eight Ascend 950DT cards, host CANN 9.3.0, ATB, Python 3.12, and torch/torch-npu 2.13.0. The development container must expose the host driver, toolkit and model weights. `prepare` builds the pinned DeepGEMM-Ascend revision with GCC 13. The release build uses the default toolchain headers. During `prepare`, the host JIT warmup touches NPU 0. Set `DEVICE_JIT_GCC11=1` only on a system that requires the GCC 11 headers for device JIT.
 
-`offline` runs the native AscendOps baseline through the SGLang Scheduler. `serve` and `bench_prefill.py` compare AllGather and the DeepGEMM provider on the fixed Prefill HTTP path. Both use real routing and 32 static expert replicas. The launchers have local validation. This branch still needs an eight-card device run on CANN 9.3.0.
+`offline` runs the native AscendOps baseline through the SGLang Scheduler. `serve` and `bench_prefill.py` compare AllGather and the DeepGEMM provider on the fixed Prefill HTTP path. Both use real routing and 32 static expert replicas. An eight-card CANN 9.3.0 release run of the native 4K offline preset completed 80 requests and processed 327,680 new tokens in 10 measured steps. The fixed-seed DeepGEMM HTTP comparison is a separate validation.
 
 ## Prepare
 
