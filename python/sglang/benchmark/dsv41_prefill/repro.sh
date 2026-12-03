@@ -96,6 +96,7 @@ case "${1:-help}" in
         checkout "$work/deepgemm" "${DEEPGEMM_GIT_REMOTE:-https://github.com/deepseek-ai/DeepGEMM-Ascend.git}" "$deepgemm_sha"
         apply_patch_once "$work/sglang" "$kit/cann93-mhc.patch"
         apply_patch_once "$work/deepgemm" "$kit/late-weight-dense.patch"
+        apply_patch_once "$work/deepgemm" "$kit/cann93-release-syrk.patch"
         (cd "$work" && sha256sum -c "$kit/source-files.sha256")
         if [[ ! -d "$work/adapter" ]]; then
             adapter_tmp=$(mktemp -d "$work/adapter.XXXXXX")
@@ -106,6 +107,13 @@ case "${1:-help}" in
             git submodule update --init --recursive &&
             env -u CPLUS_INCLUDE_PATH CC="${CC_HOST:-gcc-13}" CXX="${CXX_HOST:-g++-13}" \
                 MAX_JOBS="${MAX_JOBS:-4}" bash develop.sh)
+        # Prebuild the host-side JIT extensions with the default toolchain
+        # headers: vendor_env points CPLUS_INCLUDE_PATH at GCC 11 for the
+        # device JIT, which breaks the cann_ops_transformer ops and the
+        # triton Ascend npu_utils host builds (g++-13, GCC 11 libstdc++).
+        ( source "$toolkit"
+          unset CPLUS_INCLUDE_PATH
+          python3 "$kit/prebuild_host_jit.py" >/dev/null )
         ;;
     check|serve|offline|offline-check)
         action=$1

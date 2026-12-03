@@ -1,6 +1,6 @@
 # DeepSeek-V4.1-Flash Prefill on Ascend 950
 
-This directory provides two benchmark entry points for a single Linux aarch64 host with eight Ascend 950DT cards, host CANN 9.3.0, ATB, Python 3.12, and torch/torch-npu 2.13.0. The development container must expose the host driver, toolkit and model weights. `prepare` builds the pinned DeepGEMM-Ascend revision with GCC 13. Its device JIT uses GCC 11 standard library headers.
+This directory provides two benchmark entry points for a single Linux aarch64 host with eight Ascend 950DT cards, host CANN 9.3.0, ATB, Python 3.12, and torch/torch-npu 2.13.0. The development container must expose the host driver, toolkit and model weights. `prepare` builds the pinned DeepGEMM-Ascend revision with GCC 13. Its device JIT uses GCC 11 standard library headers, so `prepare` also prebuilds the cann_ops_transformer ops and the triton Ascend `npu_utils` host extension with the default toolchain headers: their g++-13 builds fail against the GCC 11 include path.
 
 `offline` runs the native AscendOps baseline through the SGLang Scheduler. `serve` and `bench_prefill.py` compare AllGather and the DeepGEMM provider on the fixed Prefill HTTP path. Both use real routing and 32 static expert replicas. The launchers have local validation. This branch still needs an eight-card device run on CANN 9.3.0.
 
@@ -14,7 +14,7 @@ bash repro.sh preflight > env.json
 bash repro.sh prepare
 ```
 
-`prepare` checks out a detached worktree at the current SGLang commit, applies the CANN 9.3 mHC compatibility patch there, and prepares pinned operator dependencies. The CANN adapter is a separate Release asset with a pinned SHA-256. The script downloads it with authenticated `gh`, or reads it from `CANN93_ADAPTER_TGZ`. This Release requires access to the artifacts repository. [CANN adapter](https://github.com/AkiYangDev/profiling-artifacts/releases/tag/dsv41-pr41-cann930-repro)
+`prepare` checks out a detached worktree at the current SGLang commit, applies the CANN 9.3 mHC compatibility patch there, and prepares pinned operator dependencies. The DeepGEMM worktree gets the `late-weight-dense` patch and `cann93-release-syrk`, which adapts the `aclnnGemmSyrkGetWorkspaceSize` call to the CANN 9.3.0 release signature (it grew an `int8_t cubeMathType` argument). The CANN adapter is a separate Release asset with a pinned SHA-256. The script downloads it with authenticated `gh`, or reads it from `CANN93_ADAPTER_TGZ`. This Release requires access to the artifacts repository. [CANN adapter](https://github.com/AkiYangDev/profiling-artifacts/releases/tag/dsv41-pr41-cann930-repro)
 
 Set `ASCEND_RT_VISIBLE_DEVICES` when the eight cards are mapped differently. For CPU binding, set `P8_CPU_LAYOUT` to eight semicolon-separated, non-overlapping 12-CPU ranges in logical rank order. The launcher uses the existing CPU mask when `P8_CPU_LAYOUT` is unset. Use `CANN_RUNTIME_HOME`, `CANN_TOOLKIT_ENV`, `DEEPGEMM_GIT_REMOTE` or `WORK_DIR` to select site-specific paths or mirrors.
 
