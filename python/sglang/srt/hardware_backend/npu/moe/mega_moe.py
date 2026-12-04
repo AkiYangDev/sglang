@@ -47,11 +47,10 @@ def _mega_moe_ops():
 def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35):
     """Return the process group's symmetric EP buffer, creating it once.
 
-    The provider registers peermem once per process group, so a group owns
-    exactly one buffer: the dispatcher unifies the prefill/decode capacity and
-    the expert and quantization geometry is fixed at model load. The group is
-    therefore the buffer identity. The resolved buffer is memoized on the
-    layer's dispatcher so the forward path does not rebuild it per layer.
+    CANN registers one buffer per group. DeepGEMM supports multiple named
+    registrations on the same communicator. Give the draft its own allocation
+    so its routing geometry and graph-bound pointers persist across target
+    forwards. Layers of each model reuse their model's registration.
     """
     dispatcher = getattr(layer, "dispatcher", None)
     buffer = getattr(dispatcher, "_mega_moe_symm_buffer", None)
@@ -68,11 +67,15 @@ def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35
         dispatch_quant_out_dtype=quant_dtype,
     )
     capacity = state.buffer_capacity
+    key = state.group
     if state.provider == "deepgemm":
+        # Match the shared weight pairs passed to this model's vendor call.
         geometry["num_shared_experts"] = int(
-            dispatcher.moe_ascend_ops_config.uses_deepgemm_shared_expert
+            getattr(layer, "_ascend_shared_weights", None) is not None
         )
-    registered = buffers.get(state.group)
+        if getattr(layer, "is_draft", False):
+            key = (state.group, "deepgemm_draft")
+    registered = buffers.get(key)
     if registered is None:
         # The CANN provider looks up an initialized HCCL communicator.
         backend = state.group._get_backend(x.device)
@@ -101,7 +104,7 @@ def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35
                 max_recv_token_num=0,
                 **geometry,
             )
-        buffers[state.group] = _BufferRegistration(
+        buffers[key] = _BufferRegistration(
             buffer, geometry, capacity, state.provider
         )
     else:

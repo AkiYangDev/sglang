@@ -337,6 +337,43 @@ class TestDeepGemmPrefill(unittest.TestCase):
         torch.testing.assert_close(sym_buffer.topk_weights[:2], state.topk_weights)
         self.assertTrue(sym_buffer.topk_idx[2:].eq(-1).all())
 
+    def test_target_and_draft_reuse_separate_buffers_on_the_same_group(self):
+        group = Mock()
+        state = SimpleNamespace(
+            group=group,
+            provider="deepgemm",
+            buffer_capacity=8,
+            topk_ids=torch.empty(1, 2, dtype=torch.int32),
+        )
+        config = SimpleNamespace(
+            num_experts=16, hidden_size=64, intermediate_size_per_partition=64
+        )
+        x = torch.empty(1, 64)
+        target, draft = object(), object()
+        create_buffer = Mock(side_effect=[target, draft])
+        with (
+            patch.object(mega_moe, "get_buffer", return_value={}),
+            patch.object(torch.distributed, "get_rank", return_value=0),
+            patch.object(
+                deepgemm_prefill,
+                "get_deepgemm_ascend",
+                return_value=SimpleNamespace(SymmBuffer=create_buffer),
+            ),
+        ):
+            # Fresh layer dispatchers must find the existing model registration.
+            for is_draft in (False, True, False, True):
+                layer = SimpleNamespace(is_draft=is_draft, dispatcher=SimpleNamespace())
+                if not is_draft:
+                    layer._ascend_shared_weights = object()
+                buffer = mega_moe._get_symm_buffer(
+                    layer, x, config, state, 4, torch.float8_e4m3fn, True
+                )
+                self.assertIs(buffer, draft if is_draft else target)
+        slots = [
+            call.kwargs["num_shared_experts"] for call in create_buffer.call_args_list
+        ]
+        self.assertEqual(slots, [1, 0])
+
     def test_empty_rank_still_calls_the_provider_with_an_ignored_route(self):
         layer = _checkpoint_layer()
         sym_buffer = SimpleNamespace(

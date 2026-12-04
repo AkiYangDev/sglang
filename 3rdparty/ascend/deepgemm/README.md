@@ -61,7 +61,9 @@ and static expert placement. TP, attention DP and EP must have the same size
 --moe-ascend-ops-config '{"prefill":"fused_op","decode":"fused_op","fused_op_provider":"deepgemm"}'
 ```
 
-With DSpark, select CANN for the draft worker.
+The shared-expert flag applies to the target. A DSpark draft using DeepGEMM
+Decode keeps its own routed-only workspace on the same EP group. To run the
+draft on CANN, pass the following override.
 
 ```bash
 --speculative-moe-ascend-ops-config '{"prefill":"alltoallv","decode":"low_latency","fused_op_provider":"cann"}'
