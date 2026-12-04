@@ -116,11 +116,12 @@ class TestDeepGemmPrefill(unittest.TestCase):
                     scale.view(torch.uint8),
                     op.weight_scale_inv.permute(1, 0, 2).flatten(1),
                 )
-            shared.down_proj.weight_scale_inv = (
-                shared.down_proj.weight_scale_inv.flatten()
-            )
-            with self.assertRaises(ValueError):
-                deepgemm_prefill.pack_shared_weights(shared, 1.0)
+            scales = shared.down_proj.weight_scale_inv
+            for invalid in (scales.flatten(), scales.to(device="meta")):
+                with self.subTest(shape=invalid.shape, device=invalid.device):
+                    shared.down_proj.weight_scale_inv = invalid
+                    with self.assertRaisesRegex(ValueError, "paired E8M0 scales"):
+                        deepgemm_prefill.pack_shared_weights(shared, 1.0)
 
     def test_provider_is_opt_in_for_the_fused_prefill_mode(self):
         self.assertEqual(AscendOpsConfig().fused_op_provider, "cann")
@@ -243,7 +244,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
         )
         layer = _checkpoint_layer()
         layer._ascend_shared_weights = deepgemm_prefill.PackedSharedExpert(
-            (None, None), (None, None), 1.75
+            (torch.ones(1), torch.ones(1)), (torch.zeros(1), torch.ones(1)), 1.75
         )
         layer._deepgemm_prefill_weights_ready = True
         layer.dispatcher = SimpleNamespace(
@@ -304,6 +305,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
                                 low_latency=low_latency,
                             ),
                         )
+                        self.assertIs(result, run.call_args.args[0])
                         args = run.call_args.kwargs
                         self.assertEqual(args["low_latency"], low_latency)
                         self.assertEqual(args["shared_routed_post_scale"], scale)

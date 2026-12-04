@@ -37,16 +37,20 @@ The regular overlap scheduler can run with the fused Shared Expert. Add `--disab
 
 ## Decode
 
-The Ascend 950DT configuration uses torch-npu 2.13 and the CANN 9.3.0 build
-of the mHC extension (`sgl_cann_recipes_infer.npu_hc_pre_v2`). On V4.1
-Flash the Decode graph uses the V4.1 attention metadata producer for each
-capture shape. Device validation used CANN 9.3.0-beta.1.
+The eight-NPU test used CANN 9.3.0-beta.1 and torch-npu 2.13. The 9.3.0
+mHC path requires `npu_hc_pre_v2` in the `sgl_kernel_npu` build.
 
-Export the environment variable before launching every rank of the Decode worker. Add the following arguments to the DeepSeek V4.1 Flash PD Decode command. This example uses eight NPUs and inherits the DeepGEMM Decode requirements of matching TP/DP/EP rank order, PP1/CP1, fixed worker roles and static expert placement. The same settings also support TP32/DP32/EP32. When using DSpark, keep the draft on CANN as shown below.
+Set the variable on every Decode node before launching the worker. The
+startup log reports `target_shared_expert=True` when fusion is selected.
+Set the variable to `0` or unset it for the routed-only DeepGEMM baseline.
 
 ```bash
 export SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT=1
 ```
+
+Add these arguments to the PD Decode command. Use fixed worker roles, PP1/CP1
+and static expert placement. TP, attention DP and EP must have the same size
+(8 or 32), with matching TP and EP rank order.
 
 ```bash
 --disaggregation-mode decode \
@@ -57,10 +61,8 @@ export SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT=1
 --moe-ascend-ops-config '{"prefill":"fused_op","decode":"fused_op","fused_op_provider":"deepgemm"}'
 ```
 
-With DSpark, also pass the draft provider and modes.
+With DSpark, select CANN for the draft worker.
 
 ```bash
 --speculative-moe-ascend-ops-config '{"prefill":"alltoallv","decode":"low_latency","fused_op_provider":"cann"}'
 ```
-
-A DeepGEMM Decode worker uses one symmetric EP buffer for the shared expert across its low-latency and regular MegaMoE calls. The environment variable defaults to `0`, which keeps routed-only DeepGEMM on Decode. Prefill-only fusion is enabled by the Prefill configuration above.

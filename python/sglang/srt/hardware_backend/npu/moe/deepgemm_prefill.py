@@ -116,17 +116,22 @@ def pack_shared_weights(shared, routed_post_scale: float) -> PackedSharedExpert:
 
     def pair(linear):
         weight, scales = linear.weight.detach(), linear.weight_scale_inv.detach()
-        k, n = weight.shape
         if (
-            weight.dtype != torch.float8_e4m3fn
-            or k % 64
-            or scales.shape != (k // 64, n, 2)
+            weight.ndim != 2
+            or weight.dtype != torch.float8_e4m3fn
+            or weight.size(0) % 64
+            or scales.shape != (weight.size(0) // 64, weight.size(1), 2)
             or scales.element_size() != 1
+            or scales.device != weight.device
             or linear.bias is not None
         ):
             raise ValueError(
-                "Expected replicated MXFP8 shared weights with paired E8M0 scales"
+                "Expected a bias-free MXFP8 shared projection [K,N] with "
+                "paired E8M0 scales [K/64,N,2] on the same device; "
+                f"got weight {tuple(weight.shape)} ({weight.dtype}, {weight.device}), "
+                f"scales {tuple(scales.shape)} ({scales.dtype}, {scales.device})"
             )
+        k, n = weight.shape
         return (
             weight.T.contiguous(),
             scales.transpose(0, 1).contiguous().view(torch.int16).reshape(n, k // 64),
@@ -195,4 +200,4 @@ def run_deepgemm_prefill(
         activation_clamp=config.swiglu_limit,
         low_latency=getattr(state, "low_latency", False),
     )
-    return output[:rows]
+    return output if rows else output[:0]
