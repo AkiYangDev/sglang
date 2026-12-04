@@ -8,11 +8,12 @@ from unittest.mock import Mock, patch
 
 import torch
 from sglang.srt.environ import envs
-from sglang.srt.hardware_backend.npu.moe import deepgemm_prefill
+from sglang.srt.hardware_backend.npu.moe import deepgemm_prefill, mega_moe
 from sglang.srt.hardware_backend.npu.moe.config import (
     AscendOpsConfig,
     _validate_deepgemm_prefill,
 )
+from sglang.srt.hardware_backend.npu.moe.mega_moe import run_mega_moe
 from sglang.test.ci.ci_register import register_cpu_ci
 
 register_cpu_ci(est_time=3, suite="base-a-test-cpu")
@@ -32,22 +33,27 @@ def _checkpoint_layer():
 
 
 class TestDeepGemmPrefill(unittest.TestCase):
-    def test_only_deepgemm_prefill_fuses_the_shared_expert(self):
+    def test_shared_expert_fusion_is_default_on_prefill_and_opt_in_on_decode(self):
         modes = (
-            ('{"prefill":"fused_op","fused_op_provider":"deepgemm"}', True),
-            (
-                '{"prefill":"fused_op","decode":"fused_op","fused_op_provider":"deepgemm"}',
-                False,
-            ),
-            ('{"prefill":"fused_op","fused_op_provider":"cann"}', False),
-            (None, False),
+            ("deepgemm", "low_latency", False, True),
+            ("deepgemm", "low_latency", True, True),
+            ("deepgemm", "fused_op", False, False),
+            ("deepgemm", "fused_op", True, True),
+            ("cann", "fused_op", True, False),
+            ("cann", "low_latency", True, False),
         )
-        for config, expected in modes:
-            with self.subTest(config=config):
-                mode = AscendOpsConfig.from_json_str(config)
-                self.assertEqual(mode.uses_deepgemm_prefill_shared_expert, expected)
+        flag = envs.SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT
+        for provider, decode, enabled, expected in modes:
+            with (
+                self.subTest(provider=provider, decode=decode, enabled=enabled),
+                flag.override(enabled),
+            ):
+                mode = AscendOpsConfig(
+                    prefill="fused_op", decode=decode, fused_op_provider=provider
+                )
+                self.assertEqual(mode.uses_deepgemm_shared_expert, expected)
 
-    def test_prefill_requires_the_matching_vendor_extension(self):
+    def test_shared_expert_fusion_requires_the_matching_vendor_extension(self):
         def wrapper(*, shared_routed_post_scale=None):
             pass
 
@@ -239,9 +245,29 @@ class TestDeepGemmPrefill(unittest.TestCase):
         layer._ascend_shared_weights = deepgemm_prefill.PackedSharedExpert(
             (None, None), (None, None), 1.75
         )
-        config = SimpleNamespace(hidden_size=64, layer=layer, swiglu_limit=10.0)
+        layer._deepgemm_prefill_weights_ready = True
+        layer.dispatcher = SimpleNamespace(
+            moe_ascend_ops_config=AscendOpsConfig(
+                prefill="fused_op", decode="fused_op", fused_op_provider="deepgemm"
+            )
+        )
+        config = SimpleNamespace(
+            hidden_size=64,
+            layer=layer,
+            swiglu_limit=10.0,
+            num_experts=16,
+            intermediate_size_per_partition=64,
+            activation="silu",
+            gemm1_alpha=None,
+            gemm1_clamp_limit=None,
+        )
+        group = Mock()
+        create_buffer = Mock(return_value=sym_buffer)
         run = Mock(side_effect=lambda output, *_args, **_kwargs: output.fill_(5))
         with (
+            envs.SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT.override(True),
+            patch.object(mega_moe, "get_buffer", return_value={}),
+            patch.object(torch.distributed, "get_rank", return_value=0),
             patch.object(
                 torch.ops.npu,
                 "npu_dynamic_mx_quant",
@@ -251,29 +277,56 @@ class TestDeepGemmPrefill(unittest.TestCase):
             patch.object(
                 deepgemm_prefill,
                 "get_deepgemm_ascend",
-                return_value=SimpleNamespace(fp8_fp4_mega_moe=run),
+                return_value=SimpleNamespace(
+                    fp8_fp4_mega_moe=run, SymmBuffer=create_buffer
+                ),
             ),
         ):
             pre_scaled = SimpleNamespace(
                 topk_ids=sym_buffer.topk_idx[:2],
                 topk_weights=sym_buffer.topk_weights[:2],
             )
-            for routing, scale in ((state, 1.75), (pre_scaled, 1.0), (state, 1.75)):
-                with self.subTest(scale=scale):
-                    expected_weights = state.topk_weights
-                    if routing is pre_scaled:
-                        expected_weights = state.topk_weights * 1.75
-                        pre_scaled.topk_weights.copy_(expected_weights)
-                    result = deepgemm_prefill.run_deepgemm_prefill(
-                        x, config, routing, sym_buffer
-                    )
-                    self.assertEqual(
-                        run.call_args.kwargs["shared_routed_post_scale"], scale
-                    )
-                    torch.testing.assert_close(result, torch.full_like(x, 5))
-                    torch.testing.assert_close(
-                        sym_buffer.topk_weights[:2], expected_weights
-                    )
+            for low_latency in (False, True):
+                for routing, scale in ((state, 1.75), (pre_scaled, 1.0), (state, 1.75)):
+                    with self.subTest(low_latency=low_latency, scale=scale):
+                        expected_weights = state.topk_weights
+                        if routing is pre_scaled:
+                            expected_weights = state.topk_weights * 1.75
+                            pre_scaled.topk_weights.copy_(expected_weights)
+                        result = run_mega_moe(
+                            x,
+                            config,
+                            SimpleNamespace(
+                                **vars(routing),
+                                group=group,
+                                buffer_capacity=4,
+                                provider="deepgemm",
+                                low_latency=low_latency,
+                            ),
+                        )
+                        args = run.call_args.kwargs
+                        self.assertEqual(args["low_latency"], low_latency)
+                        self.assertEqual(args["shared_routed_post_scale"], scale)
+                        self.assertIs(
+                            args["shared_l1_weights"],
+                            layer._ascend_shared_weights.gate_up,
+                        )
+                        self.assertIs(
+                            args["shared_l2_weights"], layer._ascend_shared_weights.down
+                        )
+                        torch.testing.assert_close(result, torch.full_like(x, 5))
+                        torch.testing.assert_close(
+                            sym_buffer.topk_weights[:2], expected_weights
+                        )
+        create_buffer.assert_called_once_with(
+            group,
+            num_max_tokens_per_rank=4,
+            num_experts=16,
+            num_topk=2,
+            hidden=64,
+            intermediate_hidden=64,
+            num_shared_experts=1,
+        )
         torch.testing.assert_close(sym_buffer.x[:2], quant.float())
         torch.testing.assert_close(
             sym_buffer.x_sf[:2], scales.view(torch.int16).view(2, 1)

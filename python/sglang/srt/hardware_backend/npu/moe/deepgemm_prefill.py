@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""DeepGEMM-Ascend weight packing and execution for routed FP4 Prefill."""
+"""DeepGEMM-Ascend weight packing and execution for FP4 MegaMoE."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def require_deepgemm_shared_expert() -> None:
         or "shared_routed_post_scale" not in (getattr(moe, "__doc__", None) or "")
     ):
         raise RuntimeError(
-            "DeepGEMM Prefill requires the Shared Expert build. "
+            "DeepGEMM shared expert fusion requires the Shared Expert build. "
             "Rebuild DeepGEMM-Ascend using 3rdparty/ascend/deepgemm/README.md."
         )
 
@@ -101,7 +101,7 @@ def prepare_deepgemm_prefill_weights(layer: torch.nn.Module, *, up_first: bool) 
     layer._deepgemm_prefill_weights_ready = True
     layer._derived_weight_cache_error = (
         "Online weight updates are unsupported for packed Ascend DeepGEMM weights. "
-        "Restart the Prefill worker to load a different checkpoint."
+        "Restart the worker to load a different checkpoint."
     )
 
 
@@ -143,7 +143,7 @@ def run_deepgemm_prefill(
 ) -> torch.Tensor:
     rows = x.shape[0]
     if x.dtype != torch.bfloat16 or x.shape != (rows, config.hidden_size):
-        raise ValueError("DeepGEMM Prefill requires token-major BF16 activations")
+        raise ValueError("DeepGEMM MegaMoE requires token-major BF16 activations")
     weights_in_buffer = False
     if rows:
         quant, scales = torch.ops.npu.npu_dynamic_mx_quant(
