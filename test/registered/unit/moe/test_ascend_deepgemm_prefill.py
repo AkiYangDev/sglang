@@ -141,12 +141,13 @@ class TestDeepGemmPrefill(unittest.TestCase):
                     )
                 )
 
-    def test_requires_packed_mxfp4_experts_at_startup(self):
+    def test_prefill_validates_scheduler_and_checkpoint_metadata(self):
         view = SimpleNamespace(
             disaggregation_mode="prefill",
             enable_pd_role_switch=False,
             speculative_algorithm=None,
             disable_prefill_cuda_graph=True,
+            cuda_graph_backend_prefill=None,
             disable_overlap_schedule=True,
             enable_single_batch_overlap=False,
             enable_two_batch_overlap=False,
@@ -172,7 +173,21 @@ class TestDeepGemmPrefill(unittest.TestCase):
             sys.modules, {"sglang.srt.arg_groups.model_override_base": model_overrides}
         ):
             with envs.SGLANG_DSV4_FP4_DEQUANT.override(False):
-                _validate_deepgemm_prefill(view)
+                for disable_overlap in (True, False):
+                    with self.subTest(disable_overlap_schedule=disable_overlap):
+                        view.disable_overlap_schedule = disable_overlap
+                        _validate_deepgemm_prefill(view)
+                for field, value in (
+                    ("disable_prefill_cuda_graph", False),
+                    ("enable_single_batch_overlap", True),
+                    ("enable_two_batch_overlap", True),
+                ):
+                    with (
+                        self.subTest(**{field: value}),
+                        self.assertRaisesRegex(ValueError, "requires eager Prefill"),
+                    ):
+                        unsupported = SimpleNamespace(**(vars(view) | {field: value}))
+                        _validate_deepgemm_prefill(unsupported)
                 model.is_fp4_experts = False
                 with self.assertRaisesRegex(ValueError, "packed MXFP4 routed experts"):
                     _validate_deepgemm_prefill(view)

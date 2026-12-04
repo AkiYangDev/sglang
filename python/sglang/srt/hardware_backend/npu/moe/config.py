@@ -206,12 +206,11 @@ def _validate_deepgemm_prefill(view: Any, *, decode: bool = False) -> None:
     )
     if (
         not prefill_graph_disabled
-        or (not decode and not view.disable_overlap_schedule)
         or view.enable_single_batch_overlap
         or view.enable_two_batch_overlap
     ):
         raise ValueError(
-            "AscendOps DeepGEMM Prefill requires eager execution and a synchronous scheduler"
+            "AscendOps DeepGEMM requires eager Prefill without single- or two-batch overlap"
         )
     if (
         view.enable_eplb
