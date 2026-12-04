@@ -127,14 +127,24 @@ class TestEngramColumnExchange(unittest.TestCase):
                 )
                 self.parallel.tp_group = group
                 self.parallel.attn_dp_rank = rank
+                self.embed.row_start = rank * cols * world * rows
 
                 def lookup(hashed):
-                    torch.testing.assert_close(hashed, ids_for_owner, rtol=0, atol=0)
-                    return table[hashed].transpose(1, 2).contiguous().transpose(1, 2)
+                    torch.testing.assert_close(
+                        hashed, ids_for_owner - self.embed.row_start, rtol=0, atol=0
+                    )
+                    return (
+                        table[hashed + self.embed.row_start]
+                        .transpose(1, 2)
+                        .contiguous()
+                        .transpose(1, 2)
+                    )
 
                 shaped_ids = local_ids.reshape(rows, 2, -1)
                 shaped_ids = shaped_ids.transpose(0, 1).contiguous().transpose(0, 1)
-                with patch.object(self.embed, "_owned_rows", side_effect=lookup):
+                with patch.object(
+                    self.embed, "_dequant_device_rows", side_effect=lookup
+                ):
                     output = self.embed(shaped_ids, self.batch)
                 self.assertEqual(output.shape, (*shaped_ids.shape, dim))
                 self.assertTrue(
@@ -144,6 +154,52 @@ class TestEngramColumnExchange(unittest.TestCase):
                     )
                 )
                 self.assertFalse(group.exchanges)
+
+    def test_dequant_device_rows_matches_masked_lookup(self):
+        self.embed.dim = engram.FP8_BLOCK_SIZE * 2
+        self.embed.row_start, self.embed.rows = 101, 7
+        local_ids = torch.tensor([[0, 6, 3], [2, 5, 1]])
+        weight = torch.arange(self.embed.rows * self.embed.dim).reshape(
+            self.embed.rows, self.embed.dim
+        )
+        self.embed.weight = ((weight % 7) - 3).float().to(torch.float8_e4m3fn)
+        self.embed.scale = torch.arange(114, 128, dtype=torch.uint8).view(7, 2)
+        actual = self.embed._dequant_device_rows(local_ids)
+        expected = self.embed._owned_rows(local_ids + self.embed.row_start)
+        self.assertTrue(
+            torch.equal(actual.view(torch.int16), expected.view(torch.int16))
+        )
+        outside = torch.tensor(
+            [self.embed.row_start - 1, self.embed.row_start + self.embed.rows]
+        )
+        self.assertEqual(torch.count_nonzero(self.embed._owned_rows(outside)).item(), 0)
+
+    def test_hash_ids_stay_inside_the_routed_column_shard(self):
+        primes = torch.tensor(
+            [
+                [31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79],
+                [83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139],
+            ]
+        )
+        sizes = primes.flatten()
+        bounds = torch.cat((torch.zeros(1, dtype=torch.long), sizes.cumsum(0)))
+        tokens = torch.tensor([[8, 1, 2], [11, 8, 1], [13, 11, 8], [0, 0, 0]])
+        ids = engram.compute_engram_hash_ids(
+            tokens=tokens,
+            blocked=torch.tensor(
+                [[False, True, True], [False, False, True], [False] * 3, [True] * 3]
+            ),
+            pad_id=0,
+            token_map=torch.arange(16),
+            multipliers=torch.tensor([[2**62 + 1, 13, 17]]),
+            primes=primes.unsqueeze(0),
+            offsets=bounds[:-1].unsqueeze(0),
+        ).squeeze(1)
+        for rank, columns in enumerate(ids.split(3, dim=-1)):
+            lo, hi = engram.shard_range(
+                int(bounds[-1]), tuple(bounds.tolist()), rank, self.embed.tp_size
+            )
+            self.assertTrue(torch.all((lo <= columns) & (columns < hi)))
 
     def test_ineligible_batches_use_default_lookup(self):
         balanced = [5] * 8
@@ -187,7 +243,10 @@ class TestEngramColumnExchange(unittest.TestCase):
         )
         self.assertFalse(enabled(self.config, None))
         cases = [
+            (self.parallel, "nnodes", 2),
+            (self.parallel, "attn_dp_size", 4),
             (self.parallel, "attn_cp_size", 2),
+            (self.disagg, "disaggregation_mode", "null"),
             (self.disagg, "enable_pd_role_switch", True),
             (self.spec, "speculative_algorithm", "DSPARK"),
             (self.execution.overlap, "enable_single_batch_overlap", True),

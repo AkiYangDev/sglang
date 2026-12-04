@@ -1706,26 +1706,7 @@ class EngramEmbedding(nn.Module):
             local = indices - self.row_start
             owned = (local >= 0) & (local < self.rows)
             local = local.masked_fill(~owned, 0)
-            weight, scale = self.weight, self.scale
-            if weight.dtype == torch.int8:
-                # Only the requested rows are dequantized, using graph-safe
-                # INT8/UINT8 gathers and FP32 arithmetic (no FP8 casts on A3).
-                weight = weight[local]
-                scale = _e8m0_to_float(scale[local])
-            elif _needs_fp8_byte_view():
-                # A5 has neither an fp8 index nor an e8m0 cast, so both tables are
-                # read as bytes and the scale's float bits are built directly.
-                weight = weight.view(torch.uint8)[local].view(torch.float8_e4m3fn)
-                scale = _e8m0_to_float(scale.view(torch.uint8)[local])
-            else:
-                weight, scale = weight[local], scale[local]
-                if self.mxfp4:
-                    weight = unpack_mxfp4_rows(weight)
-            values = (
-                weight.float().unflatten(-1, (-1, FP8_BLOCK_SIZE))
-                * scale.float().unsqueeze(-1)
-            ).flatten(-2)
-            return values.to(torch.bfloat16).masked_fill(~owned.unsqueeze(-1), 0)
+            return self._dequant_device_rows(local).masked_fill(~owned.unsqueeze(-1), 0)
         out = self.new_rows(indices)
         engram_gather(
             *self._table_ptrs(),
@@ -1739,6 +1720,26 @@ class EngramEmbedding(nn.Module):
             mxfp4=self.mxfp4,
         )
         return out
+
+    def _dequant_device_rows(self, local_ids: torch.Tensor) -> torch.Tensor:
+        """Gather rows by shard-local ID and dequantize them with PyTorch."""
+        weight, scale = self.weight, self.scale
+        if weight.dtype == torch.int8:
+            # A3 uses INT8/UINT8 gathers and FP32 arithmetic.
+            weight, scale = weight[local_ids], _e8m0_to_float(scale[local_ids])
+        elif _needs_fp8_byte_view():
+            # A5 gathers FP8 weights and E8M0 scales through their byte views.
+            weight = weight.view(torch.uint8)[local_ids].view(torch.float8_e4m3fn)
+            scale = _e8m0_to_float(scale.view(torch.uint8)[local_ids])
+        else:
+            weight, scale = weight[local_ids], scale[local_ids]
+            if self.mxfp4:
+                weight = unpack_mxfp4_rows(weight)
+        values = (
+            weight.float().unflatten(-1, (-1, FP8_BLOCK_SIZE))
+            * scale.float().unsqueeze(-1)
+        ).flatten(-2)
+        return values.to(torch.bfloat16)
 
     def _dp_sharded_lookup(
         self, indices: torch.Tensor, forward_batch: Optional[ForwardBatch]
@@ -1793,27 +1794,37 @@ class EngramEmbedding(nn.Module):
     def _dp_column_exchange_lookup(
         self, indices: torch.Tensor, rows: int
     ) -> torch.Tensor:
+        """Route IDs to column owners and return BF16 rows in token order."""
         group = get_parallel().tp_group
-        # The hasher emits IDs within each column's table range. The table
-        # assigns contiguous column groups to TP ranks in group order.
+        columns = self._cols_per_rank
+        # [token, owner rank, column] -> [owner rank, token, column].
         send_ids = (
-            indices.reshape(rows, self.tp_size, self._cols_per_rank)
-            .transpose(0, 1)
-            .contiguous()
+            indices.reshape(rows, self.tp_size, columns).transpose(0, 1).contiguous()
         )
         recv_ids = torch.empty_like(send_ids)
         group.all_to_all_single(recv_ids.view(-1), send_ids.view(-1))
         del send_ids
 
-        owned_rows = self._owned_rows(recv_ids.flatten(0, 1)).contiguous()
+        # The hash limits each column's IDs to its table segment. Because
+        # shard_range splits on those boundaries, every received ID is local.
+        # Reuse this private receive buffer for the shard-local IDs.
+        recv_ids.sub_(self.row_start)
+        send_rows = self._dequant_device_rows(recv_ids.flatten(0, 1)).contiguous()
         del recv_ids
-        # Match the default lookup, which adds zeros from the other shards.
-        owned_rows.add_(0.0)
-        recv_rows = torch.empty_like(owned_rows)
-        group.all_to_all_single(recv_rows.view(-1), owned_rows.view(-1))
-        del owned_rows
-        # Replies arrive in owner order. The layer consumes them in token order.
-        return recv_rows.view(self.tp_size, rows, -1).transpose(0, 1).reshape(rows, -1)
+
+        # The default SUM adds positive zeros from other owners. Preserve its
+        # signed-zero behavior after the BF16 cast.
+        send_rows.add_(0.0)
+        recv_rows = torch.empty_like(send_rows)
+        group.all_to_all_single(recv_rows.view(-1), send_rows.view(-1))
+        del send_rows
+        # [owner rank, token, column * dim] -> concatenate each token's columns.
+        width = columns * self.dim
+        return (
+            recv_rows.view(self.tp_size, rows, width)
+            .transpose(0, 1)
+            .reshape(rows, self.tp_size * width)
+        )
 
     def _dp_reduce_scatter_lookup(
         self, ids: torch.Tensor, sizes: list[int]
@@ -2066,6 +2077,18 @@ class Engram(nn.Module):
             layout=layout,
             storage=storage,
         )
+        if (
+            self.layer_hash_index == 0
+            and envs.SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE.get()
+            and get_parallel().tp_rank == 0
+        ):
+            logger.info(
+                "Engram Prefill column exchange: %s (disaggregation_mode=%s)",
+                "enabled for eligible batches"
+                if self.embed._prefill_column_exchange
+                else "inactive for this worker configuration",
+                get_disagg().disaggregation_mode,
+            )
         n_hash_cols = (layout.max_ngram_size - 1) * layout.n_heads
         self.wkv = ReplicatedLinear(
             n_hash_cols * layout.head_dim,
