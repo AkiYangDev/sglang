@@ -20,14 +20,15 @@ python -m pip install --no-build-isolation .
 
 `late-weight-dense.patch` provides the routed numerics used by the comparison. The second command selects the shared-expert changes from the archived vendor patch. Existing builds with the routed patch already applied can start from that command and rebuild.
 
-Use the following arguments on a supported DeepSeek V4.1 Flash 8-NPU Prefill worker. The DeepGEMM Prefill provider requires eager execution. The regular overlap scheduler can run with the fused Shared Expert. Single-batch and two-batch overlap must be disabled.
+Add these arguments to your DeepSeek V4.1 Flash PD Prefill worker command. Use one Ascend 950 node with eight NPUs, eager Prefill and static expert placement. Leave PP, CP, speculative decoding, role switching, EPLB, single-batch overlap and two-batch overlap at their defaults.
 
 ```bash
+--disaggregation-mode prefill \
+--tp-size 8 --attn-dp-size 8 --ep-size 8 \
 --disable-prefill-cuda-graph \
 --moe-a2a-backend ascend_ops \
+--ep-dispatch-algorithm static \
 --moe-ascend-ops-config '{"prefill":"fused_op","decode":"low_latency","fused_op_provider":"deepgemm"}'
 ```
 
-The checkpoint's router and top-k selector produce the routing inputs. Device checks so far cover CANN 9.3.0-beta.1.
-
-Add `--disable-overlap-schedule` to run synchronously.
+The regular overlap scheduler can run with the fused Shared Expert. Add `--disable-overlap-schedule` for a synchronous comparison. Device checks so far cover CANN 9.3.0-beta.1 and the Prefill worker.

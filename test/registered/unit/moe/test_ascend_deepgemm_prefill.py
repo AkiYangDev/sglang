@@ -4,7 +4,7 @@
 import sys
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import torch
 from sglang.srt.environ import envs
@@ -221,7 +221,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "only be packed once"):
                 deepgemm_prefill.prepare_deepgemm_prefill_weights(layer, up_first=False)
 
-    def test_stages_live_rows_and_preserves_the_unused_capacity(self):
+    def test_stages_routes_and_scales_routed_output_once(self):
         x = torch.ones(2, 64, dtype=torch.bfloat16)
         quant = torch.full_like(x, 3)
         scales = torch.tensor([[[127, 128]], [[130, 131]]], dtype=torch.uint8)
@@ -235,6 +235,12 @@ class TestDeepGemmPrefill(unittest.TestCase):
             topk_idx=torch.full((4, 2), -1, dtype=torch.int32),
             topk_weights=torch.zeros(4, 2),
         )
+        layer = _checkpoint_layer()
+        layer._ascend_shared_weights = deepgemm_prefill.PackedSharedExpert(
+            (None, None), (None, None), 1.75
+        )
+        config = SimpleNamespace(hidden_size=64, layer=layer, swiglu_limit=10.0)
+        run = Mock(side_effect=lambda output, *_args, **_kwargs: output.fill_(5))
         with (
             patch.object(
                 torch.ops.npu,
@@ -245,20 +251,29 @@ class TestDeepGemmPrefill(unittest.TestCase):
             patch.object(
                 deepgemm_prefill,
                 "get_deepgemm_ascend",
-                return_value=SimpleNamespace(
-                    fp8_fp4_mega_moe=lambda output, *_args, **_kwargs: output.fill_(5)
-                ),
+                return_value=SimpleNamespace(fp8_fp4_mega_moe=run),
             ),
         ):
-            result = deepgemm_prefill.run_deepgemm_prefill(
-                x,
-                SimpleNamespace(
-                    hidden_size=64, layer=_checkpoint_layer(), swiglu_limit=10.0
-                ),
-                state,
-                sym_buffer,
+            pre_scaled = SimpleNamespace(
+                topk_ids=sym_buffer.topk_idx[:2],
+                topk_weights=sym_buffer.topk_weights[:2],
             )
-        torch.testing.assert_close(result, torch.full_like(x, 5))
+            for routing, scale in ((state, 1.75), (pre_scaled, 1.0), (state, 1.75)):
+                with self.subTest(scale=scale):
+                    expected_weights = state.topk_weights
+                    if routing is pre_scaled:
+                        expected_weights = state.topk_weights * 1.75
+                        pre_scaled.topk_weights.copy_(expected_weights)
+                    result = deepgemm_prefill.run_deepgemm_prefill(
+                        x, config, routing, sym_buffer
+                    )
+                    self.assertEqual(
+                        run.call_args.kwargs["shared_routed_post_scale"], scale
+                    )
+                    torch.testing.assert_close(result, torch.full_like(x, 5))
+                    torch.testing.assert_close(
+                        sym_buffer.topk_weights[:2], expected_weights
+                    )
         torch.testing.assert_close(sym_buffer.x[:2], quant.float())
         torch.testing.assert_close(
             sym_buffer.x_sf[:2], scales.view(torch.int16).view(2, 1)

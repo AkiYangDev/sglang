@@ -144,6 +144,7 @@ def run_deepgemm_prefill(
     rows = x.shape[0]
     if x.dtype != torch.bfloat16 or x.shape != (rows, config.hidden_size):
         raise ValueError("DeepGEMM Prefill requires token-major BF16 activations")
+    weights_in_buffer = False
     if rows:
         quant, scales = torch.ops.npu.npu_dynamic_mx_quant(
             x.contiguous(),
@@ -156,8 +157,14 @@ def run_deepgemm_prefill(
         sym_buffer.x[:rows].copy_(quant)
         scale_dst = sym_buffer.x_sf[:rows]
         scale_dst.copy_(scales.contiguous().view(scale_dst.dtype).view_as(scale_dst))
-        sym_buffer.topk_idx[:rows].copy_(state.topk_ids)
-        sym_buffer.topk_weights[:rows].copy_(state.topk_weights)
+        # MegaGate may already have written these rows in place.
+        if state.topk_ids.data_ptr() != sym_buffer.topk_idx.data_ptr():
+            sym_buffer.topk_idx[:rows].copy_(state.topk_ids)
+        weights_in_buffer = (
+            state.topk_weights.data_ptr() == sym_buffer.topk_weights.data_ptr()
+        )
+        if not weights_in_buffer:
+            sym_buffer.topk_weights[:rows].copy_(state.topk_weights)
     else:
         # A rank with no local tokens must still serve remote expert traffic.
         sym_buffer.x[:1].zero_()
@@ -171,7 +178,10 @@ def run_deepgemm_prefill(
         {
             "shared_l1_weights": shared.gate_up,
             "shared_l2_weights": shared.down,
-            "shared_routed_post_scale": shared.routed_post_scale,
+            # MegaGate writes already-scaled weights directly into the buffer.
+            "shared_routed_post_scale": (
+                1.0 if weights_in_buffer else shared.routed_post_scale
+            ),
         }
         if shared is not None
         else {}
