@@ -37,6 +37,11 @@ The regular overlap scheduler can run with the fused Shared Expert. Add `--disab
 
 ## Decode
 
+The Ascend 950DT configuration uses torch-npu 2.13 and the CANN 9.3.0 build
+of the mHC extension (`sgl_cann_recipes_infer.npu_hc_pre_v2`). On V4.1
+Flash the Decode graph uses the V4.1 attention metadata producer for each
+capture shape. Device validation used CANN 9.3.0-beta.1.
+
 Export the environment variable before launching every rank of the Decode worker. Add the following arguments to the DeepSeek V4.1 Flash PD Decode command. This example uses eight NPUs and inherits the DeepGEMM Decode requirements of matching TP/DP/EP rank order, PP1/CP1, fixed worker roles and static expert placement. The same settings also support TP32/DP32/EP32. When using DSpark, keep the draft on CANN as shown below.
 
 ```bash

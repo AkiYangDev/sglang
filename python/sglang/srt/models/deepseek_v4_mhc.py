@@ -550,6 +550,9 @@ def _mhc_pre_impl() -> str:
     override = os.environ.get("SGLANG_MHC_IMPL")
     if override:
         return override
+    cann = getattr(torch.version, "cann", "") or ""
+    if cann.partition("-")[0] == "9.3.0":
+        return "cann_recipes_infer_cann930"
     try:
         from sgl_kernel_npu.operators.utils.cann import detect_cann_version
         version = detect_cann_version()
@@ -582,21 +585,39 @@ def _npu_combine_premix(
         # one-hot (stream 0 on its own).
         apply_pre = x.new_zeros((x.shape[0], cfg.mult), dtype=torch.float32)
         apply_pre[:, 0] = 1.0
-    from sgl_kernel_npu.operators.hyper_conn import mhc_pre_dpskv4
+    impl = _mhc_pre_impl()
+    if impl == "cann_recipes_infer_cann930":
+        # The 9.3 binding takes the previous pre-mix as its fifth argument.
+        from sgl_kernel_npu._third_party.sgl_cann_recipes_infer import npu_hc_pre_v2
 
-    y, post_mix, comb, pre = mhc_pre_dpskv4(
-        x,
-        hc.fn,
-        hc.scale,
-        hc.base,
-        cfg.mult,
-        cfg.sinkhorn_iters,
-        cfg.eps,
-        cfg.rms_eps,
-        pre_mix=apply_pre,
-        return_pre=True,
-        impl=_mhc_pre_impl(),
-    )
+        y, post_mix, comb, pre = npu_hc_pre_v2(
+            x,
+            hc.fn,
+            hc.scale,
+            hc.base,
+            apply_pre,
+            hc_mult=cfg.mult,
+            hc_sinkhorn_iters=cfg.sinkhorn_iters,
+            hc_eps=cfg.eps,
+            norm_eps=cfg.rms_eps,
+        )
+        y = y.to(x.dtype)
+    else:
+        from sgl_kernel_npu.operators.hyper_conn import mhc_pre_dpskv4
+
+        y, post_mix, comb, pre = mhc_pre_dpskv4(
+            x,
+            hc.fn,
+            hc.scale,
+            hc.base,
+            cfg.mult,
+            cfg.sinkhorn_iters,
+            cfg.eps,
+            cfg.rms_eps,
+            pre_mix=apply_pre,
+            return_pre=True,
+            impl=impl,
+        )
     state.stats = (pre, post_mix, comb)
     return hc.norm(y)
 
