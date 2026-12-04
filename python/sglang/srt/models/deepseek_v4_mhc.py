@@ -23,7 +23,7 @@ TODO: move dsv4 MHC into the same abstraction
 from __future__ import annotations
 
 import os
-from functools import lru_cache, partial
+from functools import partial
 from typing import Any, Callable, NamedTuple, Optional, Tuple, TypeAlias, Union
 
 import msgspec
@@ -43,6 +43,7 @@ from sglang.kernels.ops.quantization.fp8_kernel import (
 )
 from sglang.srt.batch_invariant_ops import is_batch_invariant_mode_enabled
 from sglang.srt.environ import envs
+from sglang.srt.hardware_backend.npu.mhc import resolve_premix
 from sglang.srt.hardware_backend.npu.utils import is_npu_arch35
 from sglang.srt.layers.layernorm import RMSNorm
 from sglang.srt.layers.quantization.mxfp8_input import (
@@ -545,66 +546,6 @@ def combine(
     return _combine(hc, state, quantized)
 
 
-def _default_mhc_pre_impl() -> str:
-    """Pick the mhc_pre_dpskv4 impl for this CANN release; auto lacks pre_mix support."""
-    cann = getattr(torch.version, "cann", "") or ""
-    if cann.partition("-")[0] == "9.3.0":
-        return "cann_recipes_infer_cann930"
-    try:
-        from sgl_kernel_npu.operators.utils.cann import detect_cann_version
-        version = detect_cann_version()
-    except Exception:
-        return "auto"
-    if version.startswith("9.2."):
-        return "cann_recipes_infer_cann920"
-    return "torch_native"
-
-
-@lru_cache(maxsize=1)
-def _resolve_npu_premix(override: str | None) -> Callable:
-    """Bind the mHC pre-mix calling convention once per worker configuration."""
-    impl = override or _default_mhc_pre_impl()
-    if impl == "cann_recipes_infer_cann930":
-        from sgl_kernel_npu._third_party.sgl_cann_recipes_infer import npu_hc_pre_v2
-
-        def cann930(hc, x, previous_pre):
-            cfg = hc.cfg
-            y, post, comb, pre = npu_hc_pre_v2(
-                x,
-                hc.fn,
-                hc.scale,
-                hc.base,
-                previous_pre,
-                hc_mult=cfg.mult,
-                hc_sinkhorn_iters=cfg.sinkhorn_iters,
-                hc_eps=cfg.eps,
-                norm_eps=cfg.rms_eps,
-            )
-            return y.to(x.dtype), post, comb, pre
-
-        return cann930
-
-    from sgl_kernel_npu.operators.hyper_conn import mhc_pre_dpskv4
-
-    def registered(hc, x, previous_pre):
-        cfg = hc.cfg
-        return mhc_pre_dpskv4(
-            x,
-            hc.fn,
-            hc.scale,
-            hc.base,
-            cfg.mult,
-            cfg.sinkhorn_iters,
-            cfg.eps,
-            cfg.rms_eps,
-            pre_mix=previous_pre,
-            return_pre=True,
-            impl=impl,
-        )
-
-    return registered
-
-
 def _npu_combine_premix(
     hc: HcSubLayer,
     state: HcState,
@@ -627,7 +568,7 @@ def _npu_combine_premix(
         # one-hot (stream 0 on its own).
         apply_pre = x.new_zeros((x.shape[0], cfg.mult), dtype=torch.float32)
         apply_pre[:, 0] = 1.0
-    premix = _resolve_npu_premix(os.environ.get("SGLANG_MHC_IMPL"))
+    premix = resolve_premix(os.environ.get("SGLANG_MHC_IMPL"))
     y, post_mix, comb, pre = premix(hc, x, apply_pre)
     state.stats = (pre, post_mix, comb)
     return hc.norm(y)

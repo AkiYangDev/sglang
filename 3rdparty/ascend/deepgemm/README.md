@@ -62,8 +62,23 @@ and static expert placement. TP, attention DP and EP must have the same size
 ```
 
 The shared-expert flag applies to the target. A DSpark draft using DeepGEMM
-Decode keeps its own routed-only workspace on the same EP group. To run the
-draft on CANN, pass the following override.
+Decode keeps its own routed-only workspace on the same EP group. For DSpark4,
+select the draft provider explicitly. The eight-NPU run used these settings:
+
+```bash
+export SGLANG_ENABLE_SPEC_V2=1
+export SGLANG_RAGGED_VERIFY_MODE=static
+```
+
+```bash
+--speculative-algorithm DSPARK \
+--speculative-dspark-block-size 4 \
+--speculative-num-draft-tokens 5 \
+--speculative-draft-attention-backend ascend \
+--speculative-moe-ascend-ops-config '{"prefill":"fused_op","decode":"fused_op","fused_op_provider":"deepgemm"}'
+```
+
+To use the CANN draft instead, replace the last argument with:
 
 ```bash
 --speculative-moe-ascend-ops-config '{"prefill":"alltoallv","decode":"low_latency","fused_op_provider":"cann"}'
