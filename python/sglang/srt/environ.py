@@ -1325,6 +1325,10 @@ class Envs:
     # weights and 32-core budget all match. Set to 0 to keep the two-step path.
     SGLANG_NPU_V41F_WV_O_PROJ = EnvBool(True)
     SGLANG_NPU_USE_MULTI_STREAM = EnvBool(False)
+    SGLANG_NPU_DEEPGEMM_PD_OVERLAP = EnvBool(False)
+    SGLANG_NPU_DEEPGEMM_PD_LOW_LATENCY = EnvBool(False)
+    SGLANG_NPU_DSV41_SPARSE_DISPATCH_STREAM = EnvBool(False)
+    SGLANG_NPU_DSV41_PREFILL_METADATA_REUSE = EnvBool(False)
     # Kimi-K3 attention-TP shared experts: overlap AG / MLP / RS with the
     # routed front / DeepEP dispatch / routed GEMMs, respectively.
     SGLANG_NPU_FINE_GRAINED_MOE_DUAL_STREAM = EnvBool(False)

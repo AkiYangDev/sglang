@@ -546,7 +546,7 @@ def combine(
 
 
 def _mhc_pre_impl() -> str:
-    """Pick the mhc_pre_dpskv4 impl for this CANN release; auto lacks pre_mix support."""
+    """Pick a backend supporting pre_mix and return_pre for this CANN release."""
     override = os.environ.get("SGLANG_MHC_IMPL")
     if override:
         return override
@@ -557,6 +557,19 @@ def _mhc_pre_impl() -> str:
         return "auto"
     if version.startswith("9.2."):
         return "cann_recipes_infer_cann920"
+    if version.startswith("9.3."):
+        from sgl_kernel_npu.operators.utils.registry import (
+            ImplementationNotFoundError,
+            UnsupportedGenerationError,
+            get_impl_by_name,
+        )
+
+        fused_impl = "cann_ops_transformers_cann920_v2"
+        try:
+            get_impl_by_name("hyper_conn.mhc_pre_dpskv4", fused_impl)
+        except (ImplementationNotFoundError, UnsupportedGenerationError):
+            return "torch_native"
+        return fused_impl
     return "torch_native"
 
 

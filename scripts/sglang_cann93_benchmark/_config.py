@@ -426,7 +426,8 @@ def create_server_args(
 
     # sglang_kelon 的 deepmegamoe (decode="fused_op") 原生支持统一模式 + ZOS Overlap；仅旧版单 Prefill deepgemm 需固定 PD 模式
     needs_pd_prefill = provider == "deepgemm" and decode_mode != "fused_op"
-    effective_zos = False if needs_pd_prefill else zos_enabled
+    pd_overlap = os.environ.get("SGLANG_NPU_DEEPGEMM_PD_OVERLAP") == "1"
+    effective_zos = zos_enabled and (not needs_pd_prefill or pd_overlap)
     effective_eplb = False if provider == "deepgemm" else enable_eplb
     effective_deepmegamoe = provider == "deepgemm"
 

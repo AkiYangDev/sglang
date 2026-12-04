@@ -1594,6 +1594,7 @@ class DeepseekV2MoE(nn.Module):
         input_ids_global: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         shared_output = None
+        shared_event = None
         sbo_enabled_flag = self._fuse_shared_experts_inside_sbo and not self.is_nextn
         sbo_overlap_dispatch_flag = (
             sbo_enabled_flag and SboFlags.enable_dispatch_shared_one_stream_overlap()
@@ -1623,7 +1624,12 @@ class DeepseekV2MoE(nn.Module):
                         self, hidden_states, input_ids_global, gate_buf, forward_batch
                     )
             if not sbo_enabled_flag and self.num_fused_shared_experts == 0:
-                if self.alt_stream is not None:
+                serial_shared = (
+                    _is_npu
+                    and forward_batch is not None
+                    and forward_batch.forward_mode.is_extend()
+                )
+                if self.alt_stream is not None and not serial_shared:
                     self.alt_stream.wait_stream(torch.cuda.current_stream())
                     with torch.cuda.stream(self.alt_stream):
                         shared_output = self._forward_shared_experts(hidden_states)
@@ -1825,13 +1831,7 @@ class DeepseekV2MoE(nn.Module):
             topk_output=topk_output,
         )
 
-        if (
-            hidden_states.shape[0] > 0
-            and not sbo_enabled_flag
-            and self.num_fused_shared_experts == 0
-            and self.alt_stream is not None
-            and not is_in_breakable_cuda_graph()
-        ):
+        if shared_event is not None and not is_in_breakable_cuda_graph():
             torch.cuda.current_stream().wait_event(shared_event)
 
         return _scale_routed_and_add_shared(

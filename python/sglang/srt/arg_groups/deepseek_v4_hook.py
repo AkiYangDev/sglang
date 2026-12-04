@@ -86,12 +86,19 @@ def _resolve_engram_config(server_args: ServerArgs) -> None:
         config = dataclasses.replace(config, pool=config.pool or EngramPoolConfig())
     if config.lookup == EngramLookup.PEER_READ and not get_platform().is_cuda:
         raise ValueError("--engram-config: lookup 'peer_read' needs CUDA.")
-    if config.lookup in (EngramLookup.REDUCE_SCATTER, EngramLookup.ALL_TO_ALL) and (
-        cfg.attn_dp_size <= 1 or not get_platform().is_cuda
-    ):
-        raise ValueError(
-            f"--engram-config: lookup {config.lookup!r} applies to DP attention on CUDA."
+    if config.lookup in (EngramLookup.REDUCE_SCATTER, EngramLookup.ALL_TO_ALL):
+        npu_all_to_all = (
+            config.lookup == EngramLookup.ALL_TO_ALL
+            and is_npu()
+            and config.placement == EngramPlacement.GPU
+            and cfg.attn_dp_size == cfg.tp_size
+            and cfg.attn_cp_size == 1
         )
+        if cfg.attn_dp_size <= 1 or not (get_platform().is_cuda or npu_all_to_all):
+            raise ValueError(
+                f"--engram-config: lookup {config.lookup!r} requires DP attention "
+                "on CUDA or GPU-sharded 'all_to_all' on NPU with DP=TP and CP=1."
+            )
     if config.lookup == EngramLookup.ALL_TO_ALL:
         text_config = model_config_of(server_args).hf_text_config
         columns = text_config.engram_n_heads * (text_config.engram_max_ngram_size - 1)

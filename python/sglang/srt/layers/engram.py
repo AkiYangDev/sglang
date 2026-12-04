@@ -1713,12 +1713,20 @@ class EngramEmbedding(nn.Module):
         )
         if sizes is None:
             return self._dp_global_buffer_lookup(indices, forward_batch)
-        if sum(sizes) == 0:
+        rows = sum(sizes)
+        if rows == 0:
             return self.new_rows(indices)
-        ids = indices.new_empty((sum(sizes), *indices.shape[1:]))
-        get_parallel().tp_group.all_gatherv(
-            indices.contiguous(), sizes=sizes, output=ids
-        )
+        npu_exchange = is_npu()
+        if npu_exchange and len(set(sizes)) != 1:
+            return self._dp_global_buffer_lookup(indices, forward_batch)
+        ids = indices.new_empty((rows, *indices.shape[1:]))
+        group = get_parallel().tp_group
+        if npu_exchange:
+            # The variable-length API uses PyNCCL. Equal-sized HCCL inputs can
+            # use the same layout with the fixed-size all-gather.
+            group.all_gather_into_tensor(ids, indices.contiguous())
+        else:
+            group.all_gatherv(indices.contiguous(), sizes=sizes, output=ids)
         if self.lookup == EngramLookup.REDUCE_SCATTER:
             out = self._dp_reduce_scatter_lookup(ids, sizes)
         else:

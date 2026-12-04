@@ -136,8 +136,21 @@ class DirectEngine:
             if s.enable_staging:
                 s.maybe_prefetch_staging_for_batch(batch)
             result = s.run_batch(batch)
-            s.process_batch_result(batch, result)
-            s.process_disagg_prefill_transfer_queue()
+            if s.enable_overlap:
+                coarse_barrier = s._war_barrier_is_coarse()
+                if not coarse_barrier:
+                    s._apply_war_barrier()
+                s.result_queue.append((batch.copy(), result))
+                if s.last_batch is not None:
+                    previous_batch, previous_result = s.result_queue.popleft()
+                    s.process_batch_result(previous_batch, previous_result)
+                s.process_disagg_prefill_transfer_queue()
+                if coarse_barrier:
+                    s._apply_war_barrier()
+                s.launch_batch_sample_if_needed(result, batch)
+            else:
+                s.process_batch_result(batch, result)
+                s.process_disagg_prefill_transfer_queue()
             s.last_batch = batch
         elif s.enable_overlap:
             # Zero-Overhead Overlap 路径（1:1 对标 DeepInfer ZOS=1，CPU 调度/后处理与 NPU 计算重叠）
@@ -190,12 +203,18 @@ class DirectEngine:
 
     def flush_inflight(self) -> None:
         """排空 Overlap 队列中的在途 batch（对标 DeepInfer `flush_inflight_reqs()`）。"""
+        from sglang.srt.disaggregation.mode import DisaggregationMode
+
         s = self.scheduler
         if not s.enable_overlap:
             return
         while s.result_queue:
             prev_batch, prev_result = s.result_queue.popleft()
             s.process_batch_result(prev_batch, prev_result)
+        if s.disaggregation_mode == DisaggregationMode.PREFILL:
+            s.process_disagg_prefill_transfer_queue()
+            s.last_batch = None
+            return
         if s.last_batch is not None:
             if s.last_batch.forward_mode.is_extend():
                 exclude = [r for r in (s.chunked_req, getattr(s.last_batch, "chunked_req", None)) if r is not None]

@@ -711,8 +711,17 @@ def prepare_mlp_sync_batch_raw(
         group = torch.distributed.group.WORLD
         device = world.device
     elif len(offload_tags) == 0 and (
-        disable_overlap_schedule
-        or envs.SGLANG_NCCL_ALL_GATHER_IN_OVERLAP_SCHEDULER_SYNC_BATCH.get()
+        envs.SGLANG_NCCL_ALL_GATHER_IN_OVERLAP_SCHEDULER_SYNC_BATCH.get()
+        or (
+            disable_overlap_schedule
+            # Single-node NPU PD prefill already builds and consumes the
+            # scheduler row on the host. Reuse the CPU group to avoid D2H sync.
+            and not (
+                model_runner.server_args.device == "npu"
+                and model_runner.server_args.nnodes == 1
+                and model_runner.server_args.disaggregation_mode == "prefill"
+            )
+        )
     ):
         group = tp_group.device_group
         device = tp_group.device

@@ -358,7 +358,13 @@ class AscendOpsDispatcher(BaseDispatcher):
                 topk_weights,
                 buffer_capacity=self._fused_buffer_capacity,
                 provider=self.moe_ascend_ops_config.fused_op_provider,
-                low_latency=not is_prefill,
+                low_latency=not is_prefill
+                or (
+                    self.moe_ascend_ops_config.fused_op_provider == "deepgemm"
+                    and self.moe_ascend_ops_config.decode != "fused_op"
+                    and max_rows <= 4096
+                    and envs.SGLANG_NPU_DEEPGEMM_PD_LOW_LATENCY.get()
+                ),
             ),
         )
 
