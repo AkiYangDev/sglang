@@ -1433,6 +1433,8 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
 
     def _insert_walk_step(self, state: _InsertWalkState) -> None:
         """Match one child at the request offset, or proceed to commit."""
+        # Keep the key and KV indices in request coordinates as the cursor
+        # advances; slicing the remaining key would copy the long suffix.
         request_key = state.key
         request_offset = state.total_prefix_length
         node = (
