@@ -43,7 +43,6 @@ from sglang.kernels.ops.quantization.fp8_kernel import (
 )
 from sglang.srt.batch_invariant_ops import is_batch_invariant_mode_enabled
 from sglang.srt.environ import envs
-from sglang.srt.hardware_backend.npu.mhc import resolve_premix
 from sglang.srt.hardware_backend.npu.utils import is_npu_arch35
 from sglang.srt.layers.layernorm import RMSNorm
 from sglang.srt.layers.quantization.mxfp8_input import (
@@ -583,8 +582,21 @@ def _npu_combine_premix(
         # one-hot (stream 0 on its own).
         apply_pre = x.new_zeros((x.shape[0], cfg.mult), dtype=torch.float32)
         apply_pre[:, 0] = 1.0
-    premix = resolve_premix(os.environ.get("SGLANG_MHC_IMPL"), _mhc_pre_impl)
-    y, post_mix, comb, pre = premix(hc, x, apply_pre)
+    from sgl_kernel_npu.operators.hyper_conn import mhc_pre_dpskv4
+
+    y, post_mix, comb, pre = mhc_pre_dpskv4(
+        x,
+        hc.fn,
+        hc.scale,
+        hc.base,
+        cfg.mult,
+        cfg.sinkhorn_iters,
+        cfg.eps,
+        cfg.rms_eps,
+        pre_mix=apply_pre,
+        return_pre=True,
+        impl=_mhc_pre_impl(),
+    )
     state.stats = (pre, post_mix, comb)
     return hc.norm(y)
 
@@ -891,9 +903,8 @@ def _post_fusion(
             return _hip_flydsl_mega_mhc(y, residual, pre, post_mix, comb, next.hc)
         next_hc = next.hc
         y_fp8 = y_sf = moe_input = None
-        # On Ascend, _stage_tile quantizes these normalized BF16 rows using
-        # CANN. Mega-mHC's FP8 epilogue uses its own block-scale rule; matching
-        # the routed buffer layout alone does not make the values interchangeable.
+        # Ascend MegaMoE shares the routed SF and rejects a separate shared SF,
+        # so the DeepGEMM MXFP8 / MegaMoE producers stay CUDA-only here.
         if not _is_npu:
             if next.accepts_mxfp8_deepgemm and fused_mxfp8_rows(y.shape[0]):
                 y_fp8, y_sf = empty_deepgemm_mxfp8_pair(

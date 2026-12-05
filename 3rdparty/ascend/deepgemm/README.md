@@ -44,15 +44,7 @@ uses the ordinary router when a layer's batch exceeds
 
 ## Decode
 
-The eight-NPU test used CANN 9.3.0-beta.1, torch-npu 2.13 and the Recipes
-`npu_hc_pre_v2` pre-mix binding. To select that binding explicitly on a build
-that provides it, set `SGLANG_MHC_IMPL=cann_recipes_infer_cann930`. By default,
-the model uses its registered fused pre-mix implementation when available. On
-CANN 9.3.x, including beta releases, it tries the Recipes binding when the
-model selector finds no fused implementation. If that import fails, it uses
-the native implementation.
-
-Set the variable on every Decode node before launching the worker. The
+Set `SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT=1` on every Decode node before launching the worker. The
 startup log reports `target_shared_expert=True` when fusion is selected.
 Set the variable to `0` or unset it for the routed-only DeepGEMM baseline.
 The local offline benchmark config selects DeepGEMM for both phases when
