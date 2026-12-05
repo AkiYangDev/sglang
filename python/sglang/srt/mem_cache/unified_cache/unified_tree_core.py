@@ -1517,31 +1517,21 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         # The protected prefix is request-relative; slice duplicates within the node.
         duplicate_start_in_node = max(0, state.params.prev_prefix_len - request_offset)
         if duplicate_start_in_node < first_adopted_in_node:
-            duplicate_kv = node_kv_indices[
-                duplicate_start_in_node:first_adopted_in_node
-            ]
-            if self._independent_windows:
-                # Window components already handled their own slots.
-                state.pending_actions.append(FreeDeviceKVFullOnly([duplicate_kv]))
-            else:
-                # The SWA eviction boundary is in request coordinates.
-                duplicate_start_in_request = request_offset + duplicate_start_in_node
-                swa_evicted_until = state.params.get_evicted_seqlen(
-                    self.slot_id(TREE_WINDOW)
+            # Independent windows already released their own duplicate slots.
+            full_only_end = first_adopted_in_node
+            if not self._independent_windows:
+                swa_end = state.params.get_evicted_seqlen(self.slot_id(TREE_WINDOW))
+                # Clamp the request's SWA boundary to the duplicate node interval.
+                full_only_end = min(
+                    max(swa_end - request_offset, duplicate_start_in_node),
+                    first_adopted_in_node,
                 )
-                duplicate_count = duplicate_kv.numel()
-                full_only_count = min(
-                    max(0, swa_evicted_until - duplicate_start_in_request),
-                    duplicate_count,
-                )
-                if full_only_count:
-                    state.pending_actions.append(
-                        FreeDeviceKVFullOnly([duplicate_kv[:full_only_count]])
-                    )
-                if full_only_count < duplicate_count:
-                    state.pending_actions.append(
-                        FreeDeviceKV([duplicate_kv[full_only_count:]])
-                    )
+            if duplicate_start_in_node < full_only_end:
+                full_only = node_kv_indices[duplicate_start_in_node:full_only_end]
+                state.pending_actions.append(FreeDeviceKVFullOnly([full_only]))
+            if full_only_end < first_adopted_in_node:
+                joint = node_kv_indices[full_only_end:first_adopted_in_node]
+                state.pending_actions.append(FreeDeviceKV([joint]))
         self._finish_insert_walk_node(state, node, prefix_len)
 
     def _finish_insert_walk_node(
