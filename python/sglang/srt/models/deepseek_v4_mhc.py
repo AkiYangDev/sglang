@@ -836,12 +836,12 @@ def _log_prefill_residual_reuse() -> None:
 
 
 class PrefillResidualBuffers:
-    """Own the writable residual slots of one 32K eager NPU forward."""
+    """Own at most two writable residual slots during one 32K NPU forward."""
 
     def __init__(self, initial: torch.Tensor) -> None:
-        self._initial = initial
-        self._initial_ptr = initial.untyped_storage().data_ptr()
-        self._other: Optional[torch.Tensor] = None
+        self._first_slot = initial
+        self._first_slot_ptr = initial.untyped_storage().data_ptr()
+        self._second_slot: Optional[torch.Tensor] = None
         self._stream = torch.npu.current_stream(initial.device)
         self._active = True
 
@@ -865,22 +865,23 @@ class PrefillResidualBuffers:
     def output_for(
         self, residual: torch.Tensor, sublayer_output: torch.Tensor
     ) -> Optional[torch.Tensor]:
+        """Pick a slot that neither kernel input reads, or leave allocation to the caller."""
         if not self._active:
             return None
-        initial = self._initial
+        first_slot = self._first_slot
         if (
             torch.npu.is_current_stream_capturing()
-            or torch.npu.current_stream(initial.device) != self._stream
+            or torch.npu.current_stream(first_slot.device) != self._stream
         ):
             # Returning to the original stream would not order other readers.
             # Keep the buffers alive, but do not overwrite them again.
             self._active = False
             return None
         if (
-            residual.shape != initial.shape
-            or residual.dtype != initial.dtype
-            or residual.device != initial.device
-            or sublayer_output.device != initial.device
+            residual.shape != first_slot.shape
+            or residual.dtype != first_slot.dtype
+            or residual.device != first_slot.device
+            or sublayer_output.device != first_slot.device
             or not residual.is_contiguous()
             or residual.storage_offset() != 0
         ):
@@ -890,17 +891,18 @@ class PrefillResidualBuffers:
         # offset view, so compare the backing addresses rather than view pointers.
         residual_ptr = residual.untyped_storage().data_ptr()
         sublayer_ptr = sublayer_output.untyped_storage().data_ptr()
-        if self._initial_ptr != residual_ptr and self._initial_ptr != sublayer_ptr:
-            output = initial
-        elif self._other is None:
-            output = torch.empty_like(initial)
-            self._other = output
+        if self._first_slot_ptr != residual_ptr and self._first_slot_ptr != sublayer_ptr:
+            output = first_slot
+        elif self._second_slot is None:
+            # The first slot is busy. Allocate the second only on its first use.
+            output = torch.empty_like(first_slot)
+            self._second_slot = output
         else:
-            other_ptr = self._other.untyped_storage().data_ptr()
+            second_slot_ptr = self._second_slot.untyped_storage().data_ptr()
             output = (
                 None
-                if other_ptr == residual_ptr or other_ptr == sublayer_ptr
-                else self._other
+                if second_slot_ptr == residual_ptr or second_slot_ptr == sublayer_ptr
+                else self._second_slot
             )
         if output is None:
             return None
