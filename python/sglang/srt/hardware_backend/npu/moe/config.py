@@ -250,6 +250,37 @@ def _validate_deepgemm_prefill(view: Any, *, decode: bool = False) -> None:
         )
 
 
+def _resolve_large_prefill_moe(
+    view: Any, target: AscendOpsConfig
+) -> AscendOpsConfig:
+    min_rows = envs.SGLANG_NPU_PREFILL_MOE_ALLTOALLV_MIN_ROWS.get()
+    if (
+        min_rows <= 0
+        or target.prefill != "fused_op"
+        or target.decode != "fused_op"
+        or target.fused_op_provider != "deepgemm"
+        or view.disaggregation_mode != "null"
+        or view.speculative_algorithm is not None
+        or (view.nnodes, view.pp_size, view.attn_cp_size) != (1, 1, 1)
+        or (view.tp_size, view.attn_dp_size, view.ep_size) != (8, 8, 8)
+        or (view.chunked_prefill_size or 0) < min_rows
+    ):
+        return target
+    # The budget is already resolved per DP rank. Choose before loading any
+    # expert weights so the entire engine uses one packing and collective path.
+    _validate_deepgemm_prefill(view, decode=True)
+    if not view.disable_decode_cuda_graph:
+        return target
+    prefill = (
+        "fused_op" if envs.SGLANG_NPU_PREFILL_MOE_CANN_FUSED_TILES.get() else "alltoallv"
+    )
+    logger.info(
+        "Ascend Prefill MoE selects CANN %s for per-rank budget %d (minimum %d)",
+        prefill, view.chunked_prefill_size, min_rows,
+    )
+    return replace(target, prefill=prefill, decode="low_latency", fused_op_provider="cann")
+
+
 def resolve_ascend_ops_speculative_draft(view: Any) -> dict:
     """Validate AscendOps modes after speculative checkpoint resolution."""
     uses_ascend_ops = view.moe_a2a_backend == "ascend_ops"
@@ -276,6 +307,13 @@ def resolve_ascend_ops_speculative_draft(view: Any) -> dict:
         draft_json,
         prefill_only=_is_fixed_dspark_prefill(view, view.speculative_algorithm),
     )
+    selected = _resolve_large_prefill_moe(view, target)
+    resolved = {"speculative_moe_a2a_backend": "ascend_ops"}
+    if selected != target:
+        target = draft = selected
+        resolved["moe_ascend_ops_config"] = json.dumps(
+            {field.name: getattr(target, field.name) for field in fields(target)}
+        )
     if target.fused_op_provider == "deepgemm":
         _validate_deepgemm_prefill(view, decode=target.decode == "fused_op")
     deepgemm_draft = has_draft and draft.fused_op_provider == "deepgemm"
@@ -301,4 +339,4 @@ def resolve_ascend_ops_speculative_draft(view: Any) -> dict:
         target,
         draft if has_draft else None,
     )
-    return {"speculative_moe_a2a_backend": "ascend_ops"}
+    return resolved

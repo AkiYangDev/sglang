@@ -244,6 +244,14 @@ def _auto_configure_bisheng_cxx_env() -> None:
         return os.pathsep.join(parts)
 
     candidates: list[tuple[str, dict[str, str | None]]] = []
+    requested = os.environ.get("BENCH_BISHENG_CCC_OVERRIDE")
+    if requested:
+        candidates.append(("explicit-header-override", {
+            "CPATH": cpath_base or None,
+            "CPLUS_INCLUDE_PATH": cplus_base or None,
+            "C_INCLUDE_PATH": cinc_base or None,
+            "CCC_OVERRIDE_OPTIONS": requested,
+        }))
     for ver in ("13", "12"):
         cxx_dir = Path(f"/usr/include/c++/{ver}")
         if cxx_dir.is_dir():

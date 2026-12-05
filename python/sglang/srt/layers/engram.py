@@ -1715,6 +1715,26 @@ class EngramEmbedding(nn.Module):
             return self._dp_global_buffer_lookup(indices, forward_batch)
         if sum(sizes) == 0:
             return self.new_rows(indices)
+        if is_npu() and self.lookup == EngramLookup.ALL_TO_ALL:
+            if self._use_direct_column_ids(forward_batch, sizes):
+                values = self._exchange_column_ids(indices, sizes[0])
+                if not getattr(self, "_logged_direct_column_ids", False):
+                    logger.info("Engram exchanges IDs by column owner, rows per rank=%d", sizes[0])
+                    self._logged_direct_column_ids = True
+                return values.view(*indices.shape, self.dim)
+            # GroupCoordinator.all_gatherv uses a CUDA communicator. Use the
+            # HCCL fixed-size collectives, including when a peer has no rows.
+            group = get_parallel().tp_group
+            rows = max(sizes)
+            local_rows = indices.shape[0]
+            local = indices.contiguous()
+            if local_rows != rows:
+                local = indices.new_zeros((rows, *indices.shape[1:]))
+                local[:local_rows].copy_(indices)
+            ids = indices.new_empty((self.tp_size * rows, *indices.shape[1:]))
+            group.all_gather_into_tensor(ids, local)
+            values = self._dp_all_to_all_lookup(ids, [rows] * self.tp_size)
+            return values[:local_rows].view(*indices.shape, self.dim)
         ids = indices.new_empty((sum(sizes), *indices.shape[1:]))
         get_parallel().tp_group.all_gatherv(
             indices.contiguous(), sizes=sizes, output=ids
@@ -1724,6 +1744,28 @@ class EngramEmbedding(nn.Module):
         else:
             out = self._dp_all_to_all_lookup(ids, sizes)
         return out.view(*indices.shape, self.dim)
+
+    def _use_direct_column_ids(self, batch: ForwardBatch, sizes: list[int]) -> bool:
+        # Choose the collective using only shared DP geometry. Unequal or padded
+        # rows continue through the existing fixed-size gather and row exchange.
+        return (
+            envs.SGLANG_NPU_PREFILL_ENGRAM_DIRECT_IDS.get()
+            and self._cols_per_rank is not None
+            and batch.forward_mode.is_extend_without_speculative()
+            and len(sizes) == self.tp_size
+            and sizes[0] > 0
+            and sizes.count(sizes[0]) == self.tp_size
+            and batch.original_global_num_tokens_cpu == sizes
+            and not torch.npu.is_current_stream_capturing()
+        )
+
+    def _exchange_column_ids(self, indices: torch.Tensor, rows: int) -> torch.Tensor:
+        group = get_parallel().tp_group
+        columns = self._cols_per_rank
+        send = indices.reshape(rows, self.tp_size, columns).transpose(0, 1).contiguous()
+        received = torch.empty_like(send)
+        group.all_to_all_single(received.view(-1), send.view(-1))
+        return self._exchange_owned_rows(received.flatten(0, 1), [rows] * self.tp_size)
 
     def _dp_reduce_scatter_lookup(
         self, ids: torch.Tensor, sizes: list[int]
@@ -1745,12 +1787,16 @@ class EngramEmbedding(nn.Module):
         """Look up this rank's own hash columns for every token, then send each rank
         its part, 1/tp of the bytes a reduce-scatter moves. Hash ids are [token,
         n-gram size, head], so the columns are in that order."""
+        columns = self._cols_per_rank
+        start = get_parallel().tp_rank * columns
+        owned_ids = ids.flatten(1)[:, start : start + columns].contiguous()
+        return self._exchange_owned_rows(owned_ids, sizes)
+
+    def _exchange_owned_rows(self, owned_ids: torch.Tensor, sizes: list[int]) -> torch.Tensor:
         parallel = get_parallel()
         group = parallel.tp_group
-        k, n = self._cols_per_rank, sizes[parallel.attn_dp_rank]
-        start = parallel.tp_rank * k
-        own = ids.flatten(1)[:, start : start + k].contiguous()
-        values = self._owned_rows(own).view(own.shape[0], -1)
+        n = sizes[parallel.attn_dp_rank]
+        values = self._owned_rows(owned_ids).view(owned_ids.shape[0], -1)
         recv = values.new_empty((self.tp_size * n, values.shape[1]))
         if len(set(sizes)) > 1:
             torch.distributed.all_to_all_single(
@@ -1910,10 +1956,38 @@ def engram_gate(
                 image_token_mask=image_mask,
                 inplace=False,
             )[0]
+    weight = q_weight.float() * k_weight.float()
+    # The eager gate only reduces within one token. Limit the lifetime of its
+    # FP32 query and key to one tile when the NPU prefill batch is large.
+    tile_rows = 4096
+    if (
+        x.device.type == "npu"
+        and forward_batch is not None
+        and forward_batch.forward_mode.is_extend()
+        and x.shape[0] > tile_rows
+    ):
+        output = torch.empty_like(x)
+        for start in range(0, x.shape[0], tile_rows):
+            tile = slice(start, start + tile_rows)
+            output[tile].copy_(
+                _engram_gate_eager(
+                    x[tile], kv[tile], weight, eps, clamp_value,
+                    None if input_ids is None else input_ids[tile],
+                    image_token_id, gate_basis,
+                )
+            )
+        return output
+    return _engram_gate_eager(
+        x, kv, weight, eps, clamp_value, input_ids, image_token_id, gate_basis
+    )
+
+
+def _engram_gate_eager(
+    x, kv, weight, eps, clamp_value, input_ids, image_token_id, gate_basis
+):
     hc_mult, dim = x.shape[-2:]
     key, value = kv.split([hc_mult * dim, dim], dim=-1)
     key = key.float().unflatten(-1, (hc_mult, dim))
-    weight = q_weight.float() * k_weight.float()
     residual = x.float()
     # ModelSlim QuaRot exports keep key/gate in the original basis, but
     # already rotate value. Undo the rotation only for the gate's query.
@@ -2016,7 +2090,13 @@ class Engram(nn.Module):
             # Nothing to gate, and the MXFP8 quantize behind wkv rejects an
             # empty M.
             return x
-        kv, _ = self.wkv(emb.flatten(-2))
+        projection_input = emb.flatten(-2)
+        workspace = getattr(forward_batch, "dsv41_projection_workspace", None)
+        kv = None if workspace is None else workspace.project(
+            self.wkv, projection_input, self.wkv.output_size
+        )
+        if kv is None:
+            kv, _ = self.wkv(projection_input)
         image_ids = input_ids if self.image_token_id is not None else None
         return engram_gate(
             x,

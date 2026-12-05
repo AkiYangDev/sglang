@@ -1026,6 +1026,32 @@ class DeepseekV2MoE(nn.Module):
             or get_moe_a2a_backend().is_ascend_ops()
         )
         self._fuse_shared_experts_inside_sbo = SboFlags.fuse_shared_experts_inside_sbo()
+        self._fuse_ascend_shared_expert = False
+        if (
+            _is_npu
+            and get_moe_a2a_backend().is_ascend_ops()
+            and not getattr(self.experts, "is_draft", False)
+            and envs.SGLANG_NPU_PREFILL_MOE_DEEPGEMM_SHARED_EXPERT.get()
+        ):
+            modes = self.experts.dispatcher.moe_ascend_ops_config
+            if (
+                modes.fused_op_provider != "deepgemm"
+                or modes.decode != "fused_op"
+                or not self._shared_expert_tp1
+                or self.shared_experts is None
+                or config.n_shared_experts != 1
+                or self._fuse_shared_experts_inside_sbo
+            ):
+                raise ValueError(
+                    "Shared expert fusion requires one replicated expert and "
+                    "DeepGEMM in both phases"
+                )
+            from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
+                require_deepgemm_shared_expert,
+            )
+
+            require_deepgemm_shared_expert()
+            self._fuse_ascend_shared_expert = True
         # SGLANG_OPT_MOE_QUANT_ONCE eligibility, resolved lazily on first
         # forward (weights and runner are final by then). None = undecided.
         self._moe_quant_once: Optional[bool] = None
@@ -1594,6 +1620,21 @@ class DeepseekV2MoE(nn.Module):
         input_ids_global: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         shared_output = None
+        if self._fuse_ascend_shared_expert and not hasattr(
+            self.experts, "_ascend_shared_weights"
+        ):
+            from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
+                pack_shared_weights,
+            )
+
+            scale = (
+                1.0
+                if self.routed_scaling_factor_fused_in_topk
+                else self.routed_scaling_factor
+            )
+            self.experts._ascend_shared_weights = pack_shared_weights(
+                self.shared_experts, scale
+            )
         sbo_enabled_flag = self._fuse_shared_experts_inside_sbo and not self.is_nextn
         sbo_overlap_dispatch_flag = (
             sbo_enabled_flag and SboFlags.enable_dispatch_shared_one_stream_overlap()
@@ -1622,7 +1663,11 @@ class DeepseekV2MoE(nn.Module):
                     routing = run_mega_gate(
                         self, hidden_states, input_ids_global, gate_buf, forward_batch
                     )
-            if not sbo_enabled_flag and self.num_fused_shared_experts == 0:
+            if (
+                not sbo_enabled_flag
+                and self.num_fused_shared_experts == 0
+                and not self._fuse_ascend_shared_expert
+            ):
                 if self.alt_stream is not None:
                     self.alt_stream.wait_stream(torch.cuda.current_stream())
                     with torch.cuda.stream(self.alt_stream):
@@ -1825,6 +1870,9 @@ class DeepseekV2MoE(nn.Module):
             topk_output=topk_output,
         )
 
+        if self._fuse_ascend_shared_expert:
+            return final_hidden_states
+
         if (
             hidden_states.shape[0] > 0
             and not sbo_enabled_flag
@@ -1837,11 +1885,9 @@ class DeepseekV2MoE(nn.Module):
         return _scale_routed_and_add_shared(
             final_hidden_states,
             shared_output,
-            # An in-buffer gate already applied the routed scale inside the
-            # kernel (it writes the final weights into the SymmBuffer).
             routed_scaling_factor=(
-                1.0
-                if routing is not None and routing.in_buffer
+                routing.routed_scaling_factor
+                if routing is not None
                 else self.routed_scaling_factor
             ),
             fused_in_topk=self.routed_scaling_factor_fused_in_topk,

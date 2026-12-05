@@ -1444,7 +1444,8 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
     def _insert_walk_step(self, state: _InsertWalkState) -> None:
         """Process one walked node, appending its barrier actions to the state."""
         key = state.key
-        child_key = key.child_key(self.page_size) if len(key) else None
+        offset = state.total_prefix_length
+        child_key = key.child_key_at(offset, self.page_size) if offset < len(key) else None
         if child_key not in state.node.children:
             state.phase = _InsertPhase.COMMIT
             return
@@ -1453,7 +1454,7 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         # Under joint_lru an access to only the prefix keeps the suffix's recency.
         suffix_time = node.last_access_time if self.joint_lru is not None else None
         self._touch_node(node)
-        prefix_len = node.key.match(key, page_size=self.page_size)
+        prefix_len = node.key.match_at(key, offset, page_size=self.page_size)
         if prefix_len < len(node.key):
             suffix = node
             node, action = self._split_node(node.key, node, prefix_len)
@@ -1466,7 +1467,7 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         if node.evicted:
             self._unevict_node_on_insert(
                 node,
-                state.value[:prefix_len],
+                state.value[offset : offset + prefix_len],
                 session_id=state.params.session_id,
             )
             state.result.record_adopted_range(
@@ -1501,7 +1502,8 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         node = state.overlap_node
         assert node is not None
         prefix_len = state.overlap_prefix_len
-        value_slice = state.value[:prefix_len]
+        offset = state.total_prefix_length
+        value_slice = state.value[offset : offset + prefix_len]
         consumed_from = prefix_len
         for component in self.components:
             comp_consumed_from = component.update_component_on_insert_overlap(
@@ -1550,8 +1552,6 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
             state.pending_actions.append(self._insert_backup_action(state, node))
         state.node = node
         state.total_prefix_length += prefix_len
-        state.key = state.key[prefix_len:]
-        state.value = state.value[prefix_len:]
         state.overlap_node = None
         state.overlap_prefix_len = 0
         state.phase = _InsertPhase.WALK
@@ -1562,16 +1562,17 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         # value alone; auxiliary components (SWA, Mamba) may legitimately hold
         # only a tombstone for this span (e.g. the whole leaf is outside the SWA
         # window). Materialize it anyway so the Full KV stays cacheable.
-        if len(state.key):
+        offset = state.total_prefix_length
+        if offset < len(state.key):
             state.result.record_adopted_range(
                 BASE_COMPONENT_TYPE,
-                state.total_prefix_length,
-                state.total_prefix_length + len(state.key),
+                offset,
+                len(state.key),
             )
             state.target_node = self._add_new_node(
                 state.node,
-                state.key,
-                state.value,
+                state.key[offset:],
+                state.value[offset:],
                 priority=state.priority,
                 session_id=state.params.session_id,
                 rotation_base=state.params.rotation_base,

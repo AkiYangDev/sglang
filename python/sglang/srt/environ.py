@@ -1325,6 +1325,17 @@ class Envs:
     # weights and 32-core budget all match. Set to 0 to keep the two-step path.
     SGLANG_NPU_V41F_WV_O_PROJ = EnvBool(True)
     SGLANG_NPU_USE_MULTI_STREAM = EnvBool(False)
+    SGLANG_NPU_NATIVE_PREFILL_MOE_TILE_ROWS = EnvInt(0)
+    SGLANG_NPU_PREFILL_MOE_ALLTOALLV_MIN_ROWS = EnvInt(0)
+    SGLANG_NPU_PREFILL_MOE_CANN_FUSED_TILES = EnvBool(False)
+    SGLANG_NPU_PREFILL_MOE_DEEPGEMM_TILE_ROWS = EnvInt(0)
+    SGLANG_NPU_PREFILL_MOE_DEEPGEMM_DOUBLE_BUFFER = EnvBool(False)
+    SGLANG_NPU_DSV41_PREFILL_SOURCE_STREAM = EnvBool(False)
+    SGLANG_NPU_DSV41_PREFILL_QKV_GRAPH = EnvBool(False)
+    SGLANG_NPU_DSV41_PREFILL_PROJECTION_WORKSPACE = EnvBool(False)
+    SGLANG_NPU_DEEPGEMM_MATCH_CANN_QUANT = EnvBool(False)
+    SGLANG_NPU_PREFILL_ENGRAM_DIRECT_IDS = EnvBool(False)
+    SGLANG_NPU_PREFILL_MOE_DEEPGEMM_SHARED_EXPERT = EnvBool(False)
     # Kimi-K3 attention-TP shared experts: overlap AG / MLP / RS with the
     # routed front / DeepEP dispatch / routed GEMMs, respectively.
     SGLANG_NPU_FINE_GRAINED_MOE_DUAL_STREAM = EnvBool(False)
@@ -1720,6 +1731,8 @@ class Envs:
     # residency margin so every cluster can launch beside other streams.
     SGLANG_OPT_DEEPGEMM_MEGA_MOE_RESERVED_SMS = EnvInt(2)
     SGLANG_OPT_DEEPGEMM_MEGA_GATE = EnvBool(False)
+    SGLANG_NPU_MEGAGATE_LATE_ROUTED_SCALE = EnvBool(False)
+    SGLANG_NPU_PREFILL_MOE_DISTINCT_SHARED_INPUT = EnvBool(False)
     SGLANG_OPT_DEEPGEMM_MEGA_MOE_LOCALIZE = EnvBool(False)
 
     # ===================================================================

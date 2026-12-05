@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import torch
@@ -15,6 +17,7 @@ if TYPE_CHECKING:
 
 
 _BUFFER_NAME = "ascend_ops_mega_moe"
+logger = logging.getLogger(__name__)
 
 
 class _BufferRegistration(NamedTuple):
@@ -68,8 +71,12 @@ def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35
     )
     capacity = state.buffer_capacity
     key = state.group
-    if state.provider == "deepgemm" and getattr(layer, "is_draft", False):
-        key = (state.group, "deepgemm_draft")
+    if state.provider == "deepgemm":
+        geometry["num_shared_experts"] = int(
+            getattr(layer, "_ascend_shared_weights", None) is not None
+        )
+        if getattr(layer, "is_draft", False):
+            key = (state.group, "deepgemm_draft")
     registered = buffers.get(key)
     if registered is None:
         # The CANN provider looks up an initialized HCCL communicator.
@@ -89,6 +96,7 @@ def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35
                 num_topk=geometry["num_topk"],
                 hidden=geometry["hidden"],
                 intermediate_hidden=geometry["intermediate_hidden"],
+                num_shared_experts=geometry["num_shared_experts"],
             )
         else:
             _, create_buffer = _mega_moe_ops()
@@ -405,28 +413,35 @@ def run_mega_moe(
             f"on {'arch35' if is_arch35 else 'arch22'}"
         )
 
-    x, ids, weights, mask = _prepare_inputs(
-        x,
-        state.topk_ids,
-        state.topk_weights,
-        state.buffer_capacity,
-        is_arch35,
-    )
-    output, _ = mega_moe(
-        x=x,
-        topk_ids=ids,
-        topk_weights=weights,
-        l1_weights=w13,
-        l2_weights=w2,
-        sym_buffer=_get_symm_buffer(
-            layer, x, config, state, quant_mode, quant_dtype, is_arch35
-        ),
-        l1_weights_sf=s13,
-        l2_weights_sf=s2,
-        l1_bias=b13,
-        l2_bias=b2,
-        x_active_mask=mask,
-        **_activation_args(config),
-        **weight_types,
-    )
-    return output[:rows]
+    buffer = _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35)
+    activation = _activation_args(config)
+
+    def run_tile(part):
+        values = x[part]
+        inputs, ids, weights, mask = _prepare_inputs(
+            values, state.topk_ids[part], state.topk_weights[part],
+            state.buffer_capacity, is_arch35,
+        )
+        result, _ = mega_moe(
+            x=inputs, topk_ids=ids, topk_weights=weights,
+            l1_weights=w13, l2_weights=w2, sym_buffer=buffer,
+            l1_weights_sf=s13, l2_weights_sf=s2, l1_bias=b13, l2_bias=b2,
+            x_active_mask=mask, **activation, **weight_types,
+        )
+        return result[:values.shape[0]]
+
+    if state.tile_count == 1:
+        return run_tile(slice(None))
+
+    tile_rows = state.buffer_capacity
+    if getattr(layer, "layer_id", None) == 0 and not getattr(layer, "_logged_cann_moe_tiles", False):
+        logger.info("CANN fused Prefill: %d local rows in %d EP tiles of at most %d",
+                    rows, state.tile_count, tile_rows)
+        layer._logged_cann_moe_tiles = True
+    output = torch.empty_like(x)
+    # The rank-shared count gives exactly one launch per EP peer per tile.
+    # _prepare_inputs supplies an inactive row for a peer with an empty tile.
+    for tile in range(state.tile_count):
+        part = slice(tile * tile_rows, (tile + 1) * tile_rows)
+        output[part].copy_(run_tile(part))
+    return output

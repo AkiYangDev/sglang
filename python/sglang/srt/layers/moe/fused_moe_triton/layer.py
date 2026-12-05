@@ -21,7 +21,11 @@ from sglang.srt.distributed.device_communicators.pynccl_allocator import (
 )
 from sglang.srt.environ import envs
 from sglang.srt.eplb.expert_location import get_global_expert_location_metadata
-from sglang.srt.layers.dp_attention import is_allocation_symmetric
+from sglang.srt.layers.dp_attention import (
+    get_dp_global_num_tokens,
+    get_is_extend_in_batch,
+    is_allocation_symmetric,
+)
 from sglang.srt.layers.moe import (
     MoeRunnerConfig,
     get_deepep_mode,
@@ -1759,6 +1763,58 @@ class FusedMoE(torch.nn.Module):
         topk_output: TopKOutput,
         pre_quant_input: Optional[Tuple] = None,
     ):
+        tile_rows = envs.SGLANG_NPU_NATIVE_PREFILL_MOE_TILE_ROWS.get() if _is_npu else 0
+        if (
+            tile_rows > 0
+            and hidden_states.shape[0] > tile_rows
+            and pre_quant_input is None
+            and not self._dwdp_bound
+            and not self.reduce_results
+            and isinstance(self.dispatcher, AscendOpsDispatcher)
+            and self.dispatcher.moe_ascend_ops_config.prefill == "alltoallv"
+            and isinstance(topk_output, StandardTopKOutput)
+            and get_is_extend_in_batch()
+            and not torch.npu.is_current_stream_capturing()
+        ):
+            parallel = get_parallel()
+            counts = get_dp_global_num_tokens()
+            rows = hidden_states.shape[0]
+            # Every participant must choose the same number of collectives.
+            if (
+                parallel.attn_cp_size == 1
+                and parallel.attn_tp_size == 1
+                and parallel.attn_dp_size == parallel.moe_ep_size == parallel.tp_size
+                and counts is not None
+                and len(counts) == parallel.attn_dp_size
+                and all(count == rows for count in counts)
+            ):
+                return self._forward_native_prefill_tiles(hidden_states, topk_output, tile_rows)
+        return self._forward_untiled(hidden_states, topk_output, pre_quant_input)
+
+    def _forward_native_prefill_tiles(self, hidden_states, topk_output, tile_rows):
+        weights, ids, logits = topk_output
+        rows = hidden_states.shape[0]
+        if weights.shape != ids.shape or ids.shape[0] != rows:
+            raise ValueError("Native prefill tile route rows must match the hidden states")
+        if logits is not None and logits.shape[0] != rows:
+            raise ValueError("Native prefill tile logits must match the hidden states")
+        if self.layer_id == 0 and not getattr(self, "_logged_native_prefill_tiles", False):
+            logging.info("Native prefill MoE tiled over real routed rows: %d rows, tile=%d", rows, tile_rows)
+            self._logged_native_prefill_tiles = True
+        output = None
+        for start in range(0, rows, tile_rows):
+            part = slice(start, start + tile_rows)
+            routed = StandardTopKOutput(
+                weights[part], ids[part], None if logits is None else logits[part]
+            )
+            result = self._forward_untiled(hidden_states[part], routed, None)
+            if output is None:
+                output = result.new_empty((rows, *result.shape[1:]))
+            output[part].copy_(result)
+            del result
+        return output
+
+    def _forward_untiled(self, hidden_states, topk_output, pre_quant_input):
         origin_hidden_states_dim = hidden_states.shape[-1]
         assert self.quant_method is not None
 
