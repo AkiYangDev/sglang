@@ -840,6 +840,7 @@ class PrefillResidualBuffers:
 
     def __init__(self, initial: torch.Tensor) -> None:
         self._initial = initial
+        self._initial_ptr = initial.untyped_storage().data_ptr()
         self._other: Optional[torch.Tensor] = None
         self._stream = torch.npu.current_stream(initial.device)
         self._active = True
@@ -885,17 +886,23 @@ class PrefillResidualBuffers:
         ):
             return None
 
-        # The input and output residuals must have separate storage. An Engram
-        # update can supply a third residual; either owned slot is then free.
-        if residual.data_ptr() == initial.data_ptr():
-            if self._other is None:
-                self._other = torch.empty_like(initial)
-            output = self._other
-        else:
+        # Both reads remain live through the kernel. A sublayer may return an
+        # offset view, so compare the backing addresses rather than view pointers.
+        residual_ptr = residual.untyped_storage().data_ptr()
+        sublayer_ptr = sublayer_output.untyped_storage().data_ptr()
+        if self._initial_ptr != residual_ptr and self._initial_ptr != sublayer_ptr:
             output = initial
-        # The sublayer can return an offset view into a slot. Compare storage
-        # bases so overwriting that slot cannot clobber a still-live input.
-        if output.data_ptr() == sublayer_output.untyped_storage().data_ptr():
+        elif self._other is None:
+            output = torch.empty_like(initial)
+            self._other = output
+        else:
+            other_ptr = self._other.untyped_storage().data_ptr()
+            output = (
+                None
+                if other_ptr == residual_ptr or other_ptr == sublayer_ptr
+                else self._other
+            )
+        if output is None:
             return None
         _log_prefill_residual_reuse()
         return output

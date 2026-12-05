@@ -76,6 +76,17 @@ class TestPrefillResidualBuffers(unittest.TestCase):
         self.assertIsNone(buffers.output_for(strided, self.rows))
         self.assertIsNone(buffers.output_for(self.initial.float(), self.rows))
 
+    def test_external_residual_can_use_the_other_slot(self):
+        buffers = mhc.PrefillResidualBuffers(self.initial)
+        other = buffers.output_for(self.initial, self.rows)
+        # An Engram residual occupies neither slot. The live offset view reads A,
+        # so the boundary can still write B without another allocation.
+        with patch.object(torch, "empty_like", wraps=torch.empty_like) as allocate:
+            self.assertIs(
+                buffers.output_for(self.initial.clone(), self.initial[..., 1:]), other
+            )
+            allocate.assert_not_called()
+
     def test_stream_or_capture_disables_reuse_for_the_rest_of_the_forward(self):
         stream = self.stream
         for switch_stream in (False, True):
