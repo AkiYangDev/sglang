@@ -233,6 +233,9 @@ def run_mega_gate(
     routed_scaling_factor = float(moe.routed_scaling_factor)
     fused_in_topk = moe.routed_scaling_factor_fused_in_topk
     in_buffer = buf is not None and not _captures_routed_experts(moe)
+    scale_in_buffer = in_buffer and not (
+        _is_npu and envs.SGLANG_NPU_MEGAGATE_LATE_ROUTED_SCALE.get()
+    )
     to_physical_map = logical_count = None
     if in_buffer and dispatch_info is not None:
         # NOTE(kpham-sgl): MegaMoE reads physical expert slots from this buffer, so
@@ -243,7 +246,7 @@ def run_mega_gate(
         moe.gate.weight,
         moe.config.num_experts_per_tok,
         routed_scaling_factor=(
-            routed_scaling_factor if in_buffer or fused_in_topk else 1.0
+            routed_scaling_factor if scale_in_buffer or fused_in_topk else 1.0
         ),
         ep_rank=get_parallel().moe_ep_rank,
         bias=moe.gate.e_score_correction_bias,
@@ -270,7 +273,7 @@ def run_mega_gate(
             layer_id=moe.layer_id,
             num_token_non_padded=bound,
             weight_scale=(
-                routed_scaling_factor if in_buffer and not fused_in_topk else 1.0
+                routed_scaling_factor if scale_in_buffer and not fused_in_topk else 1.0
             ),
             to_physical_map=to_physical_map,
             logical_count=logical_count,
@@ -279,7 +282,8 @@ def run_mega_gate(
         get_global_expert_distribution_recorder().on_select_experts(
             topk_ids=buf.topk_idx[:num_tokens]
         )
-        return MegaGateRouting(None, None, 1.0, True)
+        post_scale = 1.0 if scale_in_buffer or fused_in_topk else routed_scaling_factor
+        return MegaGateRouting(None, None, post_scale, True)
 
     if moe.is_hash:
         config = TopKConfig(

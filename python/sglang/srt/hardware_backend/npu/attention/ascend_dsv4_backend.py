@@ -54,7 +54,7 @@ from sglang.srt.model_executor.cuda_graph_config import (
 from sglang.srt.model_executor.forward_batch_info import DSV4OutCacheLoc
 from sglang.srt.model_executor.forward_context import get_attn_backend
 from sglang.srt.model_executor.forward_mode import ForwardMode
-from sglang.srt.runtime_context import get_exec, get_parallel
+from sglang.srt.runtime_context import get_disagg, get_exec, get_lora, get_parallel
 from sglang.srt.speculative.ragged_verify import (
     RaggedVerifyMode,
     read_ragged_verify_mode,
@@ -2542,6 +2542,129 @@ class LowRatioCompressAscendBackendMixin:
             return cached
         return attn_sink.reshape(-1).to(torch.float32)
 
+    def prefill_attention_tiles(self, q, forward_batch):
+        # Keep CP, graph and padded layouts on the established forward path.
+        if (
+            not self._dsv4_has_low_ratio
+            or not is_npu_arch35()
+            or forward_batch.forward_mode != ForwardMode.EXTEND
+            or q.shape[0] <= 8192
+            or getattr(self.forward_metadata, "dsv41_cp_kv_lens", None) is not None
+            or self._dsv41_query_row_count(forward_batch) not in (None, q.shape[0])
+        ):
+            return None
+        fm = self.forward_metadata
+        tiles = getattr(fm, "_projected_prefill_tiles", None)
+        if tiles is None:
+            from sglang.srt.hardware_backend.npu.attention.prefill_mqsmla_tiles import plan_tiles
+
+            lengths = forward_batch.extend_seq_lens_cpu
+            prefixes = forward_batch.extend_prefix_lens_cpu
+            # Use the full kernel when the planner can split a short or partially
+            # padded sparse row differently. Complete, saturated rows use the
+            # same reduction order for all tiles.
+            if (
+                lengths is None or prefixes is None
+                or len(lengths) != forward_batch.batch_size
+                or len(prefixes) != forward_batch.batch_size
+                or min(prefixes, default=0) < max(
+                    self._dsv4_sliding_window_size,
+                    max(self._dsv41_low_ratios(), default=0) * self._dsv4_index_topk,
+                )
+            ):
+                return None
+            tiles = plan_tiles(tuple(map(int, lengths)), q.shape[0])
+            fm._projected_prefill_tiles = tiles
+        return tiles
+
+    def project_prefill_attention_tiles(
+        self, q, k, layer, forward_batch, attn_sink, compress_ratio, project,
+        *, tiles=None, produce_query=None,
+    ):
+        if tiles is None:
+            tiles = self.prefill_attention_tiles(q, forward_batch)
+        if not tiles:
+            return None
+        fm = self.forward_metadata
+        self._activate_request_window()
+        if k is not None:
+            self.store_cache(
+                layer_id=layer.layer_id, swa_k=k, forward_batch=forward_batch
+            )
+        out = self._forward_low_ratio_attention(
+            q, layer, forward_batch, attn_sink, compress_ratio,
+            projected_tiles=tiles, project=project, produce_query=produce_query,
+        )
+        if getattr(fm, "request_window_layout", None) is not None:
+            local = self.token_to_kv_pool._swa_local_layer_id(layer.layer_id)
+            self.request_window.commit(local)
+        return out
+
+    def _launch_projected_prefill_tiles(
+        self, q, kwargs, tiles, ratio, project, produce_query
+    ):
+        from sglang.srt.hardware_backend.npu.attention.prefill_mqsmla_tiles import tile_args
+
+        fm = self.forward_metadata
+        ops = _ds41_ops()
+        metadata = getattr(fm, "_projected_prefill_metadata", None)
+        if metadata is None:
+            metadata = fm._projected_prefill_metadata = {}
+        head_shape = (self._dsv4_q_head_num, self._dsv4_head_dim)
+        plans = metadata.get(ratio)
+        if plans is None:
+            plans = []
+            for tile in tiles:
+                args = tile_args(kwargs, tile)
+                cu_q = torch.tensor(tile.cu_q, dtype=kwargs["cu_seqlens_q"].dtype).to(q.device)
+                window_lengths = args["ori_topk_length"]
+                cmp_lengths = args.get("cmp_topk_length")
+                dispatch = ops.mixed_quant_sparse_flash_mla_metadata_dsl(
+                    ori_topk_length=window_lengths,
+                    cmp_topk_length=(
+                        torch.zeros_like(window_lengths) if cmp_lengths is None else cmp_lengths
+                    ),
+                    cu_seqlens_q=cu_q,
+                    num_heads_q=head_shape[0],
+                    num_heads_kv=1,
+                    head_dim=head_shape[1],
+                    quant_mode=kwargs["quant_mode"],
+                    layout_q=kwargs["layout_q"],
+                    layout_kv=kwargs["layout_kv"],
+                    has_ori_kv=True,
+                    has_cmp_kv=ratio > 0,
+                )
+                plans.append((cu_q, dispatch))
+            metadata[ratio] = plans
+
+        tile_rows = max(tile.rows.stop - tile.rows.start for tile in tiles)
+        seen = getattr(self, "_projected_prefill_tile_shapes", None)
+        if seen is None:
+            seen = self._projected_prefill_tile_shapes = set()
+        key = (q.shape[0], ratio)
+        if key not in seen:
+            seen.add(key)
+            logger.info(
+                "MQSMLA_PROJECTED_TILES ratio=%d rows=%d tiles=%d scratch_rows=%d",
+                ratio, q.shape[0], len(tiles), tile_rows,
+            )
+        scratch = q.new_empty((tile_rows, *head_shape), dtype=torch.bfloat16)
+        lse = q.new_empty((0,), dtype=torch.float32)
+        result = None
+        for tile, (cu_q, dispatch) in zip(tiles, plans, strict=True):
+            args = tile_args(kwargs, tile)
+            args.update(cu_seqlens_q=cu_q, metadata=dispatch)
+            query = (
+                q[tile.rows] if produce_query is None else produce_query(tile.rows)
+            )
+            attn_out = scratch[: query.shape[0]]
+            ops.mixed_quant_sparse_flash_mla_dsl(query, out=attn_out, lse=lse, **args)
+            output = project(attn_out, tile.rows)
+            if result is None:
+                result = output.new_empty((q.shape[0], output.shape[1]))
+            result[tile.rows].copy_(output)
+        return result
+
     def _forward_low_ratio_attention(
         self,
         q: torch.Tensor,
@@ -2549,6 +2672,10 @@ class LowRatioCompressAscendBackendMixin:
         forward_batch: ForwardBatch,
         attn_sink: Optional[torch.Tensor],
         compress_ratio: int,
+        *,
+        projected_tiles=None,
+        project=None,
+        produce_query=None,
     ) -> torch.Tensor:
         """The V4.1 attention body: window side always, compressed side when
         ``compress_ratio > 0``.
@@ -2654,6 +2781,11 @@ class LowRatioCompressAscendBackendMixin:
                 # Refreshed by the metadata pass (see _dsv41_cmp_topk_length);
                 # capture reads the zero-length seeding, which skips the side.
                 cmp_topk_length=getattr(fm, f"dsv41_cmp_topk_length_c{compress_ratio}"),
+            )
+        if projected_tiles is not None:
+            return self._launch_projected_prefill_tiles(
+                attention_q, attn_kwargs, projected_tiles, compress_ratio,
+                project, produce_query,
             )
         # The DSL attention is caller-allocated: pass the output and the
         # (unused, empty) softmax-lse tensors explicitly.
@@ -3300,6 +3432,30 @@ class DeepseekV4AscendAttnBackend(
         # Generation, read from the model's own ratios: a draft worker empties
         # the list below, while the spec-support gate must still classify it.
         self._dsv4_is_v41_model = any(ratio in (1, 2) for ratio in hf.compress_ratios)
+        self._prefill_query_graph = None
+        if (
+            envs.SGLANG_NPU_DSV41_PREFILL_QKV_GRAPH.get()
+            and not envs.SGLANG_NPU_DSV41_PREFILL_SOURCE_STREAM.get()
+            and self._dsv4_is_v41_model
+            and is_npu_arch35()
+            and tp_size == 1
+            and get_parallel().attn_cp_size == 1
+            and get_parallel().attn_dcp_size == 1
+            and not self.is_draft_worker
+            and model_runner.spec_algorithm.is_none()
+            and not get_lora().enable_lora
+            and get_disagg().disaggregation_mode in ("null", "prefill")
+            and check_cuda_graph_backend(Phase.PREFILL, Backend.DISABLED)
+        ):
+            from sglang.srt.hardware_backend.npu.dsv4.prefill_qkv_graph import (
+                PrefillQueryGraph,
+            )
+
+            self._prefill_query_graph = PrefillQueryGraph()
+            if getattr(model_runner.model, "_derived_weight_cache_error", None) is None:
+                model_runner.model._derived_weight_cache_error = (
+                    "Online weight updates require restarting Ascend Prefill Q/KV graphs."
+                )
         if getattr(model_runner, "is_draft_worker", False):
             self._dsv4_compress_ratios = type(hf.compress_ratios)()
         self._dsv4_has_c4 = 4 in self._dsv4_compress_ratios

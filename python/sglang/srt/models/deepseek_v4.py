@@ -3,6 +3,7 @@ from __future__ import annotations
 import concurrent.futures
 import functools
 import logging
+import os
 import time
 from array import array
 from contextlib import contextmanager, nullcontext
@@ -1480,6 +1481,12 @@ class MQALayer(MqaAttentionBase):
             self.alt_streams = None
             self.alt_streams_indexer = None
 
+        self.prefill_source_stream = (
+            alt_streams[-1]
+            if _is_npu and self.is_dsv41 and alt_streams is not None
+            and envs.SGLANG_NPU_DSV41_PREFILL_SOURCE_STREAM.get()
+            else None
+        )
         self._multi_stream_bs_limit = 128 if get_platform().is_blackwell else 64
 
         self.compressor = None
@@ -2428,6 +2435,105 @@ class MQALayer(MqaAttentionBase):
 
         return q
 
+    def _forward_npu_prefill_projection_tiles(
+        self, x, x_quant, positions, forward_batch, backend, tiles, attn_sink,
+    ):
+        x_linear = x if x_quant is None else x_quant
+        if self.fuse_wqa_wkv:
+            qkv_a, _ = self.wqkv_a(x_linear)
+            q_lora, kv = qkv_a.split((self.q_lora_rank, self.head_dim), dim=-1)
+        else:
+            q_lora, _ = self.wq_a(x_linear)
+            kv, _ = self.wkv(x)
+        q_lora = self.q_norm(q_lora)
+        kv = self.kv_norm(kv)
+        cos, sin = self._get_npu_rope_position_cache(
+            forward_batch, positions, x.dtype
+        )
+        inv_cos, inv_sin = self._get_npu_rope_position_cache(
+            forward_batch, positions, x.dtype, inverse=True
+        )
+        Dsv4NpuRoPE.apply_rotary_mul_inplace(
+            kv.unsqueeze(1), None, cos, sin, qk_nope_dim=self.qk_nope_head_dim,
+        )
+        backend.store_cache(layer_id=self.layer_id, swa_k=kv, forward_batch=forward_batch)
+        if self.compress_ratio in (1, 2) and (
+            self.compressor is not None or self.indexer is not None
+        ):
+            backend.forward_low_ratio_sources(
+                layer=self, x=x, q_lora=q_lora, positions=positions,
+                forward_batch=forward_batch,
+            )
+
+        workspace = getattr(forward_batch, "dsv41_projection_workspace", None)
+
+        def produce_query(rows):
+            normalized = q_lora[rows]
+            width = self.n_local_heads * self.head_dim
+            query = None if workspace is None else workspace.project(
+                self.wq_b, normalized, width
+            )
+            if query is None:
+                query, _ = self.wq_b(normalized)
+            query = query.view(-1, self.n_local_heads, self.head_dim)
+            Dsv4NpuRoPE.apply_rotary_mul_inplace(
+                query, None, cos[rows], sin[rows], qk_nope_dim=self.qk_nope_head_dim,
+            )
+            return query
+
+        def project_tile(tile, rows):
+            return self._project_wv_o_einsum(
+                tile, positions, forward_batch,
+                rope=(inv_cos[rows], inv_sin[rows]),
+            )
+
+        key = (x.shape[0], self.compress_ratio)
+        logged = getattr(self, "_npu_tiled_query_shape", None)
+        if logged != key and self.layer_id < 4:
+            self._npu_tiled_query_shape = key
+            logger.info("MQSMLA_TILED_QUERY rows=%d ratio=%d", *key)
+        return backend.project_prefill_attention_tiles(
+            q_lora, None, self.attn_mqa, forward_batch, attn_sink,
+            self.compress_ratio, project_tile, tiles=tiles, produce_query=produce_query,
+        )
+
+    def _finish_npu_qkv(
+        self, x, q_lora, qkv_a, positions=None, forward_batch=None, *, rope=None, normalize=True
+    ):
+        if normalize:
+            q_lora = self.q_norm(q_lora)
+        workspace = getattr(forward_batch, "dsv41_projection_workspace", None)
+        q = None if workspace is None else workspace.project(
+            self.wq_b, q_lora, self.n_local_heads * self.head_dim
+        )
+        if q is None:
+            q, _ = self.wq_b(q_lora)
+        q = q.view(-1, self.n_local_heads, self.head_dim)
+        # V4 normalizes each query head before RoPE; V4.1 (q_head_norm
+        # False) does not -- its only q norm is the q_lora one above.
+        if self.q_head_norm:
+            q = torch_npu.npu_rms_norm(q, self.q_rms_norm_ones, self.eps)[0]
+
+        if qkv_a is not None:
+            kv = qkv_a[..., self.q_lora_rank :]
+        else:
+            kv, _ = self.wkv(x)
+        kv = self.kv_norm(kv)
+
+        if rope is None:
+            rope = self._get_npu_rope_position_cache(
+                forward_batch, positions, q.dtype, inverse=False
+            )
+        cos4, sin4 = rope
+        Dsv4NpuRoPE.apply_rotary_mul_inplace(
+            q,
+            kv.unsqueeze(1),
+            cos4,
+            sin4,
+            qk_nope_dim=self.qk_nope_head_dim,
+        )
+        return q_lora, q, kv
+
     def _forward_prepare(
         self,
         x: torch.Tensor,
@@ -2441,13 +2547,6 @@ class MQALayer(MqaAttentionBase):
         k_rope_out: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
         x_linear = x_quant if x_quant is not None else x
-        if self.fuse_wqa_wkv:
-            qkv_a, _ = self.wqkv_a(x_linear)
-            q_lora = qkv_a[..., : self.q_lora_rank]
-        else:
-            q_lora, _ = self.wq_a(x_linear)
-            qkv_a = None
-
         use_cp = is_cp_active(forward_batch)
         kv: Optional[torch.Tensor]
 
@@ -2457,6 +2556,32 @@ class MQALayer(MqaAttentionBase):
         )
 
         unified = is_unified_kv_triton()
+        graph_qkv = None
+        graph = getattr(attn_backend, "_prefill_query_graph", None)
+        if (
+            graph is not None
+            and _is_npu
+            and x.shape[0] == 2048
+            and self.prefill_source_stream is None
+            and not (use_cp or unified or self.use_fused_qk_norm_rope)
+            and q_out is None
+            and x_quant is None
+            and q_rope_out is None
+            and k_nope_out is None
+            and k_rope_out is None
+            and forward_batch.forward_mode.is_extend_without_speculative()
+            and not is_in_breakable_cuda_graph()
+        ):
+            graph_qkv = graph.run(self, x, positions, forward_batch)
+        if graph_qkv is not None:
+            qkv_a = None
+        elif self.fuse_wqa_wkv:
+            qkv_a, _ = self.wqkv_a(x_linear)
+            q_lora = qkv_a[..., : self.q_lora_rank]
+        else:
+            q_lora, _ = self.wq_a(x_linear)
+            qkv_a = None
+
         fp8_2buff = is_unified_kv_fp8()
         is_decode = forward_batch.forward_mode.is_decode_or_idle()
         # The kernel is token-indexed (q, kv and positions are all length M), so
@@ -2498,6 +2623,7 @@ class MQALayer(MqaAttentionBase):
             unified and (is_decode or fuse_verify or fuse_prefill)
         ) or (not unified and self.use_fused_qk_norm_rope)
 
+        prefill_sources = None
         # The indexer's wq_b reuses the fp8 quant of the normed q_lora made here.
         q_lora_quant = None
         if do_fused_qk_norm_rope:
@@ -2637,30 +2763,40 @@ class MQALayer(MqaAttentionBase):
             elif not (unified and fuse_verify and not fuse_verify_fp8):
                 kv = None
         elif _is_npu:
-            q_lora = self.q_norm(q_lora)
-            q, _ = self.wq_b(q_lora)
-            q = q.view(-1, self.n_local_heads, self.head_dim)
-            # V4 normalizes each query head before RoPE; V4.1 (q_head_norm
-            # False) does not -- its only q norm is the q_lora one above.
-            if self.q_head_norm:
-                q = torch_npu.npu_rms_norm(q, self.q_rms_norm_ones, self.eps)[0]
-
-            if qkv_a is not None:
-                kv = qkv_a[..., self.q_lora_rank :]
+            if graph_qkv is not None:
+                q_lora, q, kv = graph_qkv
             else:
-                kv, _ = self.wkv(x)
-            kv = self.kv_norm(kv)
-
-            cos4, sin4 = self._get_npu_rope_position_cache(
-                forward_batch, positions, q.dtype, inverse=False
-            )
-            Dsv4NpuRoPE.apply_rotary_mul_inplace(
-                q,
-                kv.unsqueeze(1),
-                cos4,
-                sin4,
-                qk_nope_dim=self.qk_nope_head_dim,
-            )
+                q_lora = self.q_norm(q_lora)
+                if (
+                    self.prefill_source_stream is not None
+                    and self.compress_ratio in (1, 2)
+                    and (self.compressor is not None or self.indexer is not None)
+                    and 2048 <= x.shape[0] <= 4096
+                    and forward_batch.forward_mode == ForwardMode.EXTEND
+                    and not use_cp
+                    and not unified
+                    and get_parallel().attn_tp_size == 1
+                    and not torch.npu.is_current_stream_capturing()
+                    and not _low_ratio_sources_break(attn_backend, forward_batch)
+                ):
+                    # Keep the compressor and indexer ordered with respect to one
+                    # another. Their K pools are separate from this layer's SWA store.
+                    prefill_sources = self.prefill_source_stream
+                    prefill_sources.wait_stream(torch.npu.current_stream())
+                    with torch.npu.stream(prefill_sources):
+                        attn_backend.forward_low_ratio_sources(
+                            layer=self, x=x, q_lora=q_lora, positions=positions,
+                            forward_batch=forward_batch,
+                        )
+                    for tensor in (x, q_lora, positions):
+                        tensor.record_stream(prefill_sources)
+                    if not getattr(self, "_logged_prefill_source_stream", False):
+                        logger.info("Prefill sources on side stream, layer %d, ratio %d, rows %d",
+                                    self.layer_id, self.compress_ratio, x.shape[0])
+                        self._logged_prefill_source_stream = True
+                q_lora, q, kv = self._finish_npu_qkv(
+                    x, q_lora, qkv_a, positions, forward_batch, normalize=False
+                )
             kv_for_cache = kv
             if use_cp:
                 kv_for_cache = cp_gather_full_sequence_states(
@@ -2755,7 +2891,15 @@ class MQALayer(MqaAttentionBase):
         if self.compress_ratio in (1, 2) and (
             self.compressor is not None or self.indexer is not None
         ):
-            if _low_ratio_sources_break(attn_backend, forward_batch):
+            if prefill_sources is not None:
+                main_stream = torch.npu.current_stream()
+                main_stream.wait_stream(prefill_sources)
+                metadata = attn_backend.forward_metadata
+                for name in (f"c{self.compress_ratio}_topk_indices", "dsv41_candidate_blocks"):
+                    value = getattr(metadata, name, None)
+                    if isinstance(value, torch.Tensor):
+                        value.record_stream(main_stream)
+            elif _low_ratio_sources_break(attn_backend, forward_batch):
                 bcg_deepseek_v4_low_ratio_sources(self, x, q_lora, positions)
             else:
                 attn_backend.forward_low_ratio_sources(
@@ -3000,6 +3144,36 @@ class MQALayer(MqaAttentionBase):
                 q_out = q_padded[:, tp_slice, :]
         attn_sink = self._local_attn_sink(kernel_num_heads)
 
+        if (
+            _is_npu
+            and self.is_dsv41
+            and x.shape[0] > 8192
+            and x.dtype == torch.bfloat16
+            and self.attn_tp_size == 1
+            and not self.q_head_norm
+            and not unified
+            and q_out is None
+            and not self.use_mega_attention
+            and not self.use_fused_qk_norm_rope
+            and self.compress_ratio in (0, 1, 2)
+            and (self.compress_ratio != 0 or (self.compressor is None and self.indexer is None))
+            and not enable_multi_stream
+            and not low_ratio_multi_stream
+            and not is_cp_active(forward_batch)
+            and not get_is_capture_mode()
+            and not is_in_breakable_cuda_graph()
+            and not torch.npu.is_current_stream_capturing()
+            and hasattr(attn_backend, "prefill_attention_tiles")
+            and self._can_use_v41f_fp8_einsum(
+                x, forward_batch, None, None, defer_all_reduce
+            )
+        ):
+            tiles = attn_backend.prefill_attention_tiles(x, forward_batch)
+            if tiles:
+                return self._forward_npu_prefill_projection_tiles(
+                    x, x_quant, positions, forward_batch, attn_backend, tiles, attn_sink
+                )
+
         if enable_multi_stream:
             # Multi-stream path always fuses cache write into the K kernel,
             # so the bf16 KV intermediate is gone.
@@ -3089,6 +3263,37 @@ class MQALayer(MqaAttentionBase):
             else None
         )
         wo_a_quant_freqs = None
+        if (
+            _is_npu
+            and self.is_dsv41
+            and q.shape[0] > 8192
+            and self.attn_tp_size == 1
+            and not unified
+            and not is_cp_active(forward_batch)
+            and not get_is_capture_mode()
+            and not is_in_breakable_cuda_graph()
+            and hasattr(attn_backend, "project_prefill_attention_tiles")
+            and self._can_use_v41f_fp8_einsum(
+                q, forward_batch, inv_rope, wo_a_quant_freqs, defer_all_reduce
+            )
+            and q_padded is None
+        ):
+            cos, sin = self._get_npu_rope_position_cache(
+                forward_batch, positions, q.dtype, inverse=True
+            )
+
+            def project_tile(tile, rows):
+                return self._project_wv_o_einsum(
+                    tile, positions, forward_batch, rope=(cos[rows], sin[rows])
+                )
+
+            projected = attn_backend.project_prefill_attention_tiles(
+                q, kv, self.attn_mqa, forward_batch, attn_sink,
+                self.compress_ratio, project_tile,
+            )
+            if projected is not None:
+                return projected
+
         if unified:
             # only the HIP radix backend takes these; passing them always would
             # leave non-ROCm depending on the **_ in its forward() to drop them, and
@@ -3455,13 +3660,15 @@ class MQALayer(MqaAttentionBase):
 
         return deep_gemm.get_num_sms() == 32
 
-    def _project_wv_o_einsum(self, o, positions, forward_batch):
+    def _project_wv_o_einsum(self, o, positions, forward_batch, *, rope=None):
         # Prefill counterpart of _project_wv_o_fused: keep the two GEMMs separate
         # but let fp8_einsum emit the intermediate MXFP8 + int16 UE8M0 so wo_b
         # never sees a BF16 `mid`.
-        cos4, sin4 = self._get_npu_rope_position_cache(
-            forward_batch, positions, o.dtype, inverse=True
-        )
+        if rope is None:
+            rope = self._get_npu_rope_position_cache(
+                forward_batch, positions, o.dtype, inverse=True
+            )
+        cos4, sin4 = rope
         Dsv4NpuRoPE.apply_rotary_mul_inplace(
             o,
             None,
@@ -4236,6 +4443,10 @@ DeepseekV4DecoderLayer = (
 )
 
 
+_NPU_TAIL_BLOCK_GRAPH_PROBE = os.getenv("SGLANG_NPU_TAIL_BLOCK_GRAPH_PROBE") == "1"
+_NPU_TAIL_READER_REPLAY_PLAN = os.getenv("SGLANG_NPU_TAIL_READER_REPLAY_PLAN") == "1"
+
+
 class DeepseekV4Model(nn.Module):
     fall_back_to_pt_during_load = False
     # Class-level default for instances built without running __init__.
@@ -4276,7 +4487,12 @@ class DeepseekV4Model(nn.Module):
                     or envs.SGLANG_OPT_USE_MULTI_STREAM_OVERLAP.get()
                 )
             )
-            or (_is_npu and envs.SGLANG_NPU_USE_MULTI_STREAM.get())
+            or (
+                _is_npu and (
+                    envs.SGLANG_NPU_USE_MULTI_STREAM.get()
+                    or envs.SGLANG_NPU_DSV41_PREFILL_SOURCE_STREAM.get()
+                )
+            )
         )
         device_module = torch.get_device_module()
         num_alt_streams = 5 if (_is_cuda or _is_npu) else 2
@@ -4399,6 +4615,14 @@ class DeepseekV4Model(nn.Module):
             and not getattr(config, "language_model_only", False)
         )
         self.decoder_replay_tail = DecoderReplayTail.maybe_create(self)
+        if _is_npu and _NPU_TAIL_BLOCK_GRAPH_PROBE:
+            from sglang.srt.models.npu_tail_block_graph_probe import reader_blocks
+
+            self._npu_tail_reader_blocks = (
+                reader_blocks(self.layers, self.late_layer_start + 1, self.end_layer, checks=1)
+                if self.late_layer_start is not None and self.late_layer_start >= self.start_layer
+                else {}
+            )
 
     def get_input_embeddings(self) -> nn.Module:
         return self.embed_tokens
@@ -4554,6 +4778,8 @@ class DeepseekV4Model(nn.Module):
         # its producer update explicitly before these readers below.
         # mHC assumes full token rows per rank; LayerNorm SP needs its own path.
         assert not get_forward().sp_active
+        reader_block_end = 0
+        reader_replay_key = None
         state = mhc.HcState(hidden_states)
         fused_step = _is_hip and _hip.fused_boundary_this_step(forward_batch)
         if _is_cuda:
@@ -4685,6 +4911,39 @@ class DeepseekV4Model(nn.Module):
                         if self.late_layer_vl_routing
                         else None
                     )
+            if _is_npu and _NPU_TAIL_BLOCK_GRAPH_PROBE:
+                if i < reader_block_end:
+                    continue
+                reader_block = self._npu_tail_reader_blocks.get(i)
+                if reader_block is not None and forward_batch.is_extend_in_batch and not capture_dspark:
+                    end, probe, layers = reader_block
+                    backend = get_attn_backend()
+                    prepared = None
+                    if (
+                        _NPU_TAIL_READER_REPLAY_PLAN
+                        and i == next(iter(self._npu_tail_reader_blocks))
+                        and tuple(late_dp_counts or ()) == (128,) * 8
+                    ):
+                        key, live, agreed = probe.agree_on_replay(
+                            self._npu_tail_reader_blocks, backend, tail, late_dp_counts,
+                            forward_batch, state, input_ids, input_ids_global, positions,
+                        )
+                        prepared = (key, live)
+                        if agreed:
+                            reader_replay_key = key
+                            if not getattr(self, "_logged_npu_tail_reader_replay_plan", False):
+                                logger.info("Agreed to replay %d NPU tail reader graphs in one EP decision",
+                                            len(self._npu_tail_reader_blocks))
+                                self._logged_npu_tail_reader_replay_plan = True
+                    output = probe.try_run(
+                        layers, backend, tail, late_dp_counts, forward_batch,
+                        state, input_ids, input_ids_global, positions,
+                        replay_key=reader_replay_key, prepared=prepared,
+                    )
+                    if output is not None:
+                        state = output
+                        reader_block_end = end
+                        continue
             engram = self.layers[i].engram
             if engram is not None:
                 # No local name holds the pre-Engram residual: it would stay alive
@@ -4915,12 +5174,40 @@ class DeepseekV4Model(nn.Module):
             )
         from sglang.srt.layers.moe.mega_gate import mega_gate_forward_scope
 
+        workspace = None
         try:
+            if (
+                _is_npu
+                and envs.SGLANG_NPU_DSV41_PREFILL_PROJECTION_WORKSPACE.get()
+                and self.hc_pre_from_prev_sublayer
+                and getattr(self.config, "model_type", None) == "deepseek_v41"
+                and input_ids.shape[0] >= 8192
+                and forward_batch.forward_mode.is_extend_without_speculative()
+                and forward_batch.attn_cp_metadata is None
+                and get_parallel().attn_tp_size == 1
+                and not envs.SGLANG_NPU_USE_MULTI_STREAM.get()
+                and not envs.SGLANG_NPU_DSV41_PREFILL_SOURCE_STREAM.get()
+                and not is_in_breakable_cuda_graph()
+                and not torch.npu.is_current_stream_capturing()
+            ):
+                from sglang.srt.hardware_backend.npu.attention.dsv41_projection_workspace import (
+                    Dsv41ProjectionWorkspace,
+                )
+                from sglang.srt.hardware_backend.npu.utils import is_npu_arch35
+
+                if is_npu_arch35():
+                    attn = self.layers[self.start_layer].self_attn
+                    workspace = Dsv41ProjectionWorkspace(
+                        attn.n_local_heads * attn.head_dim
+                    )
+                    forward_batch.dsv41_projection_workspace = workspace
             with mega_gate_forward_scope(forward_batch):
                 return self._forward_impl(
                     input_ids, positions, forward_batch, input_embeds, pp_proxy_tensors
                 )
         finally:
+            if workspace is not None:
+                del forward_batch.dsv41_projection_workspace
             residual_batch.clear(forward_batch)
 
     @torch.no_grad()
