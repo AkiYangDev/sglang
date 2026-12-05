@@ -4,8 +4,9 @@
 from __future__ import annotations
 
 import logging
+import re
 from functools import lru_cache
-from inspect import signature
+from inspect import Parameter, signature
 from types import ModuleType
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -56,8 +57,18 @@ def require_deepgemm_shared_expert(*, distinct_input: bool = False) -> None:
         if distinct_input
         else ("shared_routed_post_scale",)
     )
+    # The wrapper must accept our keywords, and the loaded extension must
+    # advertise the corresponding arguments. Checking only one side accepts
+    # stale Python wheels over a different compiled extension (or vice versa).
     for name in required:
-        if name not in parameters or not callable(moe) or name not in binding:
+        parameter = parameters.get(name)
+        if (
+            parameter is None
+            or parameter.kind
+            not in (Parameter.POSITIONAL_OR_KEYWORD, Parameter.KEYWORD_ONLY)
+            or not callable(moe)
+            or re.search(rf"\b{name}\b", binding) is None
+        ):
             raise RuntimeError(
                 f"DeepGEMM shared expert fusion requires vendor support for {name}. "
                 "Rebuild DeepGEMM-Ascend using 3rdparty/ascend/deepgemm/README.md."
@@ -233,8 +244,10 @@ def run_deepgemm_mega_moe(
     def run_tile(activations, ids, weights, out, workspace) -> None:
         # Both paths read the same contiguous BF16 rows. An idle rank still
         # stages the empty-tile sentinel and participates in the EP launch.
-        activations = activations.contiguous()
-        quantize_shared = distinct_input and activations.shape[0] > 0
+        tile_rows, hidden_size = activations.shape
+        if tile_rows:
+            activations = activations.contiguous()
+        quantize_shared = distinct_input and tile_rows > 0
         _stage_tile(
             activations,
             ids,
@@ -253,7 +266,7 @@ def run_deepgemm_mega_moe(
             shared_scale_pairs = (
                 shared_scales.contiguous()
                 .view(torch.int16)
-                .view(activations.shape[0], -1)
+                .view(tile_rows, hidden_size // 64)
             )
             # Only this tile owns these local rows. Keep the batch-wide weight
             # arguments reusable when a later tile on this rank has no tokens.

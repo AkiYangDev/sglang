@@ -104,11 +104,19 @@ class TestDeepGemmPrefill(unittest.TestCase):
         def new_op():
             """shared_routed_post_scale, shared_input"""
 
+        def different_op():
+            """shared_routed_post_scale, unused_shared_input"""
+
+        def positional_input(shared_input=None, /, *, shared_routed_post_scale=None):
+            pass
+
         check = deepgemm_prefill.require_deepgemm_shared_expert
         self.addCleanup(check.cache_clear)
         for wrapper, extension in (
             (legacy, new_op),
             (current, old_op),
+            (current, different_op),
+            (positional_input, new_op),
             (current, new_op),
         ):
             vendor = SimpleNamespace(
