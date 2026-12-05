@@ -10,7 +10,7 @@
 bash scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh
 ```
 
-看到 `DeepGEMM shared-input ABI and MXFP8 output extension loaded.`，就可以[设置权重和绑核](README.md#设置权重和绑核)。编译和跑分默认使用同一个仓库内依赖目录。只有需要改编译器、换存储目录或容器无法联网时，才展开下面对应的说明。
+看到 `DeepGEMM shared-input ABI and MXFP8 output extension loaded.`，就可以[设置权重和绑核](README.md#设置权重和绑核)。编译和跑分默认使用同一个仓库内依赖目录。只更新文档或启动命令、且仍在原来的 Python、Torch、torch-npu 和 CANN 环境时，可以用原编译产物直接做预检。换了容器或这些组件的版本时，在新环境重新执行编译。只有需要改编译器、换存储目录或容器无法联网时，才展开下面对应的说明。
 
 本次在原 CANN 容器用固定的公开源码，从无构建产物的目录完成两份宿主扩展编译和动态加载，并用新产物通过 8K 启动预检。目标机器的八卡正式结果取决于目标环境。
 

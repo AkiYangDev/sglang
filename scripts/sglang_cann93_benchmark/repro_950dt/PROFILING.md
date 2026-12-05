@@ -29,7 +29,7 @@ bash scripts/sglang_cann93_benchmark/repro_950dt/run.sh --profile-memory 8192
 
 ## 2. 去哪里找文件，怎么确认真的采到
 
-终端开头打印 `Results: .../profile.XXXXXX`。把冒号后的实际路径填给 `RESULT_DIR`。8K 文件都在它下面的 `8192/`。
+终端开头打印 `Results: .../profile.XXXXXX`。把冒号后的实际路径填给 `RESULT_DIR`。8K 文件都在它下面的 `8192/`。采集轮用下面的 `.done` 和导出文件核对。README 中的 `verify_point.py` 用于关闭 Profiling 的正式跑分目录 `run.XXXXXX`。
 
 ```bash
 # 替换成终端显示的实际 Results 路径。

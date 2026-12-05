@@ -4,6 +4,17 @@
 
 每条请求输入 131,072 tokens（128K），其中前 126,976（124K）从已预热的缓存读取，末尾 4,096（4K）要新算。**8K 是每个 rank 单步可以处理的新算 token 数**，例如一个满步可以接下两条请求的 4K 后缀。换 chunk 时，每条请求的输入和缓存长度都一样。
 
+## 已经克隆过，怎么更新
+
+如果 `git branch --show-current` 显示 `repro/dsv41-perf-1202-base`，在原仓库根目录执行：
+
+```bash
+git pull --ff-only
+git rev-parse --short HEAD
+```
+
+如果显示 `repro/dsv41-950dt-prefill-20261205`，按下面的[克隆命令](#1-准备环境)在新目录取合并后的分支。同一容器、同一套 Python/CANN 依赖下，可以沿用之前的编译产物。新 checkout 要显式把 `REPRO_DEPS` 指向旧构建目录的绝对路径，再执行预检。旧仓库使用默认设置时，构建目录是 `<旧仓库根目录>/scripts/sglang_cann93_benchmark/.work-cann930/repro-deps`。 [什么时候需要重新编译](BUILD.md#常规编译)
+
 ## 脚本在哪里
 
 以下路径都从 SGLang **仓库根目录**算起。克隆后进入 `sglang-950dt-repro`，执行 `git rev-parse --show-toplevel` 可以确认当前仓库的根目录。GitHub 上也可以直接点文件名查看。
@@ -84,7 +95,13 @@ export RESULT_DIR=/path/from/Results
 python3 scripts/sglang_cann93_benchmark/repro_950dt/verify_point.py "$RESULT_DIR/8192"
 ```
 
-核验命令读取实际缓存记录、逐卡完成事件和原生摘要。通过时会打印 **8 个 rank、1,024 条真实缓存请求、单卡吞吐和步时**。换机后先确认这些数据能复算，再比较吞吐。
+核验器读取实际缓存记录、逐卡完成事件和原生摘要。它接收**关闭 Profiling 的正式跑分目录**，目录名形如 `run.XXXXXX`。Profiling 目录形如 `profile.XXXXXX`，请按[采集指南](PROFILING.md#2-去哪里找文件怎么确认真的采到)检查。
+
+先确认 `exit` 为 `0` 且核验器通过，再比较吞吐。下面是原机 8K 的核验示例。换机后重点看是否同样有 **8 个 rank 和 1,024 条真实缓存请求**，吞吐和步时用新机的实测值。
+
+```text
+8192: 8 ranks, 1,024 cached-prefix requests, 27,100.00 tokens/s/NPU, 302.29 ms/step
+```
 
 | 文件 | 看什么 |
 | --- | --- |
@@ -107,6 +124,17 @@ python3 scripts/sglang_cann93_benchmark/repro_950dt/verify_point.py "$RESULT_DIR
 固定条件为 DP8/EP8/CP1、384+32 物理专家、开启 benchmark 强制轮转，每 rank 128 条请求。强制轮转让实验时的专家负载可控，生产请求的路由和吞吐随实际流量变化。原机通过了五档启动预检和性能复测，本候选的独立整模精度仍待复验。
 
 [参考计分窗口](reference_results.json)保留了五档各八个 rank 的完成事件。时间以每个 rank 第 5 个满步完成为零点，最后一个事件是第 15 个满步完成。可直接用这些时间复算表中的步时和吞吐。
+
+## 4. 结果不符合预期时怎么查
+
+| 现象 | 先查哪里 |
+| --- | --- |
+| 预检报错 | 看依赖来源、Bisheng 和 CPU 掩码。常见原因及处理见 [编译排错](BUILD.md#编译卡住时从哪里查) |
+| 预检通过，正式启动失败 | 看 `8192/terminal.log` 的第一条错误。若是端口冲突，先确认端口被哪个进程占用，再调整同机空闲的 `MASTER_PORT`、`SGLANG_BENCH_PORT` 或 `HCCL_IF_BASE_PORT` |
+| 正式退出为 0，核验器仍报错 | 确认传入的是正式跑分的 `run.XXXXXX/8192`。如果目录正确，按错误核对实缓存记录和八份 rank 事件 |
+| 核验通过，吞吐与参考有差距 | 对照 `command.sh` 与 `terminal.log`，先比模型、软件版本、NPU 拓扑和绑核，再用单独一轮 [Profiling](PROFILING.md) 看算子和通信 |
+
+需要同事协助排查时，发本次 `git rev-parse HEAD` 的结果、chunk，以及对应档目录下的 `command.sh`、`terminal.log`、`exit`。有完整性能结果时再附 `result.jsonl` 和八份 `raw/rank-*.json`。
 
 ## 对应源码
 
