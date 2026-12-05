@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 import torch
 
 from sglang.srt.environ import envs
-from sglang.srt.hardware_backend.npu.moe import deepgemm_prefill
+from sglang.srt.hardware_backend.npu.moe import deepgemm_prefill, mega_moe
 from sglang.srt.hardware_backend.npu.moe.config import (
     AscendOpsConfig,
     _validate_deepgemm_prefill,
@@ -300,6 +300,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
     def test_double_buffer_fences_each_pair_and_the_last_tile(self):
         host_group = object()
         primary, secondary = object(), object()
+        registered = mega_moe._BufferRegistration(primary, {}, 3, "deepgemm")
         events = []
 
         def launch(out, _gate_up, _down, workspace, **_kwargs):
@@ -320,17 +321,25 @@ class TestDeepGemmPrefill(unittest.TestCase):
             ),
             patch.object(deepgemm_prefill.dist, "barrier", side_effect=fence),
             patch.object(deepgemm_prefill, "_stage_tile") as stage,
+            patch.object(mega_moe, "_get_buffer_registration", return_value=registered),
             patch.object(
-                deepgemm_prefill, "_get_secondary_workspace", return_value=secondary
-            ) as get_secondary,
+                deepgemm_prefill, "allocate_secondary_workspace", return_value=secondary
+            ) as allocate_secondary,
             patch.object(
                 deepgemm_prefill,
                 "get_deepgemm_ascend",
                 return_value=SimpleNamespace(fp8_fp4_mega_moe=launch),
             ),
         ):
+            layer = _checkpoint_layer()
+            layer._deepgemm_prefill_weights_ready = True
             config = SimpleNamespace(
-                hidden_size=64, layer=_checkpoint_layer(), swiglu_limit=10
+                hidden_size=64,
+                layer=layer,
+                swiglu_limit=10,
+                activation="silu",
+                gemm1_alpha=None,
+                gemm1_clamp_limit=None,
             )
             for rows, tiles, expected_workspaces, expected_events in (
                 (3, 1, [primary], ["primary"]),
@@ -361,16 +370,16 @@ class TestDeepGemmPrefill(unittest.TestCase):
                         buffer_capacity=3,
                         tile_count=tiles,
                         tile_cpu_group=host_group,
+                        provider="deepgemm",
                         double_buffer=True,
                         low_latency=False,
                         topk_ids=ids,
                         topk_weights=torch.ones(rows, 1),
                     )
-                    out = deepgemm_prefill.run_deepgemm_prefill(
+                    out = mega_moe.run_mega_moe(
                         torch.zeros(rows, 64, dtype=torch.bfloat16),
                         config,
                         state,
-                        primary,
                     )
                     self.assertEqual(out.shape, (rows, 64))
                     if rows == 5:
@@ -382,14 +391,13 @@ class TestDeepGemmPrefill(unittest.TestCase):
                         expected_workspaces,
                     )
                     if tiles == 1:
-                        get_secondary.assert_not_called()
+                        allocate_secondary.assert_not_called()
                     else:
-                        get_secondary.assert_called_once_with(primary)
+                        allocate_secondary.assert_called_once_with(primary)
                     events.clear()
                     stage.reset_mock()
-                    get_secondary.reset_mock()
 
-    def test_secondary_workspace_is_cached_and_cannot_overlap_the_primary(self):
+    def test_secondary_workspace_uses_primary_geometry_and_rejects_overlap(self):
         group = object()
         primary = Mock(
             group=group,
@@ -405,20 +413,15 @@ class TestDeepGemmPrefill(unittest.TestCase):
         secondary = SimpleNamespace(
             num_bytes=1024, buffer=SimpleNamespace(data_ptr=lambda: 2048)
         )
-        cache = {}
         allocate = Mock(return_value=secondary)
-        with (
-            patch.object(deepgemm_prefill, "get_buffer", return_value=cache),
-            patch.object(
-                deepgemm_prefill,
-                "get_deepgemm_ascend",
-                return_value=SimpleNamespace(SymmBuffer=allocate),
-            ),
+        with patch.object(
+            deepgemm_prefill,
+            "get_deepgemm_ascend",
+            return_value=SimpleNamespace(SymmBuffer=allocate),
         ):
-            for _ in range(2):
-                self.assertIs(
-                    deepgemm_prefill._get_secondary_workspace(primary), secondary
-                )
+            self.assertIs(
+                deepgemm_prefill.allocate_secondary_workspace(primary), secondary
+            )
             allocate.assert_called_once_with(
                 group,
                 num_experts=16,
@@ -428,11 +431,69 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 intermediate_hidden=128,
                 num_shared_experts=0,
             )
-            cache.clear()
             secondary.buffer.data_ptr = lambda: 2000
             with self.assertRaisesRegex(RuntimeError, "workspaces overlap"):
-                deepgemm_prefill._get_secondary_workspace(primary)
-            self.assertEqual(cache, {})
+                deepgemm_prefill.allocate_secondary_workspace(primary)
+
+    def test_model_parallel_teardown_releases_both_workspaces(self):
+        events = []
+        group = object()
+        geometry = dict(
+            num_experts=16,
+            num_topk=2,
+            hidden=64,
+            intermediate_hidden=128,
+            dispatch_quant_mode=4,
+            dispatch_quant_out_dtype=torch.float8_e4m3fn,
+        )
+        primary = SimpleNamespace(destroy=lambda: events.append("primary"))
+        secondary = SimpleNamespace(destroy=lambda: events.append("secondary"))
+        registered = mega_moe._BufferRegistration(
+            primary, geometry, 4096, "deepgemm", secondary
+        )
+        buffers = {group: registered}
+        resources = SimpleNamespace(buffers={mega_moe._BUFFER_NAME: buffers})
+        config = SimpleNamespace(
+            num_experts=16, hidden_size=64, intermediate_size_per_partition=128
+        )
+        state = SimpleNamespace(
+            group=group,
+            buffer_capacity=4096,
+            provider="deepgemm",
+            topk_ids=torch.empty(1, 2),
+        )
+        with (
+            patch.object(mega_moe, "get_buffer", return_value=buffers) as get_buffer,
+            patch.object(mega_moe, "get_resources", return_value=resources),
+            patch.object(
+                torch,
+                "npu",
+                SimpleNamespace(synchronize=lambda: events.append("device done")),
+                create=True,
+            ),
+        ):
+            for _ in range(2):
+                layer = SimpleNamespace(dispatcher=SimpleNamespace())
+                for _ in range(2):
+                    self.assertIs(
+                        mega_moe._get_buffer_registration(
+                            layer,
+                            torch.empty(1, 64),
+                            config,
+                            state,
+                            4,
+                            torch.float8_e4m3fn,
+                            True,
+                        ),
+                        registered,
+                    )
+            self.assertEqual(get_buffer.call_count, 2)
+            mega_moe.destroy_mega_moe_buffers()
+            mega_moe.destroy_mega_moe_buffers()
+        self.assertEqual(events, ["device done", "secondary", "primary"])
+        self.assertEqual(buffers, {})
+        self.assertIsNone(registered.handle)
+        self.assertIsNone(registered.secondary)
 
 
 if __name__ == "__main__":

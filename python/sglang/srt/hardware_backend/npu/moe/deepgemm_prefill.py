@@ -10,8 +10,6 @@ from typing import TYPE_CHECKING
 import torch
 import torch.distributed as dist
 
-from sglang.srt.runtime_context import get_buffer
-
 if TYPE_CHECKING:
     from sglang.srt.layers.moe.moe_runner.base import MoeRunnerConfig
     from sglang.srt.layers.moe.token_dispatcher.ascend_ops import _MegaMoEState
@@ -113,13 +111,8 @@ def _stage_tile(x, topk_ids, topk_weights, sym_buffer) -> None:
         sym_buffer.topk_weights[:1].zero_()
 
 
-def _get_secondary_workspace(primary):
-    """Keep one independent vendor registration per primary workspace."""
-    by_primary = get_buffer("ascend_ops_deepgemm_secondary_workspaces", dict)
-    secondary = by_primary.get(primary)
-    if secondary is not None:
-        return secondary
-
+def allocate_secondary_workspace(primary):
+    """Create a separate vendor registration with the primary's geometry."""
     # Allocation is collective. Invoke this before launching tiles, when all
     # ranks in the group have selected the same number of workspaces.
     secondary = get_deepgemm_ascend().SymmBuffer(
@@ -138,7 +131,6 @@ def _get_secondary_workspace(primary):
         and secondary_start < primary_start + primary.num_bytes
     ):
         raise RuntimeError("DeepGEMM Prefill workspaces overlap")
-    by_primary[primary] = secondary
     logger.info(
         "DeepGEMM Prefill registered a second workspace (%d bytes)",
         secondary.num_bytes,
@@ -147,7 +139,12 @@ def _get_secondary_workspace(primary):
 
 
 def run_deepgemm_prefill(
-    x: torch.Tensor, config: MoeRunnerConfig, state: _MegaMoEState, sym_buffer
+    x: torch.Tensor,
+    config: MoeRunnerConfig,
+    state: _MegaMoEState,
+    sym_buffer,
+    *,
+    secondary_workspace=None,
 ) -> torch.Tensor:
     rows = x.shape[0]
     if x.dtype != torch.bfloat16 or x.shape != (rows, config.hidden_size):
@@ -173,8 +170,8 @@ def run_deepgemm_prefill(
         return output if rows else output[:0]
 
     workspaces = (
-        (sym_buffer, _get_secondary_workspace(sym_buffer))
-        if state.double_buffer
+        (sym_buffer, secondary_workspace)
+        if secondary_workspace is not None
         else (sym_buffer,)
     )
     workspace_count = len(workspaces)

@@ -185,7 +185,7 @@ class AscendOpsDispatcher(BaseDispatcher):
         self._pad_buffers: dict[tuple, tuple] = {}
         # Resolved once per layer: the symmetric EP buffer identity is the
         # process group and the model geometry is fixed at load time.
-        self._mega_moe_symm_buffer: Any = None
+        self._mega_moe_buffer_registration: Any = None
         if self.moe_ascend_ops_config.uses_fused_op:
             self._init_fused_op(moe_runner_config)
         if self.moe_ascend_ops_config.prefill == "allgather":
@@ -281,6 +281,12 @@ class AscendOpsDispatcher(BaseDispatcher):
                 decode_workspace_rows, DEEPGEMM_PREFILL_TILE_ROWS
             )
         self._fused_buffer_capacity = max(prefill_workspace_rows, decode_workspace_rows)
+
+    @property
+    def _mega_moe_symm_buffer(self) -> Any:
+        """Expose the primary buffer to the MegaGate routing fast path."""
+        registered = self._mega_moe_buffer_registration
+        return registered.handle if registered is not None else None
 
     def set_quant_config(self, quant_config: dict) -> None:
         """Store quantization settings used by the routing kernels."""

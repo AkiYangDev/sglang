@@ -111,7 +111,7 @@ bash run_sweep.sh prefill deepgemm-full-prefill-128k 131072 \
 
 ### MegaMoE 双缓冲
 
-在上面的分块配置上加入 `--deepgemm-prefill-double-buffer`。首次运行多块 Prefill 时，每张卡会在同一个 EP 通信组注册第二份独立工作区，实测模型约占 626 MiB/卡。两次发射后做一次流同步和组屏障，最后只剩一个 tile 时也会等待完成。第二份区会在后续层和请求间复用。
+在上面的分块配置上加入 `--deepgemm-prefill-double-buffer`。首次运行多块 Prefill 时，每张卡会在同一个 EP 通信组注册第二份独立工作区，实测模型约占 626 MiB/卡。两次发射后做一次流同步和组屏障，最后只剩一个 tile 时也会等待完成。两份区由同一条记录管理，供后续层和请求复用，并在模型并行销毁时一起关闭句柄。扩展注册的 HBM 可能保留到 worker 退出。
 
 以下两轮只切换双缓冲。沿用上面的 `bench` 和 `layout`，保持模型、依赖、CPU 绑核和 KV 容量一致。
 
