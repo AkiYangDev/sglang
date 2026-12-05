@@ -12,6 +12,7 @@
 | --- | --- | --- |
 | 第一次编译依赖 | [`build_deps.sh`](build_deps.sh) | `bash scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh` |
 | 预检或正式跑 8K | [`run.sh`](run.sh) | `bash scripts/sglang_cann93_benchmark/repro_950dt/run.sh 8192` |
+| 采集 8K Profiling | [采集指南](PROFILING.md) | `bash scripts/sglang_cann93_benchmark/repro_950dt/run.sh --profile 8192` |
 | 核验跑分结果 | [`verify_point.py`](verify_point.py) | `python3 scripts/sglang_cann93_benchmark/repro_950dt/verify_point.py "$RESULT_DIR/8192"` |
 
 ## 1. 准备环境
@@ -70,6 +71,8 @@ bash scripts/sglang_cann93_benchmark/repro_950dt/run.sh                 # 需要
 ```
 
 预检会核对两份 benchmark 文件、CPU 掩码和依赖来源。确认两份 benchmark 均显示 SHA 校验 `OK`，同时出现 `[bisheng preflight] OK` 后再正式跑。预检核对了启动条件，正式执行与吞吐通过下一节的结果来判断。 [编译排错](BUILD.md#编译卡住时从哪里查)
+
+需要看算子、通信或显存时间线时，按 [Profiling 采集指南](PROFILING.md) 单独跑一轮。指南列出了采集窗口、选卡和内存选项，以及文件路径和完成标记。
 
 ## 3. 看结果
 
