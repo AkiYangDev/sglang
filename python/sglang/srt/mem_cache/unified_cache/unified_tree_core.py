@@ -1499,15 +1499,17 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         """Let components claim slots, then release the unclaimed duplicates."""
         node = state.overlap_node
         assert node is not None
-        prefix_len = state.overlap_prefix_len
+        matched_node_tokens = state.overlap_prefix_len
         request_offset = state.total_prefix_length
-        node_kv_indices = state.value[request_offset : request_offset + prefix_len]
+        node_kv_indices = state.value[
+            request_offset : request_offset + matched_node_tokens
+        ]
         # Components report where they first adopt slots within this node.
-        first_adopted_in_node = prefix_len
+        first_adopted_in_node = matched_node_tokens
         for component in self.components:
             adopted_start = component.update_component_on_insert_overlap(
                 node=node,
-                prefix_len=prefix_len,
+                prefix_len=matched_node_tokens,
                 total_prefix_len=request_offset,
                 value_slice=node_kv_indices,
                 params=state.params,
@@ -1516,25 +1518,33 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
             )
             first_adopted_in_node = min(first_adopted_in_node, adopted_start)
 
-        # The protected prefix is request-relative; slice duplicates within the node.
+        # Free only the duplicate interval inside this node: start after the
+        # request's protected prefix and stop at the first slot a component adopts.
         duplicate_start_in_node = max(0, state.params.prev_prefix_len - request_offset)
         if duplicate_start_in_node < first_adopted_in_node:
-            # Independent windows already released their own duplicate slots.
-            full_only_end = first_adopted_in_node
+            # Independent windows manage their own SWA slots. In linked mode
+            # the already-evicted SWA prefix also needs only a FULL release.
+            full_only_end_in_node = first_adopted_in_node
             if not self._independent_windows:
-                swa_end = state.params.get_evicted_seqlen(self.slot_id(TREE_WINDOW))
+                swa_end_in_request = state.params.get_evicted_seqlen(
+                    self.slot_id(TREE_WINDOW)
+                )
                 # Clamp the request's SWA boundary to the duplicate node interval.
-                full_only_end = min(
-                    max(swa_end - request_offset, duplicate_start_in_node),
+                full_only_end_in_node = min(
+                    max(swa_end_in_request - request_offset, duplicate_start_in_node),
                     first_adopted_in_node,
                 )
-            if duplicate_start_in_node < full_only_end:
-                full_only = node_kv_indices[duplicate_start_in_node:full_only_end]
-                state.pending_actions.append(FreeDeviceKVFullOnly([full_only]))
-            if full_only_end < first_adopted_in_node:
-                joint = node_kv_indices[full_only_end:first_adopted_in_node]
-                state.pending_actions.append(FreeDeviceKV([joint]))
-        self._finish_insert_walk_node(state, node, prefix_len)
+            if duplicate_start_in_node < full_only_end_in_node:
+                full_only_slots = node_kv_indices[
+                    duplicate_start_in_node:full_only_end_in_node
+                ]
+                state.pending_actions.append(FreeDeviceKVFullOnly([full_only_slots]))
+            if full_only_end_in_node < first_adopted_in_node:
+                full_and_swa_slots = node_kv_indices[
+                    full_only_end_in_node:first_adopted_in_node
+                ]
+                state.pending_actions.append(FreeDeviceKV([full_and_swa_slots]))
+        self._finish_insert_walk_node(state, node, matched_node_tokens)
 
     def _finish_insert_walk_node(
         self, state: _InsertWalkState, node: UnifiedTreeNode, prefix_len: int
