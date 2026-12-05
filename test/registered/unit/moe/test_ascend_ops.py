@@ -94,6 +94,56 @@ class TestAscendOpsDispatcherContracts(CustomTestCase):
             with self.assertRaisesRegex(ValueError, "identical TP/EP rank order"):
                 AscendOpsDispatcher(runner, ops)
 
+    def test_deepgemm_prefill_tiles_follow_peer_rows_even_on_idle_ranks(self):
+        module = "sglang.srt.layers.moe.token_dispatcher.ascend_ops"
+        tp_group, ep_group, host_group = object(), object(), object()
+        parallel = SimpleNamespace(
+            tp_group=SimpleNamespace(device_group=tp_group, cpu_group=host_group),
+            moe_ep_group=SimpleNamespace(
+                device_group=ep_group, world_size=8, rank_in_group=0
+            ),
+            attn_dp_size=8,
+            attn_cp_size=1,
+            attn_tp_size=1,
+            attn_dp_rank=0,
+        )
+        runner = MoeRunnerConfig(
+            num_experts=16, num_local_experts=2, top_k=2, hidden_size=32
+        )
+        ops = AscendOpsConfig(
+            prefill="fused_op",
+            fused_op_provider="deepgemm",
+            deepgemm_prefill_tiling=True,
+        )
+        npu = SimpleNamespace(is_current_stream_capturing=lambda: False)
+        with (
+            patch(f"{module}.get_parallel", return_value=parallel),
+            patch(f"{module}.max_prefill_buffer_tokens", return_value=32768),
+            patch(
+                f"{module}.dist.get_process_group_ranks", return_value=list(range(8))
+            ),
+            patch(f"{module}.is_dp_attention_enabled", return_value=True),
+            patch(
+                f"{module}.get_dp_global_num_tokens", return_value=[0, 20000] * 4
+            ) as counts,
+            patch(
+                "sglang.srt.hardware_backend.npu.utils.is_npu_arch35", return_value=True
+            ),
+            patch.object(torch, "npu", npu, create=True),
+        ):
+            dispatcher = AscendOpsDispatcher(runner, ops)
+            x = torch.empty(0, 32)
+            routes = (torch.empty(0, 2), torch.empty(0, 2, dtype=torch.int32), None)
+            state = dispatcher.dispatch(x, routes).forward_state
+            self.assertEqual((state.buffer_capacity, state.tile_count), (4096, 5))
+            self.assertIs(state.tile_cpu_group, host_group)
+            npu.is_current_stream_capturing = lambda: True
+            with self.assertRaisesRegex(RuntimeError, "requires eager execution"):
+                dispatcher.dispatch(x, routes)
+            counts.return_value = [1, 20000] * 4
+            with self.assertRaisesRegex(ValueError, "unpadded DP row counts"):
+                dispatcher.dispatch(x, routes)
+
     def _dispatcher_for_quant_mode(self, quant_config=None):
         dispatcher = AscendOpsDispatcher.__new__(AscendOpsDispatcher)
         dispatcher.quant_config = quant_config or {}
