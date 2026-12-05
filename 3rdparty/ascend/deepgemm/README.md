@@ -35,10 +35,21 @@ Add these arguments to your DeepSeek V4.1 Flash PD Prefill worker command. Use o
 
 The regular overlap scheduler can run with the fused Shared Expert. Add `--disable-overlap-schedule` for a synchronous comparison.
 
+To additionally use MegaGate, set `SGLANG_OPT_DEEPGEMM_MEGA_GATE=1` before
+starting the worker. The pinned DeepGEMM-Ascend source exports `bf16_mega_gate`.
+If the installed build lacks this entry point, the worker uses the ordinary
+router and still fuses the shared expert. The worker also uses the ordinary
+router when a layer's batch exceeds
+`SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK` (8,192 rows by default).
+
 ## Decode
 
-The eight-NPU test used CANN 9.3.0-beta.1 and torch-npu 2.13. The 9.3.0
-mHC path requires `npu_hc_pre_v2` in the `sgl_kernel_npu` build.
+The eight-NPU test used CANN 9.3.0-beta.1, torch-npu 2.13 and the Recipes
+`npu_hc_pre_v2` pre-mix binding. To select that binding explicitly on a build
+that provides it, set `SGLANG_MHC_IMPL=cann_recipes_infer_cann930`. By default,
+the model uses its registered fused pre-mix implementation when available. On
+CANN 9.3.0 it can use the Recipes binding if the model selector finds no fused
+implementation, then fall back to the native implementation if Recipes is absent.
 
 Set the variable on every Decode node before launching the worker. The
 startup log reports `target_shared_expert=True` when fusion is selected.

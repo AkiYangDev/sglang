@@ -546,6 +546,21 @@ def combine(
     return _combine(hc, state, quantized)
 
 
+def _mhc_pre_impl() -> str:
+    """Pick the mhc_pre_dpskv4 impl for this CANN release; auto lacks pre_mix support."""
+    override = os.environ.get("SGLANG_MHC_IMPL")
+    if override:
+        return override
+    try:
+        from sgl_kernel_npu.operators.utils.cann import detect_cann_version
+        version = detect_cann_version()
+    except Exception:
+        return "auto"
+    if version.startswith("9.2."):
+        return "cann_recipes_infer_cann920"
+    return "torch_native"
+
+
 def _npu_combine_premix(
     hc: HcSubLayer,
     state: HcState,
@@ -568,7 +583,7 @@ def _npu_combine_premix(
         # one-hot (stream 0 on its own).
         apply_pre = x.new_zeros((x.shape[0], cfg.mult), dtype=torch.float32)
         apply_pre[:, 0] = 1.0
-    premix = resolve_premix(os.environ.get("SGLANG_MHC_IMPL"))
+    premix = resolve_premix(os.environ.get("SGLANG_MHC_IMPL"), _mhc_pre_impl)
     y, post_mix, comb, pre = premix(hc, x, apply_pre)
     state.stats = (pre, post_mix, comb)
     return hc.norm(y)
