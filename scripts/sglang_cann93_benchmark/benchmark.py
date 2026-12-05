@@ -518,7 +518,7 @@ def main() -> None:
     if args.coarse_war_barrier and (
         disable_overlap
         or "--disable-overlap-schedule" in extra_argv
-        or effective_moe_provider != "deepgemm"
+        or effective_moe_provider not in ("deepgemm", "deepmegamoe")
         or (num_nodes, ep_size, dp_size, cp_size, chunksize) != (1, 8, 8, 1, 8192)
     ):
         parser.error(

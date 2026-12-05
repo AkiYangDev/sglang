@@ -836,6 +836,11 @@ async def workload(
         rngs[rank].choices(vocabulary, k=prefix_len) if prefix_len else []
         for rank in range(dp)
     ]
+    prefix_digests = (
+        [hashlib.sha256(array("I", prefix)) for prefix in prefixes]
+        if audit is not None
+        else None
+    )
 
     async def seed_rank(rank: int, prefix: list[int]):
         if not prefix:
@@ -854,14 +859,15 @@ async def workload(
 
     async def run_rank(rank: int, requests: list[list[int]]):
         ids = [f"bench-{rank}-{i}" for i in range(len(requests))]
-        prompt_digests = (
-            {
-                rid: hashlib.sha256(array("I", prompt).tobytes()).hexdigest()
-                for rid, prompt in zip(ids, requests, strict=True)
-            }
-            if audit is not None
-            else None
-        )
+        prompt_digests = None
+        if prefix_digests is not None:
+            # Each request on this rank starts with the same cached prefix.
+            # Copy the hash state and add its suffix to get the full prompt hash.
+            prompt_digests = {}
+            for rid, prompt in zip(ids, requests, strict=True):
+                digest = prefix_digests[rank].copy()
+                digest.update(array("I", prompt[prefix_len:]))
+                prompt_digests[rid] = digest.hexdigest()
         outputs = await engine.async_generate(
             input_ids=requests,
             routed_dp_rank=rank,
