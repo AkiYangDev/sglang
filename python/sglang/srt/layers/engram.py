@@ -1848,17 +1848,13 @@ class EngramEmbedding(nn.Module):
         """Route IDs to column owners and return BF16 rows in token order."""
         group = get_parallel().tp_group
         columns = self._cols_per_rank
-        # With one token, column order already matches owner rank order.
-        if rows == 1:
-            send_ids = indices.contiguous().view(-1)
-        else:
-            # [token, owner rank, column] -> [owner rank, token, column].
-            send_ids = (
-                indices.reshape(rows, self.tp_size, columns)
-                .transpose(0, 1)
-                .contiguous()
-                .view(-1)
-            )
+        # With one token the transposed layout is already contiguous.
+        send_ids = (
+            indices.reshape(rows, self.tp_size, columns)
+            .transpose(0, 1)
+            .contiguous()
+            .view(-1)
+        )
         recv_ids = indices.new_empty((self.tp_size * rows, columns))
         group.all_to_all_single(recv_ids.view(-1), send_ids)
         del send_ids
@@ -1876,8 +1872,6 @@ class EngramEmbedding(nn.Module):
         recv_rows = torch.empty_like(send_rows)
         group.all_to_all_single(recv_rows.view(-1), send_rows.view(-1))
         del send_rows
-        if rows == 1:
-            return recv_rows.view(1, -1)
         # [owner rank, token, column * dim] -> concatenate each token's columns.
         width = columns * self.dim
         return (
