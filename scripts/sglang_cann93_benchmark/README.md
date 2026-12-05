@@ -109,6 +109,24 @@ bash run_sweep.sh prefill deepgemm-full-prefill-128k 131072 \
 
 `--check` 打印交给原生 Engine 的参数，正式运行时由 ServerArgs 和 dispatcher 继续检查拓扑。扫点结果保留 `deepgemm_prefill_tiling` 字段。两轮 A/B 只切这个参数时，使用同一份模型、DeepGEMM 扩展、专家布局和新算 token 计量窗口。
 
+### MegaMoE 双缓冲
+
+在上面的分块配置上加入 `--deepgemm-prefill-double-buffer`。首次运行多块 Prefill 时，每张卡会在同一个 EP 通信组注册第二份独立工作区，实测模型约占 626 MiB/卡。两次发射后做一次流同步和组屏障，最后只剩一个 tile 时也会等待完成。第二份区会在后续层和请求间复用。
+
+以下两轮只切换双缓冲。沿用上面的 `bench` 和 `layout`，保持模型、依赖、CPU 绑核和 KV 容量一致。
+
+```bash
+bash run_sweep.sh prefill deepgemm-single-buffer-128k 131072 \
+  --sweep_values 8192 16384 32768 \
+  "${bench[@]}" --deepgemm-prefill-tiling "${layout[@]}"
+
+bash run_sweep.sh prefill deepgemm-double-buffer-128k 131072 \
+  --sweep_values 8192 16384 32768 \
+  "${bench[@]}" --deepgemm-prefill-tiling --deepgemm-prefill-double-buffer "${layout[@]}"
+```
+
+可先加 `--check` 跑单点，确认引擎 MoE JSON 含 `"deepgemm_prefill_tiling": true` 和 `"deepgemm_prefill_double_buffer": true`。引擎直接启动时也使用这两个 JSON 字段。正式结果记录双缓冲开关，worker 日志报告第二份工作区的字节数。
+
 ## 3. CPU 绑核、请求条数、预热窗口、防抖动与 Profiling
 
 单机 NPU 跑分时，设置 `P8_CPU_LAYOUT` 会默认选择 `--affinity local12`。按本机 NPU 的逻辑顺序填写每个 worker 的 12 个连续 CPU 编号，用分号分隔。各组必须互斥，且在启动进程的 CPU 掩码内。worker 启动日志中的 `steady-prefill: NPU ... PID ... CPUs ...` 会打印实际继承的掩码。用 `--affinity default` 可以关闭这项配置。

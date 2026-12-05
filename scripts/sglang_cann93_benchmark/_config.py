@@ -436,6 +436,7 @@ def build_offline_throughput_argv(
     moe_provider: str = "auto",
     enable_deepmegamoe: bool = False,
     deepgemm_prefill_tiling: bool = False,
+    deepgemm_prefill_double_buffer: bool = False,
     num_extra_experts: int = 32,
     enable_eplb: bool = True,
     engram_offload: bool = True,
@@ -486,6 +487,10 @@ def build_offline_throughput_argv(
     moe_cfg: dict[str, str | bool] = {"prefill": prefill_mode, "decode": decode_mode}
     if provider != "cann":
         moe_cfg["fused_op_provider"] = provider
+    if deepgemm_prefill_double_buffer and not deepgemm_prefill_tiling:
+        raise ValueError(
+            "--deepgemm-prefill-double-buffer requires --deepgemm-prefill-tiling"
+        )
     if deepgemm_prefill_tiling:
         if provider != "deepgemm" or (ep_size, dp_size, cp_size) != (8, 8, 1):
             raise ValueError(
@@ -501,6 +506,8 @@ def build_offline_throughput_argv(
                 "--moe-ascend-ops-config override"
             )
         moe_cfg["deepgemm_prefill_tiling"] = True
+        if deepgemm_prefill_double_buffer:
+            moe_cfg["deepgemm_prefill_double_buffer"] = True
 
     effective_eplb = False if provider == "deepgemm" else enable_eplb
     effective_deepmegamoe = provider == "deepgemm"
@@ -638,6 +645,7 @@ def build_offline_throughput_argv(
         "effective_engram_offload": effective_engram_offload,
         "effective_deepmegamoe": effective_deepmegamoe,
         "deepgemm_prefill_tiling": deepgemm_prefill_tiling,
+        "deepgemm_prefill_double_buffer": deepgemm_prefill_double_buffer,
         "enable_dp_attention": dp_size > 1,
         "offline_argv": argv,
     }

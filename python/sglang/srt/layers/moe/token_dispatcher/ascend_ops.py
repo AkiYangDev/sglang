@@ -154,6 +154,7 @@ class _MegaMoEState:
     low_latency: bool = False
     tile_count: int = 1
     tile_cpu_group: Any = None
+    double_buffer: bool = False
 
 
 AscendOpsForwardState = _MC2State | _AllGatherState | _AllToAllVState | _MegaMoEState
@@ -410,6 +411,7 @@ class AscendOpsDispatcher(BaseDispatcher):
                 low_latency=not is_prefill,
                 tile_count=tile_count,
                 tile_cpu_group=tile_cpu_group,
+                double_buffer=ops.deepgemm_prefill_double_buffer,
             ),
         )
 

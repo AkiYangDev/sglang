@@ -4,7 +4,7 @@
 import sys
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import torch
 
@@ -48,6 +48,15 @@ class TestDeepGemmPrefill(unittest.TestCase):
         self.assertFalse(ops.deepgemm_prefill_tiling)
         with self.assertRaisesRegex(ValueError, "fused_op_provider=deepgemm"):
             AscendOpsConfig(deepgemm_prefill_tiling=True)
+        with self.assertRaisesRegex(ValueError, "requires deepgemm_prefill_tiling"):
+            AscendOpsConfig(deepgemm_prefill_double_buffer=True)
+        with self.assertRaisesRegex(ValueError, "must be a JSON boolean"):
+            AscendOpsConfig.from_json_str('{"deepgemm_prefill_double_buffer": 1}')
+        ops = AscendOpsConfig.from_json_str(
+            '{"prefill":"fused_op","fused_op_provider":"deepgemm",'
+            '"deepgemm_prefill_tiling":true,"deepgemm_prefill_double_buffer":true}'
+        )
+        self.assertTrue(ops.deepgemm_prefill_double_buffer)
 
     def test_workers_that_can_switch_to_decode_are_rejected(self):
         for mode, switchable in (("null", False), ("prefill", True)):
@@ -220,6 +229,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
         state = SimpleNamespace(
             tile_count=4,
             tile_cpu_group=host_group,
+            double_buffer=False,
             buffer_capacity=rows_per_tile,
             low_latency=False,
             topk_ids=ids,
@@ -286,6 +296,143 @@ class TestDeepGemmPrefill(unittest.TestCase):
             expected.extend((tile_ids, "device done", "peers done"))
         self.assertEqual(events, expected)
         self.assertEqual(len(set(idle_outputs)), 1)
+
+    def test_double_buffer_fences_each_pair_and_the_last_tile(self):
+        host_group = object()
+        primary, secondary = object(), object()
+        events = []
+
+        def launch(out, _gate_up, _down, workspace, **_kwargs):
+            events.append("primary" if workspace is primary else "secondary")
+            out.fill_(len(events))
+
+        def fence(*, group):
+            self.assertIs(group, host_group)
+            events.append("peers done")
+
+        stream = SimpleNamespace(synchronize=lambda: events.append("device done"))
+        with (
+            patch.object(
+                torch,
+                "npu",
+                SimpleNamespace(current_stream=lambda _: stream),
+                create=True,
+            ),
+            patch.object(deepgemm_prefill.dist, "barrier", side_effect=fence),
+            patch.object(deepgemm_prefill, "_stage_tile") as stage,
+            patch.object(
+                deepgemm_prefill, "_get_secondary_workspace", return_value=secondary
+            ) as get_secondary,
+            patch.object(
+                deepgemm_prefill,
+                "get_deepgemm_ascend",
+                return_value=SimpleNamespace(fp8_fp4_mega_moe=launch),
+            ),
+        ):
+            config = SimpleNamespace(
+                hidden_size=64, layer=_checkpoint_layer(), swiglu_limit=10
+            )
+            for rows, tiles, expected_workspaces, expected_events in (
+                (3, 1, [primary], ["primary"]),
+                (
+                    5,
+                    3,
+                    [primary, secondary, primary],
+                    [
+                        "primary",
+                        "secondary",
+                        "device done",
+                        "peers done",
+                        "primary",
+                        "device done",
+                        "peers done",
+                    ],
+                ),
+                (
+                    0,
+                    2,
+                    [primary, secondary],
+                    ["primary", "secondary", "device done", "peers done"],
+                ),
+            ):
+                with self.subTest(rows=rows, tiles=tiles):
+                    ids = torch.arange(rows, dtype=torch.int32)[:, None]
+                    state = SimpleNamespace(
+                        buffer_capacity=3,
+                        tile_count=tiles,
+                        tile_cpu_group=host_group,
+                        double_buffer=True,
+                        low_latency=False,
+                        topk_ids=ids,
+                        topk_weights=torch.ones(rows, 1),
+                    )
+                    out = deepgemm_prefill.run_deepgemm_prefill(
+                        torch.zeros(rows, 64, dtype=torch.bfloat16),
+                        config,
+                        state,
+                        primary,
+                    )
+                    self.assertEqual(out.shape, (rows, 64))
+                    if rows == 5:
+                        self.assertTrue(out[:3].eq(1).all())
+                        self.assertTrue(out[3:].eq(2).all())
+                    self.assertEqual(events, expected_events)
+                    self.assertEqual(
+                        [call.args[-1] for call in stage.call_args_list],
+                        expected_workspaces,
+                    )
+                    if tiles == 1:
+                        get_secondary.assert_not_called()
+                    else:
+                        get_secondary.assert_called_once_with(primary)
+                    events.clear()
+                    stage.reset_mock()
+                    get_secondary.reset_mock()
+
+    def test_secondary_workspace_is_cached_and_cannot_overlap_the_primary(self):
+        group = object()
+        primary = Mock(
+            group=group,
+            num_experts=16,
+            num_max_tokens_per_rank=4096,
+            num_topk=2,
+            hidden=64,
+            intermediate_hidden=128,
+            num_shared_experts=0,
+            num_bytes=1024,
+            buffer=SimpleNamespace(data_ptr=lambda: 1024),
+        )
+        secondary = SimpleNamespace(
+            num_bytes=1024, buffer=SimpleNamespace(data_ptr=lambda: 2048)
+        )
+        cache = {}
+        allocate = Mock(return_value=secondary)
+        with (
+            patch.object(deepgemm_prefill, "get_buffer", return_value=cache),
+            patch.object(
+                deepgemm_prefill,
+                "get_deepgemm_ascend",
+                return_value=SimpleNamespace(SymmBuffer=allocate),
+            ),
+        ):
+            for _ in range(2):
+                self.assertIs(
+                    deepgemm_prefill._get_secondary_workspace(primary), secondary
+                )
+            allocate.assert_called_once_with(
+                group,
+                num_experts=16,
+                num_max_tokens_per_rank=4096,
+                num_topk=2,
+                hidden=64,
+                intermediate_hidden=128,
+                num_shared_experts=0,
+            )
+            cache.clear()
+            secondary.buffer.data_ptr = lambda: 2000
+            with self.assertRaisesRegex(RuntimeError, "workspaces overlap"):
+                deepgemm_prefill._get_secondary_workspace(primary)
+            self.assertEqual(cache, {})
 
 
 if __name__ == "__main__":

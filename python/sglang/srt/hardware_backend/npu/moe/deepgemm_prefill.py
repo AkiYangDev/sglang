@@ -3,15 +3,20 @@
 
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
 import torch
 import torch.distributed as dist
 
+from sglang.srt.runtime_context import get_buffer
+
 if TYPE_CHECKING:
     from sglang.srt.layers.moe.moe_runner.base import MoeRunnerConfig
     from sglang.srt.layers.moe.token_dispatcher.ascend_ops import _MegaMoEState
+
+logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=1)
@@ -108,6 +113,39 @@ def _stage_tile(x, topk_ids, topk_weights, sym_buffer) -> None:
         sym_buffer.topk_weights[:1].zero_()
 
 
+def _get_secondary_workspace(primary):
+    """Keep one independent vendor registration per primary workspace."""
+    by_primary = get_buffer("ascend_ops_deepgemm_secondary_workspaces", dict)
+    secondary = by_primary.get(primary)
+    if secondary is not None:
+        return secondary
+
+    # Allocation is collective. Invoke this before launching tiles, when all
+    # ranks in the group have selected the same number of workspaces.
+    secondary = get_deepgemm_ascend().SymmBuffer(
+        primary.group,
+        num_experts=primary.num_experts,
+        num_max_tokens_per_rank=primary.num_max_tokens_per_rank,
+        num_topk=primary.num_topk,
+        hidden=primary.hidden,
+        intermediate_hidden=primary.intermediate_hidden,
+        num_shared_experts=primary.num_shared_experts,
+    )
+    primary_start = primary.buffer.data_ptr()
+    secondary_start = secondary.buffer.data_ptr()
+    if (
+        primary_start < secondary_start + secondary.num_bytes
+        and secondary_start < primary_start + primary.num_bytes
+    ):
+        raise RuntimeError("DeepGEMM Prefill workspaces overlap")
+    by_primary[primary] = secondary
+    logger.info(
+        "DeepGEMM Prefill registered a second workspace (%d bytes)",
+        secondary.num_bytes,
+    )
+    return secondary
+
+
 def run_deepgemm_prefill(
     x: torch.Tensor, config: MoeRunnerConfig, state: _MegaMoEState, sym_buffer
 ) -> torch.Tensor:
@@ -119,29 +157,42 @@ def run_deepgemm_prefill(
     gate_up = _expert_pair(config.layer, "w13")
     down = _expert_pair(config.layer, "w2")
 
-    def run_tile(activations, ids, weights, out) -> None:
-        _stage_tile(activations, ids, weights, sym_buffer)
+    def run_tile(activations, ids, weights, out, workspace) -> None:
+        _stage_tile(activations, ids, weights, workspace)
         mega_moe(
             out,
             gate_up,
             down,
-            sym_buffer,
+            workspace,
             activation_clamp=config.swiglu_limit,
             low_latency=state.low_latency,
         )
 
     if state.tile_count == 1:
-        run_tile(x, state.topk_ids, state.topk_weights, output)
+        run_tile(x, state.topk_ids, state.topk_weights, output, sym_buffer)
         return output if rows else output[:0]
 
+    workspaces = (
+        (sym_buffer, _get_secondary_workspace(sym_buffer))
+        if state.double_buffer
+        else (sym_buffer,)
+    )
+    workspace_count = len(workspaces)
     stream = torch.npu.current_stream(x.device)
     rows_per_tile = state.buffer_capacity
     idle_output = None
-    for start in range(0, state.tile_count * rows_per_tile, rows_per_tile):
+    for tile in range(state.tile_count):
+        workspace_index = tile % workspace_count
+        workspace = workspaces[workspace_index]
+        start = tile * rows_per_tile
         if start < rows:
             part = slice(start, start + rows_per_tile)
             run_tile(
-                x[part], state.topk_ids[part], state.topk_weights[part], output[part]
+                x[part],
+                state.topk_ids[part],
+                state.topk_weights[part],
+                output[part],
+                workspace,
             )
         else:
             # Idle ranks still serve peer experts. Reuse a sentinel output
@@ -151,9 +202,12 @@ def run_deepgemm_prefill(
                     output if rows == 0 else x.new_empty((1, config.hidden_size))
                 )
                 empty_x = x[:0] if rows else x
-            run_tile(empty_x, state.topk_ids, state.topk_weights, idle_output)
-        # Peers can still access this workspace after our own launch returns.
-        # Keep the fence at the layer boundary as well as between tiles.
-        stream.synchronize()
-        dist.barrier(group=state.tile_cpu_group)
+            run_tile(
+                empty_x, state.topk_ids, state.topk_weights, idle_output, workspace
+            )
+        # Fence before reusing either workspace. The last group must finish
+        # even if it only launched one tile, since the next layer can reuse it.
+        if workspace_index == workspace_count - 1 or tile == state.tile_count - 1:
+            stream.synchronize()
+            dist.barrier(group=state.tile_cpu_group)
     return output if rows else output[:0]

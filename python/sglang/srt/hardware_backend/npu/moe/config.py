@@ -30,6 +30,8 @@ class AscendOpsConfig:
       ``deepgemm`` provider on a dedicated Ascend 950 Prefill worker.
     - ``deepgemm_prefill_tiling``: reuse a 4096-row symmetric workspace for
       large eager DeepGEMM Prefill batches on a single EP8 node.
+    - ``deepgemm_prefill_double_buffer``: use two independent workspaces for
+      tiled Prefill and fence after each pair of launches.
     - ``ll_dispatch_alg`` / ``ll_combine_alg``: the ``comm_alg`` handed to the
       MC2 dispatch/combine ops of the ``low_latency`` path. The defaults are the
       ones recommended by the operator owners (full-mesh dispatch, default
@@ -45,8 +47,15 @@ class AscendOpsConfig:
     ll_combine_alg: str = ""
     fused_op_provider: str = "cann"
     deepgemm_prefill_tiling: bool = False
+    deepgemm_prefill_double_buffer: bool = False
 
     def __post_init__(self) -> None:
+        if not isinstance(self.deepgemm_prefill_double_buffer, bool):
+            raise ValueError("deepgemm_prefill_double_buffer must be a JSON boolean")
+        if self.deepgemm_prefill_double_buffer and not self.deepgemm_prefill_tiling:
+            raise ValueError(
+                "deepgemm_prefill_double_buffer requires deepgemm_prefill_tiling"
+            )
         if not isinstance(self.deepgemm_prefill_tiling, bool):
             raise ValueError("deepgemm_prefill_tiling must be a JSON boolean")
         if self.deepgemm_prefill_tiling and self.fused_op_provider != "deepgemm":
