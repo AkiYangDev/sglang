@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass, fields, replace
+from functools import cached_property
 from typing import Any, Optional
 
 from sglang.srt.environ import envs
@@ -26,8 +27,7 @@ class AscendOpsConfig:
     - ``decode``: ``low_latency`` (EP MC2 dispatch_v2 -> gmm -> activation ->
       gmm -> combine_v2).
     - Either phase can select ``fused_op`` (MegaMoE dispatch, FFN and combine).
-    - ``fused_op_provider``: ``cann`` by default, or the experimental
-      ``deepgemm`` provider on a dedicated Ascend 950 Prefill worker.
+    - ``fused_op_provider``: ``cann`` by default, or ``deepgemm`` on Ascend 950.
     - ``deepgemm_prefill_tiling``: reuse a 4096-row symmetric workspace for
       large eager DeepGEMM Prefill batches on a single EP8 node.
     - ``deepgemm_prefill_double_buffer``: use two independent workspaces for
@@ -84,6 +84,14 @@ class AscendOpsConfig:
     @property
     def uses_fused_op(self) -> bool:
         return "fused_op" in (self.prefill, self.decode)
+
+    @cached_property
+    def uses_deepgemm_shared_expert(self) -> bool:
+        # Freeze the choice for weight preparation and the EP buffer geometry.
+        return self.fused_op_provider == "deepgemm" and (
+            self.decode == "low_latency"
+            or envs.SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT.get()
+        )
 
     @classmethod
     def from_json_str(
@@ -221,12 +229,11 @@ def _validate_deepgemm_prefill(view: Any, *, decode: bool = False) -> None:
     )
     if (
         not prefill_graph_disabled
-        or (not decode and not view.disable_overlap_schedule)
         or view.enable_single_batch_overlap
         or view.enable_two_batch_overlap
     ):
         raise ValueError(
-            "AscendOps DeepGEMM Prefill requires eager execution and a synchronous scheduler"
+            "AscendOps DeepGEMM requires eager Prefill without single- or two-batch overlap"
         )
     if (
         view.enable_eplb
@@ -329,8 +336,9 @@ def resolve_ascend_ops_speculative_draft(view: Any) -> dict:
     ):
         _validate_dspark_mega_moe_geometry(view, target, draft)
     logger.info(
-        "Effective AscendOps MoE modes: target=%s, draft=%s",
+        "Effective AscendOps MoE modes: target=%s, draft=%s, target_shared_expert=%s",
         target,
         draft if has_draft else None,
+        target.uses_deepgemm_shared_expert,
     )
     return {"speculative_moe_a2a_backend": "ascend_ops"}

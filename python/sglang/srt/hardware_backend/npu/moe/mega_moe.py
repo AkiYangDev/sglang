@@ -73,8 +73,13 @@ def _get_buffer_registration(
     )
     capacity = state.buffer_capacity
     key = state.group
-    if state.provider == "deepgemm" and getattr(layer, "is_draft", False):
-        key = (state.group, "deepgemm_draft")
+    if state.provider == "deepgemm":
+        # Match the shared weight pairs passed to this model's vendor call.
+        geometry["num_shared_experts"] = int(
+            getattr(layer, "_ascend_shared_weights", None) is not None
+        )
+        if getattr(layer, "is_draft", False):
+            key = (state.group, "deepgemm_draft")
     registered = buffers.get(key)
     if registered is None:
         # The CANN provider looks up an initialized HCCL communicator.
@@ -94,6 +99,7 @@ def _get_buffer_registration(
                 num_topk=geometry["num_topk"],
                 hidden=geometry["hidden"],
                 intermediate_hidden=geometry["intermediate_hidden"],
+                num_shared_experts=geometry["num_shared_experts"],
             )
         else:
             _, create_buffer = _mega_moe_ops()
@@ -357,7 +363,7 @@ def run_mega_moe(
     if state.provider == "deepgemm":
         from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
             allocate_secondary_workspace,
-            run_deepgemm_prefill,
+            run_deepgemm_mega_moe,
         )
 
         if (
@@ -375,7 +381,7 @@ def run_mega_moe(
             if registered.secondary is None:
                 registered.secondary = allocate_secondary_workspace(registered.handle)
             secondary = registered.secondary
-        return run_deepgemm_prefill(
+        return run_deepgemm_mega_moe(
             x, config, state, registered.handle, secondary_workspace=secondary
         )
 
