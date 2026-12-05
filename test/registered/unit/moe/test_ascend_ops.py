@@ -159,6 +159,30 @@ class TestAscendOpsDispatcherContracts(CustomTestCase):
             with self.assertRaisesRegex(ValueError, "requires the TP CPU group"):
                 AscendOpsDispatcher(runner, ops)
 
+            parallel.tp_group.cpu_group = host_group
+            unified_ops = AscendOpsConfig(
+                prefill="fused_op",
+                decode="fused_op",
+                fused_op_provider="deepgemm",
+                deepgemm_prefill_tiling=True,
+            )
+            with envs.SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK.override(128):
+                dispatcher = AscendOpsDispatcher(runner, unified_ops)
+
+            counts.reset_mock(return_value=True)
+            counts.return_value = [0, 128] * 4
+            state = dispatcher.dispatch(x, routes).forward_state
+            counts.assert_called_once_with()
+            self.assertTrue(state.low_latency)
+
+            counts.reset_mock(return_value=True)
+            counts.return_value = [0, 8192] * 4
+            npu.is_current_stream_capturing = lambda: False
+            state = dispatcher.dispatch(x, routes).forward_state
+            counts.assert_called_once_with()
+            self.assertFalse(state.low_latency)
+            self.assertEqual(state.tile_count, 2)
+
     def _dispatcher_for_quant_mode(self, quant_config=None):
         dispatcher = AscendOpsDispatcher.__new__(AscendOpsDispatcher)
         dispatcher.quant_config = quant_config or {}

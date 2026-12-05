@@ -291,19 +291,9 @@ class AscendOpsDispatcher(BaseDispatcher):
     ) -> DispatchOutput:
         topk_weights, topk_ids, _ = topk_output
         if self.moe_ascend_ops_config.fused_op_provider == "deepgemm":
-            # The two phases share a packed weight layout. Select the fast
-            # kernel from rank-consistent row counts: eager TARGET_VERIFY
-            # also sets is_extend_in_batch, and idle ranks can have zero rows.
-            is_prefill = True
-            if self.moe_ascend_ops_config.decode == "fused_op":
-                counts = get_dp_global_num_tokens()
-                if counts and len(counts) == self.ep_size:
-                    is_prefill = max(counts) > min(self._fused_decode_capacity, 4096)
-                elif not get_is_extend_in_batch():
-                    # Decode graph capture uses a common padded token shape.
-                    is_prefill = False
+            # DeepGEMM picks the kernel from the same DP rows used for tiling.
             return self._dispatch_fused_op(
-                hidden_states, topk_weights, topk_ids, is_prefill=is_prefill
+                hidden_states, topk_weights, topk_ids, is_prefill=None
             )
         # Capture forces is_extend_in_batch False; the scope term keeps a
         # prefill graph on the prefill path instead of the decode MC2 path.
@@ -345,20 +335,31 @@ class AscendOpsDispatcher(BaseDispatcher):
             return self._combine_fused_op(combine_input.hidden_states, state)
         raise TypeError(f"unknown Ascend Ops forward state: {type(state)!r}")
 
-    def _dispatch_fused_op(self, hidden_states, topk_weights, topk_ids, is_prefill):
+    def _dispatch_fused_op(
+        self, hidden_states, topk_weights, topk_ids, is_prefill: Optional[bool]
+    ):
+        ops = self.moe_ascend_ops_config
+        is_deepgemm = ops.fused_op_provider == "deepgemm"
+        dp_rows = get_dp_global_num_tokens() if is_dp_attention_enabled() else None
+        has_full_dp_rows = dp_rows is not None and len(dp_rows) == self.ep_size
+        max_peer_rows = max(dp_rows or (), default=0)
+        if is_prefill is None:
+            is_prefill = True
+            if ops.decode == "fused_op":
+                if has_full_dp_rows:
+                    # TARGET_VERIFY also sets is_extend_in_batch, so use
+                    # the group maximum to keep idle ranks on the same kernel.
+                    is_prefill = max_peer_rows > min(self._fused_decode_capacity, 4096)
+                else:
+                    # Decode graph capture can have a shared padded shape.
+                    is_prefill = get_is_extend_in_batch()
+        if is_deepgemm and is_prefill and not has_full_dp_rows:
+            raise RuntimeError("AscendOps DeepGEMM requires the full DP row counts")
+
         capacity = (
             self._fused_prefill_capacity if is_prefill else self._fused_decode_capacity
         )
         num_tokens = hidden_states.shape[0]
-        dp_rows = get_dp_global_num_tokens() if is_dp_attention_enabled() else None
-        is_deepgemm = self.moe_ascend_ops_config.fused_op_provider == "deepgemm"
-        if (
-            is_deepgemm
-            and is_prefill
-            and (dp_rows is None or len(dp_rows) != self.ep_size)
-        ):
-            raise RuntimeError("AscendOps DeepGEMM requires the full DP row counts")
-        max_peer_rows = max(dp_rows or (), default=0)
         max_rows = max(num_tokens, max_peer_rows)
         if is_deepgemm and not is_prefill:
             capacity = min(capacity, 4096)
@@ -405,7 +406,7 @@ class AscendOpsDispatcher(BaseDispatcher):
                 topk_ids,
                 topk_weights,
                 buffer_capacity=self._fused_buffer_capacity,
-                provider=self.moe_ascend_ops_config.fused_op_provider,
+                provider=ops.fused_op_provider,
                 low_latency=not is_prefill,
                 tile_count=tile_count,
                 tile_cpu_group=tile_cpu_group,
