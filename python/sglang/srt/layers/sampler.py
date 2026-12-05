@@ -819,7 +819,8 @@ def top_k_top_p_min_p_filter_sorted_probs_torch(
     ranks = torch.arange(probs_sort.shape[-1], device=probs_sort.device)
     # Boolean-index assignment can trigger a host scalar read on Ascend.
     probs_sort.masked_fill_(ranks >= top_ks.view(-1, 1), 0.0)
-    # Reuse the cumulative-sum buffer for the mass preceding each candidate.
+    # Among the surviving top-k candidates, keep the token that crosses top-p:
+    # it is the mass *before* that token that must exceed the cutoff to drop it.
     preceding_mass = cumulative_probs.sub_(probs_sort)
     probs_sort.masked_fill_(preceding_mass > top_ps.view(-1, 1), 0.0)
 
