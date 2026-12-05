@@ -59,38 +59,12 @@ if [[ $(git -C "$deepgemm" rev-parse HEAD) != "$base" ]]; then
     printf 'Expected DeepGEMM at %s in %s. Use a separate REPRO_DEPS for another revision.\n' "$base" "$deepgemm" >&2
     exit 2
 fi
-git -C "$deepgemm" submodule update --init --recursive
+# These two submodules supply headers to setup.py. The clangd plugin is
+# useful for editor tooling and is outside the host extensions' build.
+git -C "$deepgemm" submodule update --init --recursive -- third-party/deep-jit third-party/magic_enum
 if ! git -C "$deepgemm" apply --reverse --check "$here/deepgemm-runtime.patch" 2>/dev/null; then
     git -C "$deepgemm" apply --check "$here/deepgemm-runtime.patch"
     git -C "$deepgemm" apply "$here/deepgemm-runtime.patch"
 fi
 cp "$here/deepjit-exception.hpp" "$deepgemm/third-party/deep-jit/include/deep_jit/utils/exception.hpp"
-(
-    cd "$deepgemm"
-    DG_USE_LOCAL_VERSION=0 DG_SKIP_BUILD=0 MAX_JOBS="${MAX_JOBS:-1}" \
-        python3 setup.py build_ext --inplace
-)
-
-mkdir -p "$deps/mxfp8"
-python3 - "$here/mxfp8_matmul_out.cpp" "$deps/mxfp8" <<'PY'
-import os
-import sys
-from pathlib import Path
-
-import torch_npu
-from torch.utils.cpp_extension import load
-
-source, build = sys.argv[1:]
-cann = Path(os.environ["ASCEND_HOME_PATH"])
-npu = Path(torch_npu.__file__).resolve().parent
-load(
-    name="sgl_ascend_mxfp8",
-    sources=[source],
-    build_directory=build,
-    extra_cflags=["-O2", "-std=c++20"],
-    extra_include_paths=[str(cann / "include"), str(npu / "include")],
-    extra_ldflags=[f"-L{npu / 'lib'}", "-ltorch_npu", f"-L{cann / 'lib64'}",
-                   "-lopapi", "-lascendcl"],
-    is_python_module=False,
-)
-PY
+bash "$here/build_extensions.sh" "$deps"

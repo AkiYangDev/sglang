@@ -1,6 +1,6 @@
 # 在 Ascend 950DT 上复现 DeepSeek-V4.1-Flash Prefill
 
-在一台有 8 张 Ascend 950DT 的机器上，用同一套配置复现长上下文 Prefill。第一次换机，建议先跑 **8K**。这一档原机实测 **27,100.00 新算 tokens/s/NPU、302.29 ms/步**。预检通过后只跑一个档位，就能确认模型、算子、绑核和结果文件是否都正常。
+在一台有 8 张 Ascend 950DT 的机器上，用同一套配置复现长上下文 Prefill。第一次换机，按「[编译](BUILD.md) → 本机绑核 → 预检 → 正式 8K → 核验结果」的顺序走。原机 8K 实测 **27,100.00 新算 tokens/s/NPU、302.29 ms/步**，新机器上以相同计量口径核对实际结果。
 
 每条请求输入 131,072 tokens（128K），其中前 126,976（124K）从已预热的缓存读取，末尾 4,096（4K）要新算。**8K 是每个 rank 单步可以处理的新算 token 数**，例如一个满步可以接下两条请求的 4K 后缀。换 chunk 时，每条请求的输入和缓存长度都一样。
 
@@ -16,7 +16,7 @@
 | 编译环境 | C++20 host 编译器、Ninja、Python 开发头文件、DeepGEMM 构建依赖。原机设备 JIT 使用 GCC 11 标准库头文件 |
 
 ```bash
-git clone --depth 1 --branch repro/dsv41-950dt-prefill-20261205 https://github.com/AkiYangDev/sglang.git
+git clone --depth 1 --branch repro/dsv41-perf-1202-base https://github.com/AkiYangDev/sglang.git
 cd sglang
 source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
 if [ -r /usr/local/Ascend/nnal/atb/set_env.sh ]; then
@@ -31,15 +31,12 @@ npu-smi info -t topo -i 0
 taskset -pc $$
 ```
 
-按拓扑表的 CPU Affinity 给每张卡选 12 个连续的本地核。八段按 `ASCEND_RT_VISIBLE_DEVICES` 的设备顺序排列，每段都要落在 `taskset -pc $$` 显示的进程可用范围内，且彼此不重叠。比如设备列表的第一个值是 `0`，CPU 布局的第一段就绑定给 NPU 0。以下是原机的布局示例，换机时按实测拓扑调整。
+到这里先按 [编译指南](BUILD.md) 完成依赖构建。接下来按拓扑表的 CPU Affinity 给每张卡选 12 个连续的本地核。八段按 `ASCEND_RT_VISIBLE_DEVICES` 的设备顺序排列，每段都要落在 `taskset -pc $$` 显示的进程可用范围内，且彼此不重叠。比如设备列表的第一个值是 `0`，CPU 布局的第一段就绑定给 NPU 0。以下是原机的布局示例，换机时按实测拓扑调整。
 
 ```bash
 export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 export P8_CPU_LAYOUT='144-155;156-167;48-59;60-71;72-83;84-95;168-179;180-191'
-bash "$PREP/build_deps.sh"
 ```
-
-`build_deps.sh` 在当前 Python/CANN 环境编译 DeepGEMM 和 MXFP8 扩展，并给 QLI 加上本次实测的 DMA seed 修复。常用的系统 GCC 11 头文件路径存在时，`run.sh` 会用它做 Bisheng 预检。自定义路径可通过 `BENCH_BISHENG_CCC_OVERRIDE` 传入。需要把依赖或结果放到持久盘时，可分别设置 `REPRO_DEPS`、`REPRO_WORK_DIR` 为绝对路径。构建产物要和目标机器的 Python、Torch、torch-npu、CANN 版本匹配。 [DeepGEMM 固定基线](https://github.com/deepseek-ai/DeepGEMM-Ascend/tree/fd5d22d85e17d6b47bab5587a53cde4a7c3c7cf7)
 
 ## 2. 先跑 8K，再跑全五档
 
@@ -51,11 +48,19 @@ bash "$PREP/run.sh" 8192            # 正式跑一档
 bash "$PREP/run.sh"                 # 需要完整曲线时，再跑 2K、4K、8K、16K、32K
 ```
 
-预检会核对两份 benchmark 文件、CPU 掩码和依赖来源。确认终端出现两个 SHA 校验 `OK`，以及 `[bisheng preflight] OK` 后再正式跑。如果出现头文件编译警告，先核对 `ASCEND_HOME_PATH` 是否指向实际 Toolkit、GCC 11 头文件是否可读。如果 QLI 校验不通过，先核对当前 Python 实际加载的 `sgl-kernel-npu` 版本，再运行依赖构建。
+预检会核对两份 benchmark 文件、CPU 掩码和依赖来源。确认两份 benchmark 均显示 SHA 校验 `OK`，同时出现 `[bisheng preflight] OK` 后再正式跑。预检核对了启动条件，正式执行与吞吐通过下一节的结果来判断。 [编译排错](BUILD.md#编译卡住时从哪里查)
 
 ## 3. 看结果
 
 正式运行开头会打印 `Results: <目录>`。以 8K 为例，打开该目录下的 `8192/`。
+
+```bash
+# 将路径换成终端实际打印的 Results 目录。
+export RESULT_DIR=/path/from/Results
+python3 "$PREP/verify_point.py" "$RESULT_DIR/8192"
+```
+
+核验命令读取实际缓存记录、逐卡完成事件和原生摘要。通过时会打印 **8 个 rank、1,024 条真实缓存请求、单卡吞吐和步时**。换机后先确认这些数据能复算，再比较吞吐。
 
 | 文件 | 看什么 |
 | --- | --- |
