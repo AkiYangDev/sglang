@@ -815,14 +815,16 @@ def top_k_top_p_min_p_filter_sorted_probs_torch(
     need_min_p_sampling: bool,
 ) -> None:
     """Filter descending-sorted probabilities in place, one threshold per row."""
+    # Compute top-p against the original sorted probability mass.
     cumulative_probs = probs_sort.cumsum(dim=-1)
-    ranks = torch.arange(probs_sort.shape[-1], device=probs_sort.device)
+    sorted_positions = torch.arange(probs_sort.shape[-1], device=probs_sort.device)
     # Boolean-index assignment can trigger a host scalar read on Ascend.
-    probs_sort.masked_fill_(ranks >= top_ks.view(-1, 1), 0.0)
-    # Among the surviving top-k candidates, keep the token that crosses top-p:
-    # it is the mass *before* that token that must exceed the cutoff to drop it.
-    preceding_mass = cumulative_probs.sub_(probs_sort)
-    probs_sort.masked_fill_(preceding_mass > top_ps.view(-1, 1), 0.0)
+    probs_sort.masked_fill_(sorted_positions >= top_ks.view(-1, 1), 0.0)
+    # Subtracting the current probability gives the mass before each surviving
+    # candidate. Entries already cleared by top-k stay zero. Use a strict cutoff
+    # so the candidate crossing top-p is kept.
+    mass_before_candidate = cumulative_probs.sub_(probs_sort)
+    probs_sort.masked_fill_(mass_before_candidate > top_ps.view(-1, 1), 0.0)
 
     if need_min_p_sampling:
         min_p_thresholds = probs_sort[:, 0] * min_ps
