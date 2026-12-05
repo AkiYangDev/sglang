@@ -67,7 +67,9 @@ class AscendOpsConfig:
 
     @cached_property
     def uses_deepgemm_shared_expert(self) -> bool:
-        # Freeze the choice for weight preparation and the EP buffer geometry.
+        # With decode=low_latency, only Prefill uses DeepGEMM. When Decode
+        # also uses MegaMoE, shared fusion is opt-in for the target model.
+        # Weight packing and EP registration must agree on this choice.
         return self.fused_op_provider == "deepgemm" and (
             self.decode == "low_latency"
             or envs.SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT.get()

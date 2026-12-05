@@ -48,8 +48,9 @@ The eight-NPU test used CANN 9.3.0-beta.1, torch-npu 2.13 and the Recipes
 `npu_hc_pre_v2` pre-mix binding. To select that binding explicitly on a build
 that provides it, set `SGLANG_MHC_IMPL=cann_recipes_infer_cann930`. By default,
 the model uses its registered fused pre-mix implementation when available. On
-CANN 9.3.0 it can use the Recipes binding if the model selector finds no fused
-implementation, then fall back to the native implementation if Recipes is absent.
+CANN 9.3.x, including beta releases, it tries the Recipes binding when the
+model selector finds no fused implementation. If that import fails, it uses
+the native implementation.
 
 Set the variable on every Decode node before launching the worker. The
 startup log reports `target_shared_expert=True` when fusion is selected.

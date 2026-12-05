@@ -10,15 +10,16 @@ import torch
 _CANN930_RECIPES = "cann_recipes_infer_cann930"
 
 
-def _is_cann_930() -> bool:
+def _is_cann_93() -> bool:
     try:
         from sgl_kernel_npu.operators.utils.cann import detect_cann_version
 
         version = detect_cann_version()
     except (ImportError, OSError, RuntimeError, ValueError):
-        # Older SDK detectors cannot parse release qualifiers in version.cfg.
+        # Prefer the active SDK. Older detectors can reject a beta suffix in
+        # version.cfg, leaving the torch build version as our only hint.
         version = getattr(torch.version, "cann", None) or ""
-    return version.partition("-")[0] == "9.3.0"
+    return version.startswith("9.3.")
 
 
 def _bind_cann930_recipes() -> Callable:
@@ -37,6 +38,8 @@ def _bind_cann930_recipes() -> Callable:
             hc_eps=cfg.eps,
             norm_eps=cfg.rms_eps,
         )
+        # Residual activations follow x.dtype. Keep the mixing coefficients
+        # in the precision returned by the kernel for the next sublayer.
         return y.to(x.dtype), post, comb, pre
 
     return premix
@@ -48,8 +51,9 @@ def resolve_premix(override: str | None, select_default: Callable[[], str]) -> C
     impl = override or select_default()
     if impl == _CANN930_RECIPES:
         return _bind_cann930_recipes()
-    if not override and impl in ("auto", "torch_native") and _is_cann_930():
-        # The model's selector takes priority when it finds a registered fused op.
+    # Only try the 9.3 Recipes binding when automatic selection found no
+    # fused op. Some 9.3 packages omit it, so check the import as well.
+    if not override and impl in ("auto", "torch_native") and _is_cann_93():
         try:
             return _bind_cann930_recipes()
         except ImportError:

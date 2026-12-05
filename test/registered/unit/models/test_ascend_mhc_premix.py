@@ -22,6 +22,9 @@ class TestAscendPremix(unittest.TestCase):
             for runtime, build, expected in (
                 ("9.3.0", None, True),
                 ("9.3.0-beta.1", "9.2.0", True),
+                ("9.3.1", "9.2.0", True),
+                ("9.3.12-beta.1", None, True),
+                ("9.30.0", "9.3.0", False),
                 ("9.2.1", "9.3.0", False),
                 ("9.4.0", "9.3.0", False),
             ):
@@ -30,15 +33,15 @@ class TestAscendPremix(unittest.TestCase):
                     patch.object(torch.version, "cann", build, create=True),
                 ):
                     sdk.detect_cann_version.return_value = runtime
-                    self.assertEqual(mhc._is_cann_930(), expected)
+                    self.assertEqual(mhc._is_cann_93(), expected)
 
             sdk.detect_cann_version.side_effect = RuntimeError("missing SDK metadata")
-            for build, expected in ((None, False), ("9.3.0-beta.1", True)):
+            for build, expected in ((None, False), ("9.3.1-beta.1", True)):
                 with (
                     self.subTest(build=build),
                     patch.object(torch.version, "cann", build, create=True),
                 ):
-                    self.assertEqual(mhc._is_cann_930(), expected)
+                    self.assertEqual(mhc._is_cann_93(), expected)
 
     def test_registered_fusion_takes_priority_over_the_recipes_fallback(self):
         registered = Mock()
@@ -47,7 +50,7 @@ class TestAscendPremix(unittest.TestCase):
             patch.dict(
                 sys.modules, {"sgl_kernel_npu.operators.hyper_conn": registered}
             ),
-            patch.object(mhc, "_is_cann_930", side_effect=AssertionError),
+            patch.object(mhc, "_is_cann_93", side_effect=AssertionError),
             patch.object(mhc, "_bind_cann930_recipes", side_effect=AssertionError),
         ):
             premix = mhc.resolve_premix(None, select_default)
@@ -67,7 +70,7 @@ class TestAscendPremix(unittest.TestCase):
             patch.dict(
                 sys.modules, {"sgl_kernel_npu.operators.hyper_conn": registered}
             ),
-            patch.object(mhc, "_is_cann_930", return_value=True),
+            patch.object(mhc, "_is_cann_93", return_value=True),
             patch.object(mhc, "_bind_cann930_recipes", return_value=recipes) as bind,
         ):
             self.assertIs(mhc.resolve_premix(None, select_default), recipes)
@@ -98,7 +101,7 @@ class TestAscendPremix(unittest.TestCase):
                     "sgl_kernel_npu.operators.hyper_conn": registered,
                 },
             ),
-            patch.object(mhc, "_is_cann_930", side_effect=AssertionError),
+            patch.object(mhc, "_is_cann_93", side_effect=AssertionError),
         ):
             fused = mhc.resolve_premix("cann_recipes_infer_cann930", select_default)
             self.assertIs(

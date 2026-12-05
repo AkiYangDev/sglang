@@ -51,6 +51,8 @@ def require_deepgemm_shared_expert() -> None:
         )
     except (TypeError, ValueError):
         shared_scale = False
+    # The Python wrapper can be newer than its loaded pybind extension.
+    # pybind exposes the accepted keyword in the native function docstring.
     if (
         not shared_scale
         or not callable(moe)
@@ -144,6 +146,8 @@ def pack_shared_weights(shared, routed_post_scale: float) -> PackedSharedExpert:
                 f"got weight {tuple(weight.shape)} ({weight.dtype}, {weight.device}), "
                 f"scales {tuple(scales.shape)} ({scales.dtype}, {scales.device})"
             )
+        # One vendor scale word holds two adjacent block-32 E8M0 bytes.
+        # Keep the pair together when transposing from [K/64, N, 2].
         k, n = weight.shape
         return (
             weight.T.contiguous(),
