@@ -4,6 +4,16 @@
 
 每条请求输入 131,072 tokens（128K），其中前 126,976（124K）从已预热的缓存读取，末尾 4,096（4K）要新算。**8K 是每个 rank 单步可以处理的新算 token 数**，例如一个满步可以接下两条请求的 4K 后缀。换 chunk 时，每条请求的输入和缓存长度都一样。
 
+## 脚本在哪里
+
+以下路径都从 SGLang **仓库根目录**算起。克隆后进入 `sglang-950dt-repro`，执行 `git rev-parse --show-toplevel` 可以确认当前仓库的根目录。GitHub 上也可以直接点文件名查看。
+
+| 做什么 | 文件 | 从仓库根目录执行 |
+| --- | --- | --- |
+| 第一次编译依赖 | [`build_deps.sh`](build_deps.sh) | `bash scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh` |
+| 预检或正式跑 8K | [`run.sh`](run.sh) | `bash scripts/sglang_cann93_benchmark/repro_950dt/run.sh 8192` |
+| 核验跑分结果 | [`verify_point.py`](verify_point.py) | `python3 scripts/sglang_cann93_benchmark/repro_950dt/verify_point.py "$RESULT_DIR/8192"` |
+
 ## 1. 准备环境
 
 在目标机器的 Linux aarch64 推理容器内执行。需要单机 8 张 UB 互联的 950DT、与宿主驱动匹配的 CANN 和 ATB，以及同一份 DeepSeek-V4.1-Flash-1017 checkpoint。优先使用已有的 CANN 9.3 推理镜像。
@@ -16,8 +26,9 @@
 | 编译环境 | C++20 host 编译器、Ninja、Python 开发头文件、DeepGEMM 构建依赖。原机设备 JIT 使用 GCC 11 标准库头文件 |
 
 ```bash
-git clone --depth 1 --branch repro/dsv41-perf-1202-base https://github.com/AkiYangDev/sglang.git
-cd sglang
+git clone --depth 1 --branch repro/dsv41-perf-1202-base https://github.com/AkiYangDev/sglang.git sglang-950dt-repro
+cd sglang-950dt-repro
+test -f scripts/sglang_cann93_benchmark/repro_950dt/run.sh
 source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
 if [ -r /usr/local/Ascend/nnal/atb/set_env.sh ]; then
   source /usr/local/Ascend/nnal/atb/set_env.sh
@@ -25,7 +36,6 @@ fi
 
 # 改成当前容器里实际挂载的权重目录。
 export MODEL_PATH=/path/to/DeepSeek-V4.1-Flash-1017
-export PREP=scripts/sglang_cann93_benchmark/repro_950dt
 test -r "$MODEL_PATH/config.json"
 npu-smi info -t topo -i 0
 taskset -pc $$
@@ -40,24 +50,26 @@ export P8_CPU_LAYOUT='144-155;156-167;48-59;60-71;72-83;84-95;168-179;180-191'
 
 ## 2. 先跑 8K，再跑全五档
 
-以下命令都从仓库根目录、同一个已加载 CANN 环境的 shell 执行。
+在上面克隆的 `sglang-950dt-repro` 根目录执行。沿用已经加载 CANN、设置好 `MODEL_PATH`、`P8_CPU_LAYOUT` 和 `REPRO_DEPS` 的同一个 shell。
+
+脚本路径为 [`scripts/sglang_cann93_benchmark/repro_950dt/run.sh`](run.sh)。
 
 ```bash
-bash "$PREP/run.sh" --check 8192    # 解析生效参数和依赖，不启动八卡 Worker
-bash "$PREP/run.sh" 8192            # 正式跑一档
-bash "$PREP/run.sh"                 # 需要完整曲线时，再跑 2K、4K、8K、16K、32K
+bash scripts/sglang_cann93_benchmark/repro_950dt/run.sh --check 8192    # 解析生效参数和依赖，不启动八卡 Worker
+bash scripts/sglang_cann93_benchmark/repro_950dt/run.sh 8192            # 正式跑一档
+bash scripts/sglang_cann93_benchmark/repro_950dt/run.sh                 # 需要完整曲线时，再跑 2K、4K、8K、16K、32K
 ```
 
 预检会核对两份 benchmark 文件、CPU 掩码和依赖来源。确认两份 benchmark 均显示 SHA 校验 `OK`，同时出现 `[bisheng preflight] OK` 后再正式跑。预检核对了启动条件，正式执行与吞吐通过下一节的结果来判断。 [编译排错](BUILD.md#编译卡住时从哪里查)
 
 ## 3. 看结果
 
-正式运行开头会打印 `Results: <目录>`。以 8K 为例，打开该目录下的 `8192/`。
+正式运行开头会打印 `Results: <目录>`。把冒号后面的完整路径填给 `RESULT_DIR`。8K 的 `result.jsonl` 在该目录下面的 `8192/`，例如 `<Results 目录>/8192/result.jsonl`。继续从仓库根目录运行下面的核验命令。
 
 ```bash
 # 将路径换成终端实际打印的 Results 目录。
 export RESULT_DIR=/path/from/Results
-python3 "$PREP/verify_point.py" "$RESULT_DIR/8192"
+python3 scripts/sglang_cann93_benchmark/repro_950dt/verify_point.py "$RESULT_DIR/8192"
 ```
 
 核验命令读取实际缓存记录、逐卡完成事件和原生摘要。通过时会打印 **8 个 rank、1,024 条真实缓存请求、单卡吞吐和步时**。换机后先确认这些数据能复算，再比较吞吐。

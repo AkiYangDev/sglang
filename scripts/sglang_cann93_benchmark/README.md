@@ -2,6 +2,8 @@
 
 本目录通过 `python3 -m sglang.benchmark.offline_throughput steady-prefill` 测量纯 Prefill 性能，使用 SGLang 原生 `Engine` 与 `Scheduler.run_event_loop()`（含原生 Overlap Schedule）。每个请求设置 `max_new_tokens=1`，在 Prefill 完成后结束。
 
+> 复现五档 950DT 数据，先看 [五档复现说明](repro_950dt/README.md)。启动脚本是 [`repro_950dt/run.sh`](repro_950dt/run.sh)，从仓库根目录执行 `bash scripts/sglang_cann93_benchmark/repro_950dt/run.sh 8192`。首次使用先按[编译指南](repro_950dt/BUILD.md)准备依赖。
+
 ## 1. 目录结构
 
 - `_config.py`：CANN 9.3 环境变量、`bisheng` GCC 13 C++20 头文件预检、`sitecustomize.py` 子进程源码透传、`Engram` 自动回退与 `sglang.benchmark.offline_throughput` CLI 构造。

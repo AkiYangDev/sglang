@@ -1,6 +1,6 @@
 # 编译 950DT Prefill 复现依赖
 
-从 [复现说明](README.md) 的仓库根目录开始，在目标机器的 **Linux aarch64 推理容器**里操作。编译只需要 CPU、CANN Toolkit 和 Python 开发环境。模型权重、8 张空闲卡和绑核配置留给后面的 benchmark。
+在目标机器的 **Linux aarch64 推理容器**里操作。先按 [复现说明](README.md#1-准备环境) 克隆仓库并进入 `sglang-950dt-repro`。本文的脚本路径都从这个仓库根目录算起，编译入口是 [`scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh`](build_deps.sh)。编译只需要 CPU、CANN Toolkit 和 Python 开发环境。模型权重、8 张空闲卡和绑核配置留给后面的 benchmark。
 
 ## 1. 先准备容器里的基础软件
 
@@ -53,16 +53,15 @@ PY
 
 ## 2. 从空目录构建
 
-在同一个 shell 执行。依赖和编译产物建议放持久盘，编译与跑分都使用同一个 `REPRO_DEPS`。
+在仓库根目录和同一个已加载 CANN 的 shell 执行。依赖和编译产物建议放持久盘，编译与跑分都使用同一个 `REPRO_DEPS`。
 
 ```bash
-export PREP=scripts/sglang_cann93_benchmark/repro_950dt
 export REPRO_DEPS="$PWD/.repro-950dt/deps"
 export REPRO_WORK_DIR="$PWD/.repro-950dt/runs"
 export MAX_JOBS=1
 mkdir -p "$REPRO_WORK_DIR"
 set -o pipefail
-bash "$PREP/build_deps.sh" 2>&1 | tee "$REPRO_WORK_DIR/build.log"
+bash scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh 2>&1 | tee "$REPRO_WORK_DIR/build.log"
 ```
 
 构建脚本依次执行下面几步。
@@ -80,7 +79,7 @@ test -x "$host_bin/aarch64-target-linux-gnu-gcc"
 test -x "$host_bin/aarch64-target-linux-gnu-g++"
 CC="$host_bin/aarch64-target-linux-gnu-gcc" \
 CXX="$host_bin/aarch64-target-linux-gnu-g++" \
-bash "$PREP/build_deps.sh" 2>&1 | tee "$REPRO_WORK_DIR/build.log"
+bash scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh 2>&1 | tee "$REPRO_WORK_DIR/build.log"
 ```
 
 ## 3. 确认编译产物并进入预检
@@ -93,7 +92,7 @@ ls -l "$REPRO_DEPS/mxfp8/sgl_ascend_mxfp8.so"
 sha256sum "$REPRO_DEPS/qli/sgl_kernel_npu/implementation/cannbot-dsl/indexer/quant_lightning_indexer.py"
 ```
 
-QLI 的 SHA-256 应为 `264c853de8c2a933abc4da5fbd2240165343a04cb0f881cbe034df63b35e97cb`。库加载成功后，[按 README 设置模型路径和本机绑核](README.md#1-准备环境)，再跑 `--check 8192`。这一步由 Bisheng 验证设备编译所需的头文件并打印原生启动参数，正式 8K 才会占用八卡。
+QLI 的 SHA-256 应为 `264c853de8c2a933abc4da5fbd2240165343a04cb0f881cbe034df63b35e97cb`。库加载成功后，[按 README 设置模型路径和本机绑核](README.md#1-准备环境)，再从仓库根目录执行 `bash scripts/sglang_cann93_benchmark/repro_950dt/run.sh --check 8192`。这一步由 Bisheng 验证设备编译所需的头文件并打印原生启动参数，正式 8K 才会占用八卡。
 
 ## 内网容器怎么带入源码
 
@@ -113,11 +112,10 @@ tar -czf "$PWD/deepgemm-950dt-source.tgz" -C "$vendor_pack" deepgemm
 ```bash
 export REPRO_DEPS="$PWD/.repro-950dt/deps"
 export REPRO_WORK_DIR="$PWD/.repro-950dt/runs"
-export PREP=scripts/sglang_cann93_benchmark/repro_950dt
 mkdir -p "$REPRO_DEPS" "$REPRO_WORK_DIR"
 test ! -e "$REPRO_DEPS/deepgemm" &&
   tar -xzf /path/to/deepgemm-950dt-source.tgz -C "$REPRO_DEPS" &&
-  bash "$PREP/build_deps.sh"
+  bash scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh
 ```
 
 本次在原 CANN 容器用固定的公开源码，从无构建产物的目录完成两份宿主扩展编译和动态加载，并用新产物通过 8K 启动预检。目标机器的八卡正式结果取决于目标环境。
