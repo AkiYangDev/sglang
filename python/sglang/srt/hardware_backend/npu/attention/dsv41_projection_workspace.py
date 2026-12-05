@@ -23,7 +23,11 @@ _CANN_WORKSPACE_BYTES = 32 << 20
 
 
 class Dsv41ProjectionWorkspace:
-    """Share one output allocation and CANN workspace within a forward."""
+    """Reuse Q-sized storage for serial projections within one model forward.
+
+    Each returned view aliases the same allocation. Its consumer must finish
+    on the owning stream before another projection borrows the storage.
+    """
 
     def __init__(self, query_width: int):
         self.query_width = query_width

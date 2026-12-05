@@ -1,15 +1,19 @@
-"""Compare complete and request-tiled MQSMLA using live attention inputs."""
+# SPDX-License-Identifier: Apache-2.0
+"""Partition MQSMLA Prefill without splitting any request's query rows."""
 from itertools import accumulate
 from typing import NamedTuple
 
 
 class QueryTile(NamedTuple):
+    """Request and query ranges plus the tile-local cumulative query lengths."""
+
     requests: slice
     rows: slice
-    cu_q: tuple
+    cu_q: tuple[int, ...]
 
 
 def plan_tiles(query_lengths, row_count, row_cap=8192):
+    """Return no plan when the caller should use the original attention path."""
     if (
         row_count <= row_cap
         or not query_lengths
@@ -57,6 +61,7 @@ _QUERY_ARGUMENTS = (
 
 
 def tile_args(kwargs, tile):
+    """Slice metadata by its indexing unit and keep the paged KV pools shared."""
     result = kwargs.copy()
     for key in _REQUEST_ARGUMENTS:
         if key in result and result[key] is not None:

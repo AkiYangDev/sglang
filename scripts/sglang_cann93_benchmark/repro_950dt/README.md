@@ -77,6 +77,8 @@ bash "$PREP/run.sh"                 # 需要完整曲线时，再跑 2K、4K、8
 
 固定条件为 DP8/EP8/CP1、384+32 物理专家、开启 benchmark 强制轮转，每 rank 128 条请求。强制轮转让实验时的专家负载可控，生产请求的路由和吞吐随实际流量变化。原机通过了五档启动预检和性能复测，本候选的独立整模精度仍待复验。
 
+[参考计分窗口](reference_results.json)保留了五档各八个 rank 的完成事件。时间以每个 rank 第 5 个满步完成为零点，最后一个事件是第 15 个满步完成。可直接用这些时间复算表中的步时和吞吐。
+
 ## 对应源码
 
 `run.sh` 调用 randgun/sglang 的 `dsv41-perf-1202` 原生 benchmark。外层 `benchmark.py` 和实际运行、计时的 `steady_prefill.py` 都与 `991566b4c61c22ccf9b652e553be900aeda4960c` 逐字节一致。`_config.py` 增加了显式 Bisheng 头文件选项，模型运行路径和依赖包含原机跑分时的性能补丁。 [原始 benchmark 固定版本](https://github.com/randgun/sglang/tree/991566b4c61c22ccf9b652e553be900aeda4960c/scripts/sglang_cann93_benchmark)

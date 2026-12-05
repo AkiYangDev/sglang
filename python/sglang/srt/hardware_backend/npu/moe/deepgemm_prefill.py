@@ -182,14 +182,26 @@ def _execute_deepgemm_tile(x, output, topk_ids, topk_weights, config, state, sym
                 else shared.routed_post_scale
             ),
         }
-    if rows and shared is not None and envs.SGLANG_NPU_PREFILL_MOE_DISTINCT_SHARED_INPUT.get():
+    if (
+        rows
+        and shared is not None
+        and envs.SGLANG_NPU_PREFILL_MOE_DISTINCT_SHARED_INPUT.get()
+    ):
         # Native weight-only experts use the floor policy above. The native
         # standalone shared MXFP8 Linear1 uses the default activation policy.
         q_shared, sf_shared = torch.ops.npu.npu_dynamic_mx_quant(
-            x, axis=1, round_mode="rint", dst_type=torch.float8_e4m3fn,
-            block_size=32, scale_alg=0,
+            x,
+            axis=1,
+            round_mode="rint",
+            dst_type=torch.float8_e4m3fn,
+            block_size=32,
+            scale_alg=0,
         )
-        shared_args["shared_input"] = (q_shared, sf_shared.contiguous().view(torch.int16).view(rows, -1))
+        # The vendor ABI packs consecutive pairs of E8M0 scales into int16.
+        shared_args["shared_input"] = (
+            q_shared,
+            sf_shared.contiguous().view(torch.int16).view(rows, -1),
+        )
     get_deepgemm_ascend().fp8_fp4_mega_moe(
         output,
         _expert_pair(config.layer, "w13"),
@@ -216,8 +228,12 @@ def _get_second_prefill_buffer(primary):
             intermediate_hidden=primary.intermediate_hidden,
             num_shared_experts=primary.num_shared_experts,
         )
-        a, b = primary.buffer.data_ptr(), secondary.buffer.data_ptr()
-        if a < b + secondary.num_bytes and b < a + primary.num_bytes:
+        primary_start = primary.buffer.data_ptr()
+        secondary_start = secondary.buffer.data_ptr()
+        if (
+            primary_start < secondary_start + secondary.num_bytes
+            and secondary_start < primary_start + primary.num_bytes
+        ):
             raise RuntimeError("DeepGEMM Prefill workspaces overlap")
         buffers[primary] = secondary
         logger.info(
@@ -236,13 +252,21 @@ def run_deepgemm_prefill(
         raise ValueError("DeepGEMM Prefill requires token-major BF16 activations")
     output = x.new_empty((max(rows, 1), config.hidden_size))
     if state.tile_count == 1:
-        _execute_deepgemm_tile(x, output, state.topk_ids, state.topk_weights, config, state, sym_buffer)
+        _execute_deepgemm_tile(
+            x, output, state.topk_ids, state.topk_weights, config, state, sym_buffer
+        )
         return output[:rows]
 
     tile_rows = state.buffer_capacity
-    if getattr(config.layer, "layer_id", None) == 0 and not getattr(config.layer, "_logged_dg_prefill_tiles", False):
-        logger.info("DeepGEMM fused Prefill: %d local rows in %d EP tiles of at most %d",
-                    rows, state.tile_count, tile_rows)
+    if getattr(config.layer, "layer_id", None) == 0 and not getattr(
+        config.layer, "_logged_dg_prefill_tiles", False
+    ):
+        logger.info(
+            "DeepGEMM fused Prefill: %d local rows in %d EP tiles of at most %d",
+            rows,
+            state.tile_count,
+            tile_rows,
+        )
         config.layer._logged_dg_prefill_tiles = True
 
     host_group = get_parallel().tp_group.cpu_group
@@ -250,16 +274,27 @@ def run_deepgemm_prefill(
     buffers = (sym_buffer,)
     if envs.SGLANG_NPU_PREFILL_MOE_DEEPGEMM_DOUBLE_BUFFER.get():
         buffers += (_get_second_prefill_buffer(sym_buffer),)
-    for tile in range(state.tile_count):
-        part = slice(tile * tile_rows, (tile + 1) * tile_rows)
+    buffer_count = len(buffers)
+    for tile_index in range(state.tile_count):
+        buffer_index = tile_index % buffer_count
+        part = slice(tile_index * tile_rows, (tile_index + 1) * tile_rows)
         local = x[part]
-        tile_output = output[part] if local.shape[0] else x.new_empty((1, config.hidden_size))
-        _execute_deepgemm_tile(local, tile_output, state.topk_ids[part], state.topk_weights[part],
-                               config, state, buffers[tile % len(buffers)])
-        # Each group of launches uses disjoint token and signal storage. Fence
-        # before reusing either workspace, including at the layer boundary.
-        issued = tile + 1
-        if issued % len(buffers) == 0 or issued == state.tile_count:
+        # An empty local tile still participates in EP and needs a valid output pointer.
+        tile_output = (
+            output[part] if local.shape[0] else x.new_empty((1, config.hidden_size))
+        )
+        _execute_deepgemm_tile(
+            local,
+            tile_output,
+            state.topk_ids[part],
+            state.topk_weights[part],
+            config,
+            state,
+            buffers[buffer_index],
+        )
+        # Wait for local NPU work, then for every EP peer. The next launch may
+        # reuse a workspace, and the final tile must leave both ready for the next layer.
+        if buffer_index == buffer_count - 1 or tile_index == state.tile_count - 1:
             stream.synchronize()
             dist.barrier(group=host_group)
     return output[:rows]

@@ -10,6 +10,8 @@ logger = logging.getLogger(__name__)
 
 
 class PrefillQueryGraph:
+    """Keep fixed graph addresses per row bucket and validate replay in warmup."""
+
     def __init__(self, *, rows: int = 2048, counts: Counter | None = None):
         self.counts = Counter() if counts is None else counts
         self.rows = rows
@@ -71,6 +73,7 @@ class PrefillQueryGraph:
         layer_id = layer.layer_id
         graph = self.graphs.get(layer_id)
         checks = self.checks.get(layer_id, 0)
+        # Timed steps only replay graphs that already passed both exact checks.
         if layer_id in self.rejected or (self.timed and (graph is None or checks < 2)):
             return None
         if layer_id not in self.warmed:
@@ -132,8 +135,11 @@ class PrefillQueryGraph:
                 return reference
             self.checks[layer_id] = checks + 1
             if checks == 1:
-                logger.info("Ascend Prefill Q/KV graph validated: layer %d, rows %d",
-                            layer_id, self.rows)
+                logger.info(
+                    "Ascend Prefill Q/KV graph validated: layer %d, rows %d",
+                    layer_id,
+                    self.rows,
+                )
             self.counts["q_graph_bitwise_checks"] += 1
         self.counts["q_graph_replay"] += 1
         self.counts[f"q_graph_replay_{self.rows}"] += 1
