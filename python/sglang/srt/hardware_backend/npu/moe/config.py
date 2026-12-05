@@ -28,12 +28,12 @@ class AscendOpsConfig:
     - Either phase can select ``fused_op`` (MegaMoE dispatch, FFN and combine).
     - ``fused_op_provider``: ``cann`` by default, or the experimental
       ``deepgemm`` provider on a dedicated Ascend 950 Prefill worker.
-    - ``deepgemm_prefill_tiling``: reuse a 4096-row symmetric workspace for
-      large eager DeepGEMM Prefill batches on a single EP8 node.
     - ``ll_dispatch_alg`` / ``ll_combine_alg``: the ``comm_alg`` handed to the
       MC2 dispatch/combine ops of the ``low_latency`` path. The defaults are the
       ones recommended by the operator owners (full-mesh dispatch, default
       combine).
+    - ``deepgemm_prefill_tiling``: reuse a 4096-row symmetric workspace for
+      large eager DeepGEMM Prefill batches on a single EP8 node.
     """
 
     PREFILL_CHOICES = ("allgather", "alltoallv", "fused_op")

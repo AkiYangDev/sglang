@@ -14,6 +14,7 @@ from sglang.srt.hardware_backend.npu.moe.config import (
     AscendOpsConfig,
     _validate_deepgemm_prefill,
 )
+from sglang.srt.layers.moe.token_dispatcher.ascend_ops import _MegaMoEState
 from sglang.test.ci.ci_register import register_cpu_ci
 
 register_cpu_ci(est_time=3, suite="base-a-test-cpu")
@@ -130,9 +131,9 @@ class TestDeepGemmPrefill(unittest.TestCase):
         x = torch.ones(2, 64, dtype=torch.bfloat16)
         quant = torch.full_like(x, 3)
         scales = torch.tensor([[[127, 128]], [[130, 131]]], dtype=torch.uint8)
-        state = SimpleNamespace(
-            tile_count=1,
-            low_latency=False,
+        state = _MegaMoEState(
+            group=None,
+            buffer_capacity=4,
             topk_ids=torch.tensor([[1, 2], [3, 4]]),
             topk_weights=torch.tensor([[0.25, 0.75], [0.125, 0.875]]),
         )
@@ -157,7 +158,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 ),
             ),
         ):
-            result = deepgemm_prefill.run_deepgemm_prefill(
+            result = deepgemm_prefill.run_deepgemm_mega_moe(
                 x,
                 SimpleNamespace(
                     hidden_size=64, layer=_checkpoint_layer(), swiglu_limit=10.0
@@ -198,12 +199,12 @@ class TestDeepGemmPrefill(unittest.TestCase):
             "get_deepgemm_ascend",
             return_value=SimpleNamespace(fp8_fp4_mega_moe=run),
         ) as provider:
-            out = deepgemm_prefill.run_deepgemm_prefill(
+            out = deepgemm_prefill.run_deepgemm_mega_moe(
                 torch.empty(0, 64, dtype=torch.bfloat16),
                 SimpleNamespace(hidden_size=64, layer=layer, swiglu_limit=10.0),
-                SimpleNamespace(
-                    tile_count=1,
-                    low_latency=False,
+                _MegaMoEState(
+                    group=None,
+                    buffer_capacity=4,
                     topk_ids=torch.empty(0, 2, dtype=torch.int32),
                     topk_weights=torch.empty(0, 2),
                 ),
@@ -272,7 +273,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 return_value=SimpleNamespace(fp8_fp4_mega_moe=launch),
             ),
         ):
-            result = deepgemm_prefill.run_deepgemm_prefill(
+            result = deepgemm_prefill.run_deepgemm_mega_moe(
                 x,
                 SimpleNamespace(
                     hidden_size=64, layer=_checkpoint_layer(), swiglu_limit=10

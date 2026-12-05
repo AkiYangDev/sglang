@@ -108,7 +108,7 @@ def _stage_tile(x, topk_ids, topk_weights, sym_buffer) -> None:
         sym_buffer.topk_weights[:1].zero_()
 
 
-def run_deepgemm_prefill(
+def run_deepgemm_mega_moe(
     x: torch.Tensor, config: MoeRunnerConfig, state: _MegaMoEState, sym_buffer
 ) -> torch.Tensor:
     rows = x.shape[0]
@@ -116,22 +116,23 @@ def run_deepgemm_prefill(
         raise ValueError("DeepGEMM Prefill requires token-major BF16 activations")
     output = x.new_empty((max(rows, 1), config.hidden_size))
     mega_moe = get_deepgemm_ascend().fp8_fp4_mega_moe
-    gate_up = _expert_pair(config.layer, "w13")
-    down = _expert_pair(config.layer, "w2")
+    layer = config.layer
+    gate_up = (layer.w13_weight, layer.w13_weight_scale_inv)
+    down = (layer.w2_weight, layer.w2_weight_scale_inv)
 
-    def run_tile(activations, ids, weights, out) -> None:
-        _stage_tile(activations, ids, weights, sym_buffer)
+    def run_tile(activations, ids, weights, out, workspace) -> None:
+        _stage_tile(activations, ids, weights, workspace)
         mega_moe(
             out,
             gate_up,
             down,
-            sym_buffer,
+            workspace,
             activation_clamp=config.swiglu_limit,
             low_latency=state.low_latency,
         )
 
     if state.tile_count == 1:
-        run_tile(x, state.topk_ids, state.topk_weights, output)
+        run_tile(x, state.topk_ids, state.topk_weights, output, sym_buffer)
         return output if rows else output[:0]
 
     stream = torch.npu.current_stream(x.device)
@@ -141,7 +142,11 @@ def run_deepgemm_prefill(
         if start < rows:
             part = slice(start, start + rows_per_tile)
             run_tile(
-                x[part], state.topk_ids[part], state.topk_weights[part], output[part]
+                x[part],
+                state.topk_ids[part],
+                state.topk_weights[part],
+                output[part],
+                sym_buffer,
             )
         else:
             # Idle ranks still serve peer experts. Reuse a sentinel output
@@ -151,7 +156,9 @@ def run_deepgemm_prefill(
                     output if rows == 0 else x.new_empty((1, config.hidden_size))
                 )
                 empty_x = x[:0] if rows else x
-            run_tile(empty_x, state.topk_ids, state.topk_weights, idle_output)
+            run_tile(
+                empty_x, state.topk_ids, state.topk_weights, idle_output, sym_buffer
+            )
         # Peers can still access this workspace after our own launch returns.
         # Keep the fence at the layer boundary as well as between tiles.
         stream.synchronize()
