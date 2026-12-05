@@ -2218,6 +2218,27 @@ class TestKernelMetadataBuilders(unittest.TestCase):
         self.assertEqual(lengths.tolist(), [5, 4])
         self.assertEqual(residual.tolist(), [1, 0])
 
+    def test_candidate_tables_share_the_current_compressed_lengths(self):
+        backend, fm = self._backend()
+        fm.dsv41_prefill_index_lengths = {}
+        qli, qli_calls = _metadata_recorder((1024,))
+        qsli, qsli_calls = _metadata_recorder((1024,))
+        backend._dsv41_candidate_block_size = 8
+        backend._dsv41_candidate_topk_blocks = 16
+        with (
+            patch.object(backend, "_dsv41_candidate_ratio", return_value=2),
+            patch.object(backend, "_dsv41_has_candidate_consumers", return_value=True),
+            patch.object(DS41, "quant_lightning_indexer_metadata_dsl", qli),
+            patch.object(DS41, "quant_sparse_lightning_indexer_metadata_dsl", qsli),
+        ):
+            backend._dsv41_index_kernel_metadata(self._batch())
+        lengths, residual = fm.dsv41_prefill_index_lengths[2]
+        candidate = qli_calls[-1][1]
+        self.assertIs(candidate["seqused_k"], lengths)
+        self.assertIs(candidate["cmp_residual_k"], residual)
+        self.assertIs(qsli_calls[0][1]["seqused_k"], lengths)
+        self.assertIsNone(qsli_calls[0][1]["cmp_residual_k"])
+
     def test_qli_metadata_is_skipped_until_the_query_metadata_exists(self):
         # The index builder must not depend on the compress pass having run.
         backend, fm = self._backend()

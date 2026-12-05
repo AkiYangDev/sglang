@@ -2166,11 +2166,12 @@ class LowRatioCompressAscendBackendMixin:
             out[key] = metadata
 
         batch_size = int(forward_batch.batch_size)
+        cached_lengths = getattr(fm, "dsv41_prefill_index_lengths", None)
         for ratio in self._dsv41_low_ratios():
             cmp_lens = (kv_lens // ratio).to(torch.int32)
             residual = None if ratio == 1 else (kv_lens % ratio).to(torch.int32)
-            if getattr(fm, "dsv41_prefill_index_lengths", None) is not None:
-                fm.dsv41_prefill_index_lengths[ratio] = (cmp_lens, residual)
+            if cached_lengths is not None:
+                cached_lengths[ratio] = (cmp_lens, residual)
             keep(
                 f"c{ratio}a_qli_metadata",
                 ds41.quant_lightning_indexer_metadata_dsl(
@@ -2191,42 +2192,47 @@ class LowRatioCompressAscendBackendMixin:
                 ),
             )
         candidate_ratio = self._dsv41_candidate_ratio()
-        if candidate_ratio is not None:
-            block = self._dsv41_candidate_block_size
-            if block <= 0 or self._dsv41_candidate_topk_blocks <= 0:
-                raise RuntimeError(
-                    "DeepSeek-V4.1 has a candidate source layer but no "
-                    f"candidate_topk_blocks/candidate_block_size "
-                    f"({self._dsv41_candidate_topk_blocks}/{block})."
-                )
-            cmp_lens = (kv_lens // candidate_ratio).to(torch.int32)
-            # Level one publishes blocks, so its dispatch table is a separate
-            # instance from the plain per-ratio one.
-            keep(
-                f"c{candidate_ratio}a_qli_candidate_metadata",
-                ds41.quant_lightning_indexer_metadata_dsl(
-                    cu_seqlens_q=cu_seqlens_q,
-                    seqused_q=None,
-                    seqused_k=cmp_lens,
-                    cmp_residual_k=(
-                        None
-                        if candidate_ratio == 1
-                        else (kv_lens % candidate_ratio).to(torch.int32)
-                    ),
-                    batch_size=batch_size,
-                    num_heads_q=self._dsv4_index_n_heads,
-                    num_heads_k=1,
-                    head_dim=self._dsv4_index_head_dim,
-                    topk=self._dsv4_index_topk,
-                    mask_mode=3,
-                    cmp_ratio=candidate_ratio,
-                    layout_q="TND",
-                    layout_k="PA_BBND",
-                    candidate_topk_blocks=self._dsv41_candidate_topk_blocks,
-                    candidate_block_size=block,
-                ),
+        if candidate_ratio is None:
+            return out
+        block = self._dsv41_candidate_block_size
+        if block <= 0 or self._dsv41_candidate_topk_blocks <= 0:
+            raise RuntimeError(
+                "DeepSeek-V4.1 has a candidate source layer but no "
+                f"candidate_topk_blocks/candidate_block_size "
+                f"({self._dsv41_candidate_topk_blocks}/{block})."
             )
-        if candidate_ratio is not None and self._dsv41_has_candidate_consumers():
+        if cached_lengths is not None and candidate_ratio in cached_lengths:
+            cmp_lens, residual = cached_lengths[candidate_ratio]
+        else:
+            cmp_lens = (kv_lens // candidate_ratio).to(torch.int32)
+            residual = (
+                None
+                if candidate_ratio == 1
+                else (kv_lens % candidate_ratio).to(torch.int32)
+            )
+        # Level one publishes blocks, so its dispatch table is a separate
+        # instance from the plain per-ratio one.
+        keep(
+            f"c{candidate_ratio}a_qli_candidate_metadata",
+            ds41.quant_lightning_indexer_metadata_dsl(
+                cu_seqlens_q=cu_seqlens_q,
+                seqused_q=None,
+                seqused_k=cmp_lens,
+                cmp_residual_k=residual,
+                batch_size=batch_size,
+                num_heads_q=self._dsv4_index_n_heads,
+                num_heads_k=1,
+                head_dim=self._dsv4_index_head_dim,
+                topk=self._dsv4_index_topk,
+                mask_mode=3,
+                cmp_ratio=candidate_ratio,
+                layout_q="TND",
+                layout_k="PA_BBND",
+                candidate_topk_blocks=self._dsv41_candidate_topk_blocks,
+                candidate_block_size=block,
+            ),
+        )
+        if self._dsv41_has_candidate_consumers():
             # QSLI only needs a scheduling bound: the visible block count per row.
             visible_blocks = (
                 torch.div(
@@ -2240,10 +2246,12 @@ class LowRatioCompressAscendBackendMixin:
             keep(
                 f"c{candidate_ratio}a_qsli_metadata",
                 ds41.quant_sparse_lightning_indexer_metadata_dsl(
-                    candidate_block_length=visible_blocks.to(torch.int32).view(-1, 1),
+                    candidate_block_length=visible_blocks.to(torch.int32).view(
+                        -1, 1
+                    ),
                     cu_seqlens_q=cu_seqlens_q,
                     seqused_q=None,
-                    seqused_k=(kv_lens // candidate_ratio).to(torch.int32),
+                    seqused_k=cmp_lens,
                     cmp_residual_k=None,
                     batch_size=batch_size,
                     num_heads_q=self._dsv4_index_n_heads,
