@@ -1496,6 +1496,8 @@ class TestRotationGraftDecline(_TreeCoreBackendCase):
 
     def test_foreign_base_tail_declined(self):
         tree = _unified_tree(page_size=self.PS)
+        # Build two edges. The mismatch is one page into the second edge.
+        self._seed_chain(tree, list(range(4)), base=1)
         self._seed_chain(tree, list(range(12)), base=1)
         # Same 8-token prefix, different suffix, allocated under base 3.
         key = list(range(8)) + [90, 91, 92, 93]

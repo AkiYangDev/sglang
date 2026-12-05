@@ -1377,22 +1377,21 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         as the declined request stays on its own pages.
         """
         node = self.root_node
-        total_prefix_length = 0
-        while len(key) > 0:
-            child_key = key.child_key(self.page_size)
-            if child_key not in node.children:
+        offset = 0
+        key_len = len(key)
+        while offset < key_len:
+            child = node.children.get(key.child_key_at(offset, self.page_size))
+            if child is None:
                 break
-            child = node.children[child_key]
-            prefix_len = child.key.match(key, page_size=self.page_size)
+            prefix_len = child.key.match_at(key, offset, page_size=self.page_size)
             node = child
-            total_prefix_length += prefix_len
-            key = key[prefix_len:]
+            offset += prefix_len
             if prefix_len < len(child.key):
                 # The walk would split here; the fragment inherits this base.
                 break
         if node is self.root_node or node.rotation_base == rotation_base:
             return None
-        return total_prefix_length, node
+        return offset, node
 
     def resume_insert(self) -> InsertStepResult:
         """Continue the suspended insert after its step actions were executed."""
