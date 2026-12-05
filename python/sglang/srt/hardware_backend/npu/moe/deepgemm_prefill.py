@@ -11,11 +11,12 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import torch
 
-logger = logging.getLogger(__name__)
-
 if TYPE_CHECKING:
     from sglang.srt.layers.moe.moe_runner.base import MoeRunnerConfig
     from sglang.srt.layers.moe.token_dispatcher.ascend_ops import _MegaMoEState
+
+
+logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=1)
@@ -155,15 +156,8 @@ def pack_shared_weights(shared, routed_post_scale: float) -> PackedSharedExpert:
     return PackedSharedExpert(gate_up, down, routed_post_scale)
 
 
-def run_deepgemm_mega_moe(
-    x: torch.Tensor, config: MoeRunnerConfig, state: _MegaMoEState, sym_buffer
-) -> torch.Tensor:
-    """Stage local tokens and run MegaMoE on every rank."""
-    layer = config.layer
+def _stage_tile(x, topk_ids, topk_weights, sym_buffer) -> None:
     rows = x.shape[0]
-    if x.dtype != torch.bfloat16 or x.shape != (rows, config.hidden_size):
-        raise ValueError("DeepGEMM MegaMoE requires token-major BF16 activations")
-    routed_weights_prescaled = False
     if rows:
         quant, scales = torch.ops.npu.npu_dynamic_mx_quant(
             x.contiguous(),
@@ -177,14 +171,10 @@ def run_deepgemm_mega_moe(
         scale_dst = sym_buffer.x_sf[:rows]
         scale_dst.copy_(scales.contiguous().view(scale_dst.dtype).view_as(scale_dst))
         # MegaGate may already have written these rows in place.
-        if state.topk_ids.data_ptr() != sym_buffer.topk_idx.data_ptr():
-            sym_buffer.topk_idx[:rows].copy_(state.topk_ids)
-        # Only MegaGate's direct-write path supplies weights in this buffer.
-        routed_weights_prescaled = (
-            state.topk_weights.data_ptr() == sym_buffer.topk_weights.data_ptr()
-        )
-        if not routed_weights_prescaled:
-            sym_buffer.topk_weights[:rows].copy_(state.topk_weights)
+        if topk_ids.data_ptr() != sym_buffer.topk_idx.data_ptr():
+            sym_buffer.topk_idx[:rows].copy_(topk_ids)
+        if topk_weights.data_ptr() != sym_buffer.topk_weights.data_ptr():
+            sym_buffer.topk_weights[:rows].copy_(topk_weights)
     else:
         # A rank with no local tokens must still serve remote expert traffic.
         sym_buffer.x[:1].zero_()
@@ -192,27 +182,44 @@ def run_deepgemm_mega_moe(
         sym_buffer.topk_idx[:1].fill_(-1)
         sym_buffer.topk_weights[:1].zero_()
 
+
+def run_deepgemm_mega_moe(
+    x: torch.Tensor, config: MoeRunnerConfig, state: _MegaMoEState, sym_buffer
+) -> torch.Tensor:
+    rows = x.shape[0]
+    if x.dtype != torch.bfloat16 or x.shape != (rows, config.hidden_size):
+        raise ValueError("DeepGEMM Prefill requires token-major BF16 activations")
     output = x.new_empty((max(rows, 1), config.hidden_size))
+    mega_moe = get_deepgemm_ascend().fp8_fp4_mega_moe
+    layer = config.layer
+    gate_up = (layer.w13_weight, layer.w13_weight_scale_inv)
+    down = (layer.w2_weight, layer.w2_weight_scale_inv)
+
     shared = getattr(layer, "_ascend_shared_weights", None)
-    shared_args = (
-        {
-            "shared_l1_weights": shared.gate_up,
-            "shared_l2_weights": shared.down,
-            # MegaGate writes already-scaled weights directly into the buffer.
-            "shared_routed_post_scale": (
-                1.0 if routed_weights_prescaled else shared.routed_post_scale
-            ),
-        }
-        if shared is not None
-        else {}
-    )
-    get_deepgemm_ascend().fp8_fp4_mega_moe(
-        output,
-        (layer.w13_weight, layer.w13_weight_scale_inv),
-        (layer.w2_weight, layer.w2_weight_scale_inv),
-        sym_buffer,
-        **shared_args,
-        activation_clamp=config.swiglu_limit,
-        low_latency=state.low_latency,
-    )
+    shared_args = {}
+    if shared is not None:
+        # MegaGate direct writes already include the routed scale. Decide
+        # from the original routing before slicing tiles or switching buffers.
+        prescaled = rows > 0 and (
+            state.topk_weights.data_ptr() == sym_buffer.topk_weights.data_ptr()
+        )
+        shared_args = dict(
+            shared_l1_weights=shared.gate_up,
+            shared_l2_weights=shared.down,
+            shared_routed_post_scale=1.0 if prescaled else shared.routed_post_scale,
+        )
+
+    def run_tile(activations, ids, weights, out, workspace) -> None:
+        _stage_tile(activations, ids, weights, workspace)
+        mega_moe(
+            out,
+            gate_up,
+            down,
+            workspace,
+            **shared_args,
+            activation_clamp=config.swiglu_limit,
+            low_latency=state.low_latency,
+        )
+
+    run_tile(x, state.topk_ids, state.topk_weights, output, sym_buffer)
     return output if rows else output[:0]

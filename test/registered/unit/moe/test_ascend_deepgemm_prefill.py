@@ -14,6 +14,7 @@ from sglang.srt.hardware_backend.npu.moe.config import (
     _validate_deepgemm_prefill,
 )
 from sglang.srt.hardware_backend.npu.moe.mega_moe import run_mega_moe
+from sglang.srt.layers.moe.token_dispatcher.ascend_ops import _MegaMoEState
 from sglang.test.ci.ci_register import register_cpu_ci
 
 register_cpu_ci(est_time=3, suite="base-a-test-cpu")
@@ -252,7 +253,9 @@ class TestDeepGemmPrefill(unittest.TestCase):
         x = torch.ones(2, 64, dtype=torch.bfloat16)
         quant = torch.full_like(x, 3)
         scales = torch.tensor([[[127, 128]], [[130, 131]]], dtype=torch.uint8)
-        state = SimpleNamespace(
+        state = _MegaMoEState(
+            group=None,
+            buffer_capacity=4,
             topk_ids=torch.tensor([[1, 2], [3, 4]]),
             topk_weights=torch.tensor([[0.25, 0.75], [0.125, 0.875]]),
         )
@@ -317,8 +320,9 @@ class TestDeepGemmPrefill(unittest.TestCase):
                         result = run_mega_moe(
                             x,
                             config,
-                            SimpleNamespace(
-                                **vars(routing),
+                            _MegaMoEState(
+                                topk_ids=routing.topk_ids,
+                                topk_weights=routing.topk_weights,
                                 group=group,
                                 buffer_capacity=4,
                                 provider="deepgemm",
@@ -364,36 +368,45 @@ class TestDeepGemmPrefill(unittest.TestCase):
 
     def test_target_and_draft_reuse_separate_buffers_on_the_same_group(self):
         group = Mock()
-        state = SimpleNamespace(
+        x = torch.empty(1, 64, dtype=torch.bfloat16)
+        state = _MegaMoEState(
             group=group,
-            provider="deepgemm",
             buffer_capacity=8,
-            topk_ids=torch.empty(1, 2, dtype=torch.int32),
+            provider="deepgemm",
+            topk_ids=torch.zeros(1, 2, dtype=torch.int32),
+            topk_weights=torch.ones(1, 2),
         )
-        config = SimpleNamespace(
-            num_experts=16, hidden_size=64, intermediate_size_per_partition=64
-        )
-        x = torch.empty(1, 64)
         target, draft = object(), object()
         create_buffer = Mock(side_effect=[target, draft])
         with (
             patch.object(mega_moe, "get_buffer", return_value={}),
             patch.object(torch.distributed, "get_rank", return_value=0),
+            patch.object(deepgemm_prefill, "run_deepgemm_mega_moe") as launch,
             patch.object(
                 deepgemm_prefill,
                 "get_deepgemm_ascend",
                 return_value=SimpleNamespace(SymmBuffer=create_buffer),
             ),
         ):
-            # Fresh layer dispatchers must find the existing model registration.
             for is_draft in (False, True, False, True):
-                layer = SimpleNamespace(is_draft=is_draft, dispatcher=SimpleNamespace())
+                layer = SimpleNamespace(
+                    is_draft=is_draft,
+                    dispatcher=SimpleNamespace(),
+                    _deepgemm_prefill_weights_ready=True,
+                )
                 if not is_draft:
                     layer._ascend_shared_weights = object()
-                buffer = mega_moe._get_symm_buffer(
-                    layer, x, config, state, 4, torch.float8_e4m3fn, True
+                config = SimpleNamespace(
+                    layer=layer,
+                    num_experts=16,
+                    hidden_size=64,
+                    intermediate_size_per_partition=64,
+                    activation="silu",
+                    gemm1_alpha=None,
+                    gemm1_clamp_limit=None,
                 )
-                self.assertIs(buffer, draft if is_draft else target)
+                run_mega_moe(x, config, state)
+                self.assertIs(launch.call_args.args[3], draft if is_draft else target)
         slots = [
             call.kwargs["num_shared_experts"] for call in create_buffer.call_args_list
         ]
@@ -426,7 +439,12 @@ class TestDeepGemmPrefill(unittest.TestCase):
             out = deepgemm_prefill.run_deepgemm_mega_moe(
                 torch.empty(0, 64, dtype=torch.bfloat16),
                 SimpleNamespace(hidden_size=64, layer=layer, swiglu_limit=10.0),
-                SimpleNamespace(low_latency=False),
+                _MegaMoEState(
+                    group=None,
+                    buffer_capacity=4,
+                    topk_ids=torch.empty(0, 2, dtype=torch.int32),
+                    topk_weights=torch.empty(0, 2),
+                ),
                 sym_buffer,
             )
         provider.assert_called_once()

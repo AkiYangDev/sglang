@@ -104,7 +104,9 @@ def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35
                 max_recv_token_num=0,
                 **geometry,
             )
-        buffers[key] = _BufferRegistration(buffer, geometry, capacity, state.provider)
+        buffers[key] = _BufferRegistration(
+            buffer, geometry, capacity, state.provider
+        )
     else:
         buffer = registered.handle
         capacity_fits = (
@@ -361,7 +363,7 @@ def run_mega_moe(
             or config.gemm1_alpha is not None
             or config.gemm1_clamp_limit is not None
         ):
-            raise ValueError("DeepGEMM MegaMoE requires packed FP4 weights and SwiGLU")
+            raise ValueError("DeepGEMM Prefill requires packed FP4 weights and SwiGLU")
         buffer = _get_symm_buffer(
             config.layer, x, config, state, 4, torch.float8_e4m3fn, True
         )
