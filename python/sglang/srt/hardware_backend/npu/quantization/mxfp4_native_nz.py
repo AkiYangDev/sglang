@@ -165,6 +165,8 @@ def prepare_native_nz_from_deepgemm(
         backing, scales = _reorder_packed_expert(packed, scale, gate_up=gate_up)
         experts, blocks, block_n, k_bytes = packed.shape
         n = blocks * block_n
+        # Native GMM accepts a one-byte descriptor for each packed pair of
+        # FP4 weights. Borrowing the NZ bytes here does no FP8 conversion.
         weight = _borrow_npu_storage(
             backing,
             (experts, n, k_bytes),
