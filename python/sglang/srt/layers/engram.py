@@ -1866,7 +1866,9 @@ class EngramEmbedding(nn.Module):
         # shard_range splits on those boundaries, every received ID is local.
         # Reuse this private receive buffer for the shard-local IDs.
         ids_from_requesters.sub_(self.row_start)
-        vectors_for_requesters = self._dequant_device_rows(ids_from_requesters).contiguous()
+        vectors_for_requesters = self._dequant_device_rows(
+            ids_from_requesters
+        ).contiguous()
         del ids_from_requesters
 
         # The default SUM adds positive zeros from other owners. Preserve its
