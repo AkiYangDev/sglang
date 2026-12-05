@@ -1305,6 +1305,8 @@ class EngramTableBackend(Protocol):
 def _engram_column_exchange_phase(
     config: EngramConfig, columns_per_rank: Optional[int]
 ) -> Optional[str]:
+    # ALL_REDUCE is the configured lookup; eligible batches can route IDs to
+    # column owners instead. Other batches still need the configured fallback.
     prefill = envs.SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE.get()
     decode = envs.SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE.get()
     if (
@@ -1848,36 +1850,41 @@ class EngramEmbedding(nn.Module):
         """Route IDs to column owners and return BF16 rows in token order."""
         group = get_parallel().tp_group
         columns = self._cols_per_rank
-        # With one token the transposed layout is already contiguous.
-        send_ids = (
+        # Each peer receives its columns for all tokens from this requester.
+        # For one token the transpose is already contiguous.
+        ids_by_owner = (
             indices.reshape(rows, self.tp_size, columns)
             .transpose(0, 1)
             .contiguous()
             .view(-1)
         )
-        recv_ids = indices.new_empty((self.tp_size * rows, columns))
-        group.all_to_all_single(recv_ids.view(-1), send_ids)
-        del send_ids
+        ids_from_requesters = indices.new_empty((self.tp_size * rows, columns))
+        group.all_to_all_single(ids_from_requesters.view(-1), ids_by_owner)
+        del ids_by_owner
 
         # The hash limits each column's IDs to its table segment. Because
         # shard_range splits on those boundaries, every received ID is local.
         # Reuse this private receive buffer for the shard-local IDs.
-        recv_ids.sub_(self.row_start)
-        send_rows = self._dequant_device_rows(recv_ids).contiguous()
-        del recv_ids
+        ids_from_requesters.sub_(self.row_start)
+        vectors_for_requesters = self._dequant_device_rows(ids_from_requesters).contiguous()
+        del ids_from_requesters
 
         # The default SUM adds positive zeros from other owners. Preserve its
         # signed-zero behavior after the BF16 cast.
-        send_rows.add_(0.0)
-        recv_rows = torch.empty_like(send_rows)
-        group.all_to_all_single(recv_rows.view(-1), send_rows.view(-1))
-        del send_rows
+        vectors_for_requesters.add_(0.0)
+        # Exchange in the opposite direction: each owner returns only the
+        # vectors it looked up, in the same order as the incoming IDs.
+        vectors_from_owners = torch.empty_like(vectors_for_requesters)
+        group.all_to_all_single(
+            vectors_from_owners.view(-1), vectors_for_requesters.view(-1)
+        )
+        del vectors_for_requesters
         # [owner rank, token, column * dim] -> concatenate each token's columns.
-        width = columns * self.dim
+        width_per_owner = columns * self.dim
         return (
-            recv_rows.view(self.tp_size, rows, width)
+            vectors_from_owners.view(self.tp_size, rows, width_per_owner)
             .transpose(0, 1)
-            .reshape(rows, self.tp_size * width)
+            .reshape(rows, self.tp_size * width_per_owner)
         )
 
     def _dp_reduce_scatter_lookup(
