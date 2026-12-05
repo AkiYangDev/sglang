@@ -2092,6 +2092,7 @@ class LowRatioCompressAscendBackendMixin:
     def _dsv41_index_lengths(
         self, forward_batch: ForwardBatch, ratio: int
     ) -> tuple[torch.Tensor, Optional[torch.Tensor]]:
+        """Return full compressed groups and their uncompressed tail length."""
         cached = getattr(self.forward_metadata, "dsv41_prefill_index_lengths", None)
         if cached:
             return cached[ratio]
@@ -2203,24 +2204,24 @@ class LowRatioCompressAscendBackendMixin:
                 f"candidate_topk_blocks/candidate_block_size "
                 f"({self._dsv41_candidate_topk_blocks}/{block})."
             )
+        # Candidate QLI publishes block IDs for QSLI to score. They use
+        # separate dispatch tables, but count the same compressed KV groups.
         if cached_lengths is not None and candidate_ratio in cached_lengths:
-            cmp_lens, residual = cached_lengths[candidate_ratio]
+            candidate_kv_groups, candidate_tail_tokens = cached_lengths[candidate_ratio]
         else:
-            cmp_lens = (kv_lens // candidate_ratio).to(torch.int32)
-            residual = (
+            candidate_kv_groups = (kv_lens // candidate_ratio).to(torch.int32)
+            candidate_tail_tokens = (
                 None
                 if candidate_ratio == 1
                 else (kv_lens % candidate_ratio).to(torch.int32)
             )
-        # Level one publishes blocks, so its dispatch table is a separate
-        # instance from the plain per-ratio one.
         keep(
             f"c{candidate_ratio}a_qli_candidate_metadata",
             ds41.quant_lightning_indexer_metadata_dsl(
                 cu_seqlens_q=cu_seqlens_q,
                 seqused_q=None,
-                seqused_k=cmp_lens,
-                cmp_residual_k=residual,
+                seqused_k=candidate_kv_groups,
+                cmp_residual_k=candidate_tail_tokens,
                 batch_size=batch_size,
                 num_heads_q=self._dsv4_index_n_heads,
                 num_heads_k=1,
@@ -2235,7 +2236,7 @@ class LowRatioCompressAscendBackendMixin:
             ),
         )
         if self._dsv41_has_candidate_consumers():
-            # QSLI only needs a scheduling bound: the visible block count per row.
+            # QSLI's per-query block bound counts candidate blocks, not KV groups.
             visible_blocks = (
                 torch.div(
                     forward_batch.positions.reshape(-1) + candidate_ratio * block,
@@ -2253,7 +2254,7 @@ class LowRatioCompressAscendBackendMixin:
                     ),
                     cu_seqlens_q=cu_seqlens_q,
                     seqused_q=None,
-                    seqused_k=cmp_lens,
+                    seqused_k=candidate_kv_groups,
                     cmp_residual_k=None,
                     batch_size=batch_size,
                     num_heads_q=self._dsv4_index_n_heads,
