@@ -1302,35 +1302,46 @@ class EngramTableBackend(Protocol):
         """indices [..., n_hash_cols] -> bf16 [..., n_hash_cols, head_dim]."""
 
 
-def _engram_prefill_column_exchange_enabled(
+def _engram_column_exchange_phase(
     config: EngramConfig, columns_per_rank: Optional[int]
-) -> bool:
+) -> Optional[str]:
+    prefill = envs.SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE.get()
+    decode = envs.SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE.get()
     if (
-        not envs.SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE.get()
+        not (prefill or decode)
         or config.placement != EngramPlacement.GPU
+        or config.replication != EngramReplication.NONE
         or config.lookup != EngramLookup.ALL_REDUCE
         or not columns_per_rank
         or envs.SGLANG_SCHEDULER_SKIP_ALL_GATHER.get()
     ):
-        return False
+        return None
 
     from sglang.srt.hardware_backend.npu.utils import is_npu_arch35
 
     if not is_npu_arch35():
-        return False
+        return None
 
     parallel, disagg, execution = get_parallel(), get_disagg(), get_exec()
-    return (
+    if not (
         parallel.nnodes == 1
         and parallel.tp_size == parallel.attn_dp_size == 8
         and parallel.attn_cp_size == 1
-        and disagg.disaggregation_mode == "prefill"
         and not disagg.enable_pd_role_switch
-        and get_spec().speculative_algorithm is None
-        and execution.graph.cuda_graph_config.prefill.backend == Backend.DISABLED
         and not execution.overlap.enable_single_batch_overlap
         and not execution.overlap.enable_two_batch_overlap
-    )
+    ):
+        return None
+    if decode and disagg.disaggregation_mode == "decode":
+        return "decode"
+    if (
+        prefill
+        and disagg.disaggregation_mode == "prefill"
+        and get_spec().speculative_algorithm is None
+        and execution.graph.cuda_graph_config.prefill.backend == Backend.DISABLED
+    ):
+        return "prefill"
+    return None
 
 
 class EngramEmbedding(nn.Module):
@@ -1365,7 +1376,8 @@ class EngramEmbedding(nn.Module):
         self.tp_size = get_parallel().tp_size
         self.host_table: Optional[_HostTable] = None
         self._offload_backend: Optional[EngramTableBackend] = None
-        self._prefill_column_exchange = False
+        self._column_exchange_phase: Optional[str] = None
+        self._reported_decode_column_exchange = False
         # Engram.forward reads it before every lookup; the offload route never
         # stages (enable_scheduler_staging asserts a host_table).
         self.staged_by_scheduler = False
@@ -1409,7 +1421,7 @@ class EngramEmbedding(nn.Module):
         self.peer: Optional[_PeerShards] = None
         self.lookup = config.lookup
         self._cols_per_rank = cols_per_rank(len(column_bounds) - 1, self.tp_size)
-        self._prefill_column_exchange = _engram_prefill_column_exchange_enabled(
+        self._column_exchange_phase = _engram_column_exchange_phase(
             config, self._cols_per_rank
         )
         if config.replication == EngramReplication.GROUP_SHARDS:
@@ -1746,10 +1758,23 @@ class EngramEmbedding(nn.Module):
     ) -> torch.Tensor:
         """Look up the DP ranks' indices in the TP-sharded table."""
         assert forward_batch is not None, "the DP engram lookup needs the batch"
-        if self._prefill_column_exchange and (
+        if self._column_exchange_phase is not None and (
             rows := self._dp_column_exchange_rows(forward_batch)
         ):
             out = self._dp_column_exchange_lookup(indices, rows)
+            if (
+                self._column_exchange_phase == "decode"
+                and not self._reported_decode_column_exchange
+                and get_parallel().tp_rank == 0
+            ):
+                logger.info(
+                    "Engram Decode column exchange selected for %s (%d rows/rank)",
+                    "a graph bucket"
+                    if forward_batch.global_num_tokens_padded_cpu is None
+                    else "an eager batch",
+                    rows,
+                )
+                self._reported_decode_column_exchange = True
             return out.view(*indices.shape, self.dim)
 
         exchanges = (EngramLookup.REDUCE_SCATTER, EngramLookup.ALL_TO_ALL)
@@ -1771,24 +1796,43 @@ class EngramEmbedding(nn.Module):
         return out.view(*indices.shape, self.dim)
 
     def _dp_column_exchange_rows(self, forward_batch: ForwardBatch) -> int:
-        """Return the common real row count if all TP ranks can exchange columns."""
-        if (
-            not forward_batch.is_extend_in_batch
-            or forward_batch.dp_padding_mode is not DpPaddingMode.SUM_LEN
-            or world_dp_gather_enabled()
-        ):
+        """Choose once from TP-wide token metadata, never from rank-local counts."""
+        if world_dp_gather_enabled() or forward_batch.dp_padding_mode is None:
             return 0
 
-        # A padded batch can have equal physical widths despite unequal real
-        # rows. Use the same batch metadata on every rank to select the collective.
-        sizes = forward_batch.original_global_num_tokens_cpu
+        original = forward_batch.original_global_num_tokens_cpu
+        sizes = forward_batch.global_num_tokens_padded_cpu
+        capture = False
+        if self._column_exchange_phase == "prefill":
+            if (
+                not forward_batch.is_extend_in_batch
+                or forward_batch.dp_padding_mode is not DpPaddingMode.SUM_LEN
+            ):
+                return 0
+        elif original is None and sizes is None:
+            # Decode graph capture publishes the common bucket in global_num_tokens_cpu.
+            # Replay hashes the whole bucket with the captured mode, including padding.
+            mode = forward_batch.forward_mode
+            if not forward_batch.can_run_decode_cuda_graph or not (
+                mode.is_decode() or mode.is_target_verify()
+            ):
+                return 0
+            capture = True
+            sizes = forward_batch.global_num_tokens_cpu
+        elif forward_batch.is_extend_in_batch:
+            return 0
+
+        # Eager idle ranks can have pad rows with all-zero IDs. Use the baseline
+        # on every rank unless the actual row counts are equal with no padding.
         if (
             sizes is None
             or len(sizes) != self.tp_size
-            or forward_batch.global_num_tokens_padded_cpu != sizes
+            or (not capture and sizes != original)
         ):
             return 0
         rows = sizes[0]
+        if capture and forward_batch.global_dp_buffer_len != self.tp_size * rows:
+            return 0
         return rows if rows > 0 and sizes.count(rows) == self.tp_size else 0
 
     def _dp_column_exchange_lookup(
@@ -2077,18 +2121,24 @@ class Engram(nn.Module):
             layout=layout,
             storage=storage,
         )
-        if (
-            self.layer_hash_index == 0
-            and envs.SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE.get()
-            and get_parallel().tp_rank == 0
-        ):
-            logger.info(
-                "Engram Prefill column exchange: %s (disaggregation_mode=%s)",
-                "enabled for eligible batches"
-                if self.embed._prefill_column_exchange
-                else "inactive for this worker configuration",
-                get_disagg().disaggregation_mode,
-            )
+        if self.layer_hash_index == 0 and get_parallel().tp_rank == 0:
+            role = get_disagg().disaggregation_mode
+            prefill = envs.SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE.get()
+            decode = envs.SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE.get()
+            if prefill or decode:
+                requested = (
+                    "decode"
+                    if decode and (role == "decode" or not prefill)
+                    else "prefill"
+                )
+                logger.info(
+                    "Engram %s column exchange: %s (disaggregation_mode=%s)",
+                    requested.capitalize(),
+                    "enabled for eligible batches"
+                    if self.embed._column_exchange_phase == requested
+                    else "inactive for this worker configuration",
+                    role,
+                )
         n_hash_cols = (layout.max_ngram_size - 1) * layout.n_heads
         self.wkv = ReplicatedLinear(
             n_hash_cols * layout.head_dim,
