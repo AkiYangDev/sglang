@@ -2,7 +2,22 @@
 
 在目标机器的 **Linux aarch64 推理容器**里操作。先按 [复现说明](README.md#1-准备环境) 克隆仓库并进入 `sglang-950dt-repro`。本文的脚本路径都从这个仓库根目录算起，编译入口是 [`scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh`](build_deps.sh)。编译只需要 CPU、CANN Toolkit 和 Python 开发环境。模型权重、8 张空闲卡和绑核配置留给后面的 benchmark。
 
-## 1. 先准备容器里的基础软件
+## 常规编译
+
+容器已有匹配的 CANN Toolkit、Torch/torch-npu 和 Ascend Python 包时，[加载 CANN 环境后](README.md#1-准备环境)，在仓库根目录运行这一条。
+
+```bash
+bash scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh
+```
+
+看到 `DeepGEMM shared-input ABI and MXFP8 output extension loaded.`，就可以[设置权重和绑核](README.md#设置权重和绑核)。编译和跑分默认使用同一个仓库内依赖目录。只有需要改编译器、换存储目录或容器无法联网时，才展开下面对应的说明。
+
+本次在原 CANN 容器用固定的公开源码，从无构建产物的目录完成两份宿主扩展编译和动态加载，并用新产物通过 8K 启动预检。目标机器的八卡正式结果取决于目标环境。
+
+## 参考环境与编译细节
+
+<details>
+<summary>核对 CANN、Torch 和其他依赖版本</summary>
 
 建议使用已有的 CANN 9.3 推理镜像，并在之后跑 benchmark 的同一个 Python 环境编译。原机版本如下。Ascend 软件包用所在环境提供的 wheel，优先匹配这个组合。
 
@@ -51,7 +66,10 @@ PY
 
 环境有时通过 `PYTHONPATH` 引入平台提供的依赖，模块能找到但没有安装元数据。请按镜像或 wheel 清单核对实际版本。
 
-## 2. 从空目录构建
+</details>
+
+<details>
+<summary>脚本具体做什么、怎样保存日志和手动指定编译器</summary>
 
 在仓库根目录和同一个已加载 CANN 的 shell 执行。依赖和编译产物建议放持久盘，编译与跑分都使用同一个 `REPRO_DEPS`。
 
@@ -82,9 +100,16 @@ CXX="$host_bin/aarch64-target-linux-gnu-g++" \
 bash scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh 2>&1 | tee "$REPRO_WORK_DIR/build.log"
 ```
 
-## 3. 确认编译产物并进入预检
+</details>
 
-编译成功的最后一行是 `DeepGEMM shared-input ABI and MXFP8 output extension loaded.`。可以查看本次实际产物。
+<details>
+<summary>检查编译出来的动态库和 QLI 指纹</summary>
+
+```bash
+export REPRO_DEPS="${REPRO_DEPS:-$PWD/scripts/sglang_cann93_benchmark/.work-cann930/repro-deps}"
+```
+
+下面的命令可用于检查实际产物。自定义过 `REPRO_DEPS` 时沿用原值。
 
 ```bash
 find "$REPRO_DEPS/deepgemm/deep_gemm" -maxdepth 1 -name '_C*.so' -print
@@ -94,7 +119,12 @@ sha256sum "$REPRO_DEPS/qli/sgl_kernel_npu/implementation/cannbot-dsl/indexer/qua
 
 QLI 的 SHA-256 应为 `264c853de8c2a933abc4da5fbd2240165343a04cb0f881cbe034df63b35e97cb`。库加载成功后，[按 README 设置模型路径和本机绑核](README.md#1-准备环境)，再从仓库根目录执行 `bash scripts/sglang_cann93_benchmark/repro_950dt/run.sh --check 8192`。这一步由 Bisheng 验证设备编译所需的头文件并打印原生启动参数，正式 8K 才会占用八卡。
 
+</details>
+
 ## 内网容器怎么带入源码
+
+<details>
+<summary>容器无法访问 GitHub 时，按这里准备离线源码</summary>
 
 能联网的机器先打包公开源码。Git checkout 与编译机器的 CPU 架构无关，实际编译在目标容器完成。
 
@@ -118,7 +148,7 @@ test ! -e "$REPRO_DEPS/deepgemm" &&
   bash scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh
 ```
 
-本次在原 CANN 容器用固定的公开源码，从无构建产物的目录完成两份宿主扩展编译和动态加载，并用新产物通过 8K 启动预检。目标机器的八卡正式结果取决于目标环境。
+</details>
 
 ## 编译卡住时从哪里查
 

@@ -18,12 +18,7 @@
 
 在目标机器的 Linux aarch64 推理容器内执行。需要单机 8 张 UB 互联的 950DT、与宿主驱动匹配的 CANN 和 ATB，以及同一份 DeepSeek-V4.1-Flash-1017 checkpoint。优先使用已有的 CANN 9.3 推理镜像。
 
-| 组件 | 原机实测版本 |
-| --- | --- |
-| CANN 和 Python | `9.3.0-beta.1`，CPython `3.12.15` |
-| PyTorch | `torch 2.13.0+cpu`，`torch-npu 2.13.0` |
-| Ascend Python 包 | `sgl-kernel-npu 2026.11.0.post4`，`cannbot-dsl 0.8.0`，`cann_shmem 1.7.0` |
-| 编译环境 | C++20 host 编译器、Ninja、Python 开发头文件、DeepGEMM 构建依赖。原机设备 JIT 使用 GCC 11 标准库头文件 |
+[原机依赖版本和安装前自查](BUILD.md#参考环境与编译细节)
 
 ```bash
 git clone --depth 1 --branch repro/dsv41-perf-1202-base https://github.com/AkiYangDev/sglang.git sglang-950dt-repro
@@ -33,7 +28,21 @@ source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
 if [ -r /usr/local/Ascend/nnal/atb/set_env.sh ]; then
   source /usr/local/Ascend/nnal/atb/set_env.sh
 fi
+```
 
+### 编译依赖
+
+从仓库根目录执行下面这一条。脚本会拉取固定源码、准备 QLI、编译两份扩展，再验证动态库可以加载。
+
+```bash
+bash scripts/sglang_cann93_benchmark/repro_950dt/build_deps.sh
+```
+
+看到 `DeepGEMM shared-input ABI and MXFP8 output extension loaded.` 就可以继续。遇到内网无法拉源码、需要手动指定编译器或想把产物放到其他目录，再打开 [编译指南](BUILD.md#参考环境与编译细节)。
+
+### 设置权重和绑核
+
+```bash
 # 改成当前容器里实际挂载的权重目录。
 export MODEL_PATH=/path/to/DeepSeek-V4.1-Flash-1017
 test -r "$MODEL_PATH/config.json"
@@ -41,7 +50,7 @@ npu-smi info -t topo -i 0
 taskset -pc $$
 ```
 
-到这里先按 [编译指南](BUILD.md) 完成依赖构建。接下来按拓扑表的 CPU Affinity 给每张卡选 12 个连续的本地核。八段按 `ASCEND_RT_VISIBLE_DEVICES` 的设备顺序排列，每段都要落在 `taskset -pc $$` 显示的进程可用范围内，且彼此不重叠。比如设备列表的第一个值是 `0`，CPU 布局的第一段就绑定给 NPU 0。以下是原机的布局示例，换机时按实测拓扑调整。
+按拓扑表的 CPU Affinity 给每张卡选 12 个连续的本地核。八段按 `ASCEND_RT_VISIBLE_DEVICES` 的设备顺序排列，每段都要落在 `taskset -pc $$` 显示的进程可用范围内，且彼此不重叠。比如设备列表的第一个值是 `0`，CPU 布局的第一段就绑定给 NPU 0。以下是原机的布局示例，换机时按实测拓扑调整。
 
 ```bash
 export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
@@ -50,7 +59,7 @@ export P8_CPU_LAYOUT='144-155;156-167;48-59;60-71;72-83;84-95;168-179;180-191'
 
 ## 2. 先跑 8K，再跑全五档
 
-在上面克隆的 `sglang-950dt-repro` 根目录执行。沿用已经加载 CANN、设置好 `MODEL_PATH`、`P8_CPU_LAYOUT` 和 `REPRO_DEPS` 的同一个 shell。
+在上面克隆的 `sglang-950dt-repro` 根目录执行。沿用已经加载 CANN、设置好 `MODEL_PATH` 和 `P8_CPU_LAYOUT` 的同一个 shell。编译时如果自定义了 `REPRO_DEPS`，这里也用同一路径。
 
 脚本路径为 [`scripts/sglang_cann93_benchmark/repro_950dt/run.sh`](run.sh)。
 
