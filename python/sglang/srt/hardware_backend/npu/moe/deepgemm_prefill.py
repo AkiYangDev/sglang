@@ -201,6 +201,8 @@ def run_deepgemm_mega_moe(
                 run_tile(
                     empty_x, state.topk_ids, state.topk_weights, idle_output, workspace
                 )
+        # Finish local device work before announcing completion to peers.
+        # This also fences the final (possibly unpaired) tile before the next layer.
         stream.synchronize()
         dist.barrier(group=state.tile_cpu_group)
     return output if rows else output[:0]
