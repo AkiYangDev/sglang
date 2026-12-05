@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import unittest
+from types import SimpleNamespace
 
 import torch
 
 from sglang.srt.hardware_backend.npu.quantization.mxfp4_native_nz import (
     _reorder_packed_expert,
+    _validate_packed_expert,
     prepare_native_nz_from_deepgemm,
 )
 from sglang.test.ci.ci_register import register_cpu_ci
@@ -89,11 +91,16 @@ class TestAscendMXFP4NativeNZ(unittest.TestCase):
         ):
             with self.subTest(shape=invalid_weight.shape, gate_up=gate_up):
                 with self.assertRaises(ValueError):
-                    _reorder_packed_expert(
+                    _validate_packed_expert(
                         invalid_weight, invalid_scale, gate_up=gate_up
                     )
         with self.assertRaisesRegex(ValueError, "requires Ascend NPU"):
             prepare_native_nz_from_deepgemm(weight, scale, gate_up=True)
+
+    def test_invalid_layout_is_rejected_before_touching_npu(self):
+        packed = SimpleNamespace(device=SimpleNamespace(type="npu"), ndim=3)
+        with self.assertRaisesRegex(ValueError, "contiguous Ascend DeepGEMM"):
+            prepare_native_nz_from_deepgemm(packed, None, gate_up=False)
 
     def test_contiguous_expert_slice_produces_zero_offset_backing(self):
         # With one N block, the byte permutation can leave a contiguous view.

@@ -30,9 +30,9 @@ class NativeMXFP4ExpertWeight:
         self.scale.record_stream(stream)
 
 
-def _reorder_packed_expert(
+def _validate_packed_expert(
     packed: torch.Tensor, scale: torch.Tensor, *, gate_up: bool
-) -> tuple[torch.Tensor, torch.Tensor]:
+) -> None:
     if (
         packed.ndim != 4
         or packed.dtype != torch.int8
@@ -56,6 +56,13 @@ def _reorder_packed_expert(
     ):
         raise ValueError("DeepGEMM weights do not match the aligned MXFP4 NZ layout")
 
+
+def _reorder_packed_expert(
+    packed: torch.Tensor, scale: torch.Tensor, *, gate_up: bool
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Reorder a validated weight/scale pair without requantizing FP4 values."""
+    experts, n_blocks, rows_per_block, k_bytes = packed.shape
+    scale_pairs = k_bytes // _PACKED_BYTES_PER_SCALE_PAIR
     k_tiles = k_bytes // _PACKED_BYTES_PER_SCALE
     weight_bytes = packed.view(torch.uint8).view(
         experts, n_blocks, k_tiles, rows_per_block, _PACKED_BYTES_PER_SCALE
@@ -171,10 +178,14 @@ def prepare_native_nz_from_deepgemm(
 
     `gate_up` identifies a W13 matrix whose N blocks interleave gate and up
     halves. W2 uses a single matrix. The caller can reuse the result across
-    all AllToAllV tiles for the same layer.
+    all AllToAllV tiles for the same layer. On a side stream, order the
+    input producer before packing and keep the source weights alive until
+    packing finishes, or record the source allocations on the packing stream.
     """
     if packed.device.type != "npu":
         raise ValueError("Direct MXFP4 NZ packing requires Ascend NPU weights")
+    # Reject malformed inputs before probing the device or enqueueing copies.
+    _validate_packed_expert(packed, scale, gate_up=gate_up)
     with torch.npu.device(packed.device):
         if torch.npu.is_current_stream_capturing():
             raise RuntimeError("Direct MXFP4 NZ packing requires eager execution")
