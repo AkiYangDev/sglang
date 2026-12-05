@@ -104,9 +104,7 @@ def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35
                 max_recv_token_num=0,
                 **geometry,
             )
-        buffers[key] = _BufferRegistration(
-            buffer, geometry, capacity, state.provider
-        )
+        buffers[key] = _BufferRegistration(buffer, geometry, capacity, state.provider)
     else:
         buffer = registered.handle
         capacity_fits = (
@@ -354,7 +352,7 @@ def run_mega_moe(
 ) -> torch.Tensor:
     if state.provider == "deepgemm":
         from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
-            run_deepgemm_prefill,
+            run_deepgemm_mega_moe,
         )
 
         if (
@@ -367,7 +365,7 @@ def run_mega_moe(
         buffer = _get_symm_buffer(
             config.layer, x, config, state, 4, torch.float8_e4m3fn, True
         )
-        return run_deepgemm_prefill(x, config, state, buffer)
+        return run_deepgemm_mega_moe(x, config, state, buffer)
 
     mega_moe, _ = _mega_moe_ops()
 

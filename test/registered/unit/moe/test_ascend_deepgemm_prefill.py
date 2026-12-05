@@ -89,6 +89,26 @@ class TestDeepGemmPrefill(unittest.TestCase):
                     ):
                         check()
 
+    def test_optional_mega_gate_checks_the_vendor_once(self):
+        check = deepgemm_prefill.has_deepgemm_mega_gate
+        self.addCleanup(check.cache_clear)
+        for vendor, supported in (
+            (None, False),
+            (SimpleNamespace(), False),
+            (SimpleNamespace(bf16_mega_gate=1), False),
+            (SimpleNamespace(bf16_mega_gate=Mock()), True),
+        ):
+            check.cache_clear()
+            with (
+                self.subTest(vendor=vendor),
+                patch.dict(sys.modules, {"deep_gemm": vendor}),
+                patch.object(deepgemm_prefill.logger, "warning") as warn,
+            ):
+                self.assertEqual(check(), supported)
+                self.assertEqual(check(), supported)
+                self.assertEqual(check.cache_info().misses, 1)
+                self.assertEqual(warn.call_count, int(not supported))
+
     def test_shared_fp8_scale_pairs_stay_with_the_output_channel(self):
         def linear(k, n):
             data = torch.arange(k * n).remainder(251).byte().reshape(k, n)
@@ -306,6 +326,11 @@ class TestDeepGemmPrefill(unittest.TestCase):
                             ),
                         )
                         self.assertIs(result, run.call_args.args[0])
+                        routed_l1, routed_l2 = run.call_args.args[1:3]
+                        self.assertIs(routed_l1[0], layer.w13_weight)
+                        self.assertIs(routed_l1[1], layer.w13_weight_scale_inv)
+                        self.assertIs(routed_l2[0], layer.w2_weight)
+                        self.assertIs(routed_l2[1], layer.w2_weight_scale_inv)
                         args = run.call_args.kwargs
                         self.assertEqual(args["low_latency"], low_latency)
                         self.assertEqual(args["shared_routed_post_scale"], scale)
@@ -398,10 +423,10 @@ class TestDeepGemmPrefill(unittest.TestCase):
             "get_deepgemm_ascend",
             return_value=SimpleNamespace(fp8_fp4_mega_moe=run),
         ) as provider:
-            out = deepgemm_prefill.run_deepgemm_prefill(
+            out = deepgemm_prefill.run_deepgemm_mega_moe(
                 torch.empty(0, 64, dtype=torch.bfloat16),
                 SimpleNamespace(hidden_size=64, layer=layer, swiglu_limit=10.0),
-                SimpleNamespace(),
+                SimpleNamespace(low_latency=False),
                 sym_buffer,
             )
         provider.assert_called_once()

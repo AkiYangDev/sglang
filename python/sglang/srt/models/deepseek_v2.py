@@ -1616,9 +1616,11 @@ class DeepseekV2MoE(nn.Module):
         input_ids_global: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         shared_output = None
-        if self._fuse_ascend_shared_expert and not hasattr(
-            self.experts, "_ascend_shared_weights"
+        if (
+            self._fuse_ascend_shared_expert
+            and getattr(self.experts, "_ascend_shared_weights", None) is None
         ):
+            # The shared linears must reach their final NPU layout before packing.
             from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
                 pack_shared_weights,
             )
@@ -1682,8 +1684,8 @@ class DeepseekV2MoE(nn.Module):
         if routing is not None:
             if routing.in_buffer:
                 # run_mega_gate wrote the physical ids/weights straight into the
-                # AscendOps DeepGEMM SymmBuffer; hand those views to the
-                # dispatcher so run_deepgemm_prefill can skip its copy.
+                # AscendOps DeepGEMM SymmBuffer; pass the views to the dispatcher
+                # so the MegaMoE adapter can skip that copy.
                 rows = hidden_states.shape[0]
                 topk_output = StandardTopKOutput(
                     gate_buf.topk_weights[:rows],
@@ -1706,7 +1708,11 @@ class DeepseekV2MoE(nn.Module):
                 if getattr(self, "is_hash", False)
                 else {}
             )
-            topk_output = self.topk(hidden_states, router_logits, **topk_kwargs)
+            topk_output = self.topk(
+                hidden_states,
+                router_logits,
+                **topk_kwargs,
+            )
         else:
             topk_output = self.topk.empty_topk_output(
                 hidden_states.device,

@@ -38,8 +38,8 @@ The regular overlap scheduler can run with the fused Shared Expert. Add `--disab
 To additionally use MegaGate, set `SGLANG_OPT_DEEPGEMM_MEGA_GATE=1` before
 starting the worker. The pinned DeepGEMM-Ascend source exports `bf16_mega_gate`.
 If the installed build lacks this entry point, the worker uses the ordinary
-router and still fuses the shared expert. The worker also uses the ordinary
-router when a layer's batch exceeds
+router, logs a warning once, and still fuses the shared expert. The worker also
+uses the ordinary router when a layer's batch exceeds
 `SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK` (8,192 rows by default).
 
 ## Decode
@@ -54,6 +54,9 @@ implementation, then fall back to the native implementation if Recipes is absent
 Set the variable on every Decode node before launching the worker. The
 startup log reports `target_shared_expert=True` when fusion is selected.
 Set the variable to `0` or unset it for the routed-only DeepGEMM baseline.
+The local offline benchmark config selects DeepGEMM for both phases when
+using `--moe-provider deepgemm`. Set the same variable to enable shared
+fusion for its target model, including in a Prefill-only offline run.
 
 ```bash
 export SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT=1

@@ -1,13 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
-"""DeepGEMM-Ascend weight packing and execution for FP4 MegaMoE."""
+"""DeepGEMM-Ascend weight packing and execution for Prefill and Decode MegaMoE."""
 
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 from inspect import signature
+from types import ModuleType
 from typing import TYPE_CHECKING, NamedTuple
 
 import torch
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from sglang.srt.layers.moe.moe_runner.base import MoeRunnerConfig
@@ -15,17 +19,17 @@ if TYPE_CHECKING:
 
 
 @lru_cache(maxsize=1)
-def get_deepgemm_ascend():
+def get_deepgemm_ascend() -> ModuleType:
     """Resolve the optional Ascend provider only when it is requested."""
     try:
         import deep_gemm
         from deep_gemm.mega import inference
     except ImportError as exc:
         raise RuntimeError("Install DeepGEMM-Ascend for AscendOps DeepGEMM") from exc
+    symm_buffer = getattr(deep_gemm, "SymmBuffer", None)
     if (
-        getattr(deep_gemm, "SymmBuffer", None)
-        is not getattr(inference, "SymmBuffer", None)
-        or not callable(getattr(deep_gemm, "SymmBuffer", None))
+        not callable(symm_buffer)
+        or symm_buffer is not getattr(inference, "SymmBuffer", None)
         or not callable(getattr(deep_gemm, "transform_weights_for_mega_moe", None))
         or not callable(getattr(deep_gemm, "fp8_fp4_mega_moe", None))
     ):
@@ -57,12 +61,20 @@ def require_deepgemm_shared_expert() -> None:
         )
 
 
-def _expert_pair(
-    layer: torch.nn.Module, prefix: str
-) -> tuple[torch.nn.Parameter, torch.nn.Parameter]:
-    return getattr(layer, f"{prefix}_weight"), getattr(
-        layer, f"{prefix}_weight_scale_inv"
-    )
+@lru_cache(maxsize=1)
+def has_deepgemm_mega_gate() -> bool:
+    """Probe the independent optional router once per worker."""
+    try:
+        from deep_gemm import bf16_mega_gate
+    except ImportError:
+        bf16_mega_gate = None
+    if not callable(bf16_mega_gate):
+        logger.warning(
+            "Installed DeepGEMM does not export bf16_mega_gate. "
+            "Ascend MoE will use the standard router."
+        )
+        return False
+    return True
 
 
 def prepare_deepgemm_prefill_weights(layer: torch.nn.Module, *, up_first: bool) -> None:
@@ -71,8 +83,8 @@ def prepare_deepgemm_prefill_weights(layer: torch.nn.Module, *, up_first: bool) 
         raise ValueError("DeepGEMM Prefill requires gate-first FP4 checkpoint weights")
     if getattr(layer, "_deepgemm_prefill_weights_ready", False):
         raise RuntimeError("DeepGEMM Prefill weights can only be packed once")
-    gate_up = _expert_pair(layer, "w13")
-    down = _expert_pair(layer, "w2")
+    gate_up = (layer.w13_weight, layer.w13_weight_scale_inv)
+    down = (layer.w2_weight, layer.w2_weight_scale_inv)
     for weight, scale in (gate_up, down):
         if (
             weight.ndim != 3
@@ -143,13 +155,15 @@ def pack_shared_weights(shared, routed_post_scale: float) -> PackedSharedExpert:
     return PackedSharedExpert(gate_up, down, routed_post_scale)
 
 
-def run_deepgemm_prefill(
+def run_deepgemm_mega_moe(
     x: torch.Tensor, config: MoeRunnerConfig, state: _MegaMoEState, sym_buffer
 ) -> torch.Tensor:
+    """Stage local tokens and run MegaMoE on every rank."""
+    layer = config.layer
     rows = x.shape[0]
     if x.dtype != torch.bfloat16 or x.shape != (rows, config.hidden_size):
         raise ValueError("DeepGEMM MegaMoE requires token-major BF16 activations")
-    weights_in_buffer = False
+    routed_weights_prescaled = False
     if rows:
         quant, scales = torch.ops.npu.npu_dynamic_mx_quant(
             x.contiguous(),
@@ -165,10 +179,11 @@ def run_deepgemm_prefill(
         # MegaGate may already have written these rows in place.
         if state.topk_ids.data_ptr() != sym_buffer.topk_idx.data_ptr():
             sym_buffer.topk_idx[:rows].copy_(state.topk_ids)
-        weights_in_buffer = (
+        # Only MegaGate's direct-write path supplies weights in this buffer.
+        routed_weights_prescaled = (
             state.topk_weights.data_ptr() == sym_buffer.topk_weights.data_ptr()
         )
-        if not weights_in_buffer:
+        if not routed_weights_prescaled:
             sym_buffer.topk_weights[:rows].copy_(state.topk_weights)
     else:
         # A rank with no local tokens must still serve remote expert traffic.
@@ -178,14 +193,14 @@ def run_deepgemm_prefill(
         sym_buffer.topk_weights[:1].zero_()
 
     output = x.new_empty((max(rows, 1), config.hidden_size))
-    shared = getattr(config.layer, "_ascend_shared_weights", None)
+    shared = getattr(layer, "_ascend_shared_weights", None)
     shared_args = (
         {
             "shared_l1_weights": shared.gate_up,
             "shared_l2_weights": shared.down,
             # MegaGate writes already-scaled weights directly into the buffer.
             "shared_routed_post_scale": (
-                1.0 if weights_in_buffer else shared.routed_post_scale
+                1.0 if routed_weights_prescaled else shared.routed_post_scale
             ),
         }
         if shared is not None
@@ -193,11 +208,11 @@ def run_deepgemm_prefill(
     )
     get_deepgemm_ascend().fp8_fp4_mega_moe(
         output,
-        _expert_pair(config.layer, "w13"),
-        _expert_pair(config.layer, "w2"),
+        (layer.w13_weight, layer.w13_weight_scale_inv),
+        (layer.w2_weight, layer.w2_weight_scale_inv),
         sym_buffer,
         **shared_args,
         activation_clamp=config.swiglu_limit,
-        low_latency=getattr(state, "low_latency", False),
+        low_latency=state.low_latency,
     )
     return output if rows else output[:0]
