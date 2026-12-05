@@ -357,7 +357,7 @@ def run_mega_moe(
     if state.provider == "deepgemm":
         from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
             allocate_secondary_workspace,
-            run_deepgemm_prefill,
+            run_deepgemm_mega_moe,
         )
 
         if (
@@ -375,7 +375,7 @@ def run_mega_moe(
             if registered.secondary is None:
                 registered.secondary = allocate_secondary_workspace(registered.handle)
             secondary = registered.secondary
-        return run_deepgemm_prefill(
+        return run_deepgemm_mega_moe(
             x, config, state, registered.handle, secondary_workspace=secondary
         )
 

@@ -14,8 +14,6 @@ if TYPE_CHECKING:
     from sglang.srt.layers.moe.moe_runner.base import MoeRunnerConfig
     from sglang.srt.layers.moe.token_dispatcher.ascend_ops import _MegaMoEState
 
-logger = logging.getLogger(__name__)
-
 
 @lru_cache(maxsize=1)
 def get_deepgemm_ascend():
@@ -131,14 +129,14 @@ def allocate_secondary_workspace(primary):
         and secondary_start < primary_start + primary.num_bytes
     ):
         raise RuntimeError("DeepGEMM Prefill workspaces overlap")
-    logger.info(
+    logging.getLogger(__name__).info(
         "DeepGEMM Prefill registered a second workspace (%d bytes)",
         secondary.num_bytes,
     )
     return secondary
 
 
-def run_deepgemm_prefill(
+def run_deepgemm_mega_moe(
     x: torch.Tensor,
     config: MoeRunnerConfig,
     state: _MegaMoEState,
@@ -151,8 +149,9 @@ def run_deepgemm_prefill(
         raise ValueError("DeepGEMM Prefill requires token-major BF16 activations")
     output = x.new_empty((max(rows, 1), config.hidden_size))
     mega_moe = get_deepgemm_ascend().fp8_fp4_mega_moe
-    gate_up = _expert_pair(config.layer, "w13")
-    down = _expert_pair(config.layer, "w2")
+    layer = config.layer
+    gate_up = (layer.w13_weight, layer.w13_weight_scale_inv)
+    down = (layer.w2_weight, layer.w2_weight_scale_inv)
 
     def run_tile(activations, ids, weights, out, workspace) -> None:
         _stage_tile(activations, ids, weights, workspace)

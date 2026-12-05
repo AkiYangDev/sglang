@@ -14,6 +14,7 @@ from sglang.srt.hardware_backend.npu.moe.config import (
     AscendOpsConfig,
     _validate_deepgemm_prefill,
 )
+from sglang.srt.layers.moe.token_dispatcher.ascend_ops import _MegaMoEState
 from sglang.test.ci.ci_register import register_cpu_ci
 
 register_cpu_ci(est_time=3, suite="base-a-test-cpu")
@@ -139,9 +140,9 @@ class TestDeepGemmPrefill(unittest.TestCase):
         x = torch.ones(2, 64, dtype=torch.bfloat16)
         quant = torch.full_like(x, 3)
         scales = torch.tensor([[[127, 128]], [[130, 131]]], dtype=torch.uint8)
-        state = SimpleNamespace(
-            tile_count=1,
-            low_latency=False,
+        state = _MegaMoEState(
+            group=None,
+            buffer_capacity=4,
             topk_ids=torch.tensor([[1, 2], [3, 4]]),
             topk_weights=torch.tensor([[0.25, 0.75], [0.125, 0.875]]),
         )
@@ -166,7 +167,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 ),
             ),
         ):
-            result = deepgemm_prefill.run_deepgemm_prefill(
+            result = deepgemm_prefill.run_deepgemm_mega_moe(
                 x,
                 SimpleNamespace(
                     hidden_size=64, layer=_checkpoint_layer(), swiglu_limit=10.0
@@ -207,12 +208,12 @@ class TestDeepGemmPrefill(unittest.TestCase):
             "get_deepgemm_ascend",
             return_value=SimpleNamespace(fp8_fp4_mega_moe=run),
         ) as provider:
-            out = deepgemm_prefill.run_deepgemm_prefill(
+            out = deepgemm_prefill.run_deepgemm_mega_moe(
                 torch.empty(0, 64, dtype=torch.bfloat16),
                 SimpleNamespace(hidden_size=64, layer=layer, swiglu_limit=10.0),
-                SimpleNamespace(
-                    tile_count=1,
-                    low_latency=False,
+                _MegaMoEState(
+                    group=None,
+                    buffer_capacity=4,
                     topk_ids=torch.empty(0, 2, dtype=torch.int32),
                     topk_weights=torch.empty(0, 2),
                 ),
@@ -282,7 +283,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 return_value=SimpleNamespace(fp8_fp4_mega_moe=launch),
             ),
         ):
-            result = deepgemm_prefill.run_deepgemm_prefill(
+            result = deepgemm_prefill.run_deepgemm_mega_moe(
                 x,
                 SimpleNamespace(
                     hidden_size=64, layer=_checkpoint_layer(), swiglu_limit=10
@@ -406,7 +407,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
             num_topk=2,
             hidden=64,
             intermediate_hidden=128,
-            num_shared_experts=0,
+            num_shared_experts=1,
             num_bytes=1024,
             buffer=SimpleNamespace(data_ptr=lambda: 1024),
         )
@@ -429,7 +430,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 num_topk=2,
                 hidden=64,
                 intermediate_hidden=128,
-                num_shared_experts=0,
+                num_shared_experts=1,
             )
             secondary.buffer.data_ptr = lambda: 2000
             with self.assertRaisesRegex(RuntimeError, "workspaces overlap"):
@@ -437,21 +438,10 @@ class TestDeepGemmPrefill(unittest.TestCase):
 
     def test_model_parallel_teardown_releases_both_workspaces(self):
         events = []
-        group = object()
-        geometry = dict(
-            num_experts=16,
-            num_topk=2,
-            hidden=64,
-            intermediate_hidden=128,
-            dispatch_quant_mode=4,
-            dispatch_quant_out_dtype=torch.float8_e4m3fn,
-        )
+        group = Mock()
         primary = SimpleNamespace(destroy=lambda: events.append("primary"))
         secondary = SimpleNamespace(destroy=lambda: events.append("secondary"))
-        registered = mega_moe._BufferRegistration(
-            primary, geometry, 4096, "deepgemm", secondary
-        )
-        buffers = {group: registered}
+        buffers = {}
         resources = SimpleNamespace(buffers={mega_moe._BUFFER_NAME: buffers})
         config = SimpleNamespace(
             num_experts=16, hidden_size=64, intermediate_size_per_partition=128
@@ -464,6 +454,12 @@ class TestDeepGemmPrefill(unittest.TestCase):
         )
         with (
             patch.object(mega_moe, "get_buffer", return_value=buffers) as get_buffer,
+            patch.object(torch.distributed, "get_rank", return_value=0),
+            patch.object(
+                deepgemm_prefill,
+                "get_deepgemm_ascend",
+                return_value=SimpleNamespace(SymmBuffer=Mock(return_value=primary)),
+            ),
             patch.object(mega_moe, "get_resources", return_value=resources),
             patch.object(
                 torch,
@@ -475,25 +471,24 @@ class TestDeepGemmPrefill(unittest.TestCase):
             for _ in range(2):
                 layer = SimpleNamespace(dispatcher=SimpleNamespace())
                 for _ in range(2):
-                    self.assertIs(
-                        mega_moe._get_buffer_registration(
-                            layer,
-                            torch.empty(1, 64),
-                            config,
-                            state,
-                            4,
-                            torch.float8_e4m3fn,
-                            True,
-                        ),
-                        registered,
+                    registration = mega_moe._get_buffer_registration(
+                        layer,
+                        torch.empty(1, 64),
+                        config,
+                        state,
+                        4,
+                        torch.float8_e4m3fn,
+                        True,
                     )
+                    self.assertIs(registration, buffers[group])
+            registration.secondary = secondary
             self.assertEqual(get_buffer.call_count, 2)
             mega_moe.destroy_mega_moe_buffers()
             mega_moe.destroy_mega_moe_buffers()
         self.assertEqual(events, ["device done", "secondary", "primary"])
         self.assertEqual(buffers, {})
-        self.assertIsNone(registered.handle)
-        self.assertIsNone(registered.secondary)
+        self.assertIsNone(registration.handle)
+        self.assertIsNone(registration.secondary)
 
 
 if __name__ == "__main__":
