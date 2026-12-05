@@ -891,8 +891,9 @@ def _post_fusion(
             return _hip_flydsl_mega_mhc(y, residual, pre, post_mix, comb, next.hc)
         next_hc = next.hc
         y_fp8 = y_sf = moe_input = None
-        # Ascend MegaMoE shares the routed SF and rejects a separate shared SF,
-        # so the DeepGEMM MXFP8 / MegaMoE producers stay CUDA-only here.
+        # On Ascend, _stage_tile quantizes these normalized BF16 rows using
+        # CANN. Mega-mHC's FP8 epilogue uses its own block-scale rule; matching
+        # the routed buffer layout alone does not make the values interchangeable.
         if not _is_npu:
             if next.accepts_mxfp8_deepgemm and fused_mxfp8_rows(y.shape[0]):
                 y_fp8, y_sf = empty_deepgemm_mxfp8_pair(
