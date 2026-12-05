@@ -22,8 +22,9 @@ TODO: move dsv4 MHC into the same abstraction
 
 from __future__ import annotations
 
+import logging
 import os
-from functools import partial
+from functools import cache, partial
 from typing import Any, Callable, NamedTuple, Optional, Tuple, TypeAlias, Union
 
 import msgspec
@@ -63,6 +64,7 @@ _is_gfx95_supported = is_gfx95_supported()
 _is_hip = is_hip()
 _is_npu = is_npu()
 _is_xpu = is_xpu()
+logger = logging.getLogger(__name__)
 
 
 # The fused all-reduce epilogues have world-size-templated kernels for TP2 and TP4.
@@ -828,6 +830,75 @@ def _can_use_mega_mhc(cfg: HcConfig) -> bool:
     return get_platform().is_sm100
 
 
+@cache
+def _log_prefill_residual_reuse() -> None:
+    logger.info("Mega mHC residual reuse active for 32768 full prefill rows")
+
+
+class PrefillResidualBuffers:
+    """Own the writable residual slots of one 32K eager NPU forward."""
+
+    def __init__(self, initial: torch.Tensor) -> None:
+        self._initial = initial
+        self._other: Optional[torch.Tensor] = None
+        self._stream = torch.npu.current_stream(initial.device)
+        self._active = True
+
+    @classmethod
+    def for_forward(
+        cls, initial: torch.Tensor, cfg: HcConfig
+    ) -> Optional[PrefillResidualBuffers]:
+        if (
+            not _is_npu
+            or initial.shape != (32768, 4, 5120)
+            or initial.dtype != torch.bfloat16
+            or not initial.is_contiguous()
+            or initial.storage_offset() != 0
+            or is_in_prefill_graph_scope()
+            or torch.npu.is_current_stream_capturing()
+            or not _can_use_mega_mhc(cfg)
+        ):
+            return None
+        return cls(initial)
+
+    def output_for(
+        self, residual: torch.Tensor, sublayer_output: torch.Tensor
+    ) -> Optional[torch.Tensor]:
+        if not self._active:
+            return None
+        initial = self._initial
+        if (
+            torch.npu.is_current_stream_capturing()
+            or torch.npu.current_stream(initial.device) != self._stream
+        ):
+            # Returning to the original stream would not order other readers.
+            # Keep the buffers alive, but do not overwrite them again.
+            self._active = False
+            return None
+        if (
+            residual.shape != initial.shape
+            or residual.dtype != initial.dtype
+            or residual.device != initial.device
+            or sublayer_output.device != initial.device
+            or not residual.is_contiguous()
+            or residual.storage_offset() != 0
+        ):
+            return None
+
+        # The input and output residuals must have separate storage. An Engram
+        # update can supply a third residual; either owned slot is then free.
+        if residual.data_ptr() == initial.data_ptr():
+            if self._other is None:
+                self._other = torch.empty_like(initial)
+            output = self._other
+        else:
+            output = initial
+        if output.data_ptr() == sublayer_output.untyped_storage().data_ptr():
+            return None
+        _log_prefill_residual_reuse()
+        return output
+
+
 def _hip_flydsl_mega_mhc(
     y: torch.Tensor,
     residual: torch.Tensor,
@@ -885,6 +956,7 @@ def _post_fusion(
     residual: torch.Tensor,
     coefficients: HcTriplet,
     next: Optional[HcNextBoundary],
+    residual_buffers: Optional[PrefillResidualBuffers] = None,
 ) -> HcState:
     """Step 4 without a collective: the wide-tile kernel folds the next combine +
     norm in where it serves this seam, otherwise the pure post runs and the next
@@ -931,6 +1003,11 @@ def _post_fusion(
             y_fp8=y_fp8,
             y_gemm_sf=y_sf,
             moe_input=None if moe_input is None else moe_input.views(),
+            residual_out=(
+                residual_buffers.output_for(residual, y)
+                if residual_buffers is not None
+                else None
+            ),
         )
         if y_fp8 is not None:
             pair = deepgemm_mxfp8_linear_input(y_fp8, y_sf)
@@ -1002,6 +1079,7 @@ def run_attn_post(
     next: Optional[HcNextBoundary],
     world_size: int,
     precomputed: Optional[HcTriplet] = None,
+    residual_buffers: Optional[PrefillResidualBuffers] = None,
 ) -> HcState:
     """The attention post. An `AttnOutput` rides the collective kernel (which also
     folds ``next``'s norm); the attention may decline the handover even when asked,
@@ -1025,7 +1103,7 @@ def run_attn_post(
         )
         return HcState(updated, pre, HcNormed(normalized))
     coefficients = _compute_triplet(hc, residual, stats_stream, precomputed)
-    return _post_fusion(hc, out, residual, coefficients, next)
+    return _post_fusion(hc, out, residual, coefficients, next, residual_buffers)
 
 
 def run_moe_post(
@@ -1037,6 +1115,7 @@ def run_moe_post(
     next: Optional[HcNextBoundary],
     world_size: int,
     precomputed: Optional[HcTriplet] = None,
+    residual_buffers: Optional[PrefillResidualBuffers] = None,
 ) -> HcState:
     """The MoE post. A deferred finalize the push plane can carry rides the
     collective kernel (finalize + shared add + all-reduce, quantizing ``next``'s
@@ -1108,4 +1187,4 @@ def run_moe_post(
         ):
             out += pieces.shared
     coefficients = _compute_triplet(hc, residual, stats_stream, precomputed)
-    return _post_fusion(hc, out, residual, coefficients, next)
+    return _post_fusion(hc, out, residual, coefficients, next, residual_buffers)
