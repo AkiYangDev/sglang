@@ -62,13 +62,15 @@ def _reorder_packed_expert(
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Reorder a validated weight/scale pair without requantizing FP4 values."""
     experts, n_blocks, rows_per_block, k_bytes = packed.shape
-    scale_pairs = k_bytes // _PACKED_BYTES_PER_SCALE_PAIR
-    k_tiles = k_bytes // _PACKED_BYTES_PER_SCALE
+    scale_pairs_per_row = k_bytes // _PACKED_BYTES_PER_SCALE_PAIR
+    k_tiles_per_row = k_bytes // _PACKED_BYTES_PER_SCALE
+    # The stored shape folds K tiles into flat bytes. Restore those axes before
+    # permuting; k_bytes counts packed bytes, not individual FP4 values.
     weight_bytes = packed.view(torch.uint8).view(
-        experts, n_blocks, k_tiles, rows_per_block, _PACKED_BYTES_PER_SCALE
+        experts, n_blocks, k_tiles_per_row, rows_per_block, _PACKED_BYTES_PER_SCALE
     )
     scale_bytes = scale.view(torch.uint8).view(
-        experts, n_blocks, scale_pairs, rows_per_block, _SCALES_PER_PAIR
+        experts, n_blocks, scale_pairs_per_row, rows_per_block, _SCALES_PER_PAIR
     )
     # DeepGEMM stores K32 tiles (16 packed bytes) inside each N block.
     # CANN stores all N blocks for a K32 tile together. A W13 N block
@@ -86,7 +88,7 @@ def _reorder_packed_expert(
         scale_bytes = scale_bytes.transpose(2, 3)
 
     scales = scale_bytes.contiguous().view(
-        experts, n_blocks * rows_per_block, scale_pairs, _SCALES_PER_PAIR
+        experts, n_blocks * rows_per_block, scale_pairs_per_row, _SCALES_PER_PAIR
     )
     # The DeepGEMM packer adds 6 to valid E8M0 exponents and preserves 255.
     scales = torch.where(scales == _RESERVED_E8M0, scales, scales - _SCALE_BIAS)
@@ -95,6 +97,7 @@ def _reorder_packed_expert(
     # an offset slice in that case so the NZ descriptor starts at byte zero.
     if backing.storage_offset():
         backing = backing.clone()
+    # The GMM reads scales as [expert, K/64, output row, pair member].
     return backing, scales.transpose(1, 2)
 
 
@@ -192,13 +195,13 @@ def prepare_native_nz_from_deepgemm(
         npu_format = _checked_nz_format(packed.device)
         backing, scales = _reorder_packed_expert(packed, scale, gate_up=gate_up)
         experts, blocks, block_n, k_bytes = packed.shape
-        n = blocks * block_n
+        output_rows = blocks * block_n
         # Native GMM accepts a one-byte descriptor for each packed pair of
         # FP4 weights. Borrowing the NZ bytes here does no FP8 conversion.
         weight = _borrow_npu_storage(
             backing,
-            (experts, n, k_bytes),
-            (n * k_bytes, k_bytes, 1),
+            (experts, output_rows, k_bytes),
+            (output_rows * k_bytes, k_bytes, 1),
             torch.float8_e4m3fn,
             npu_format,
         ).transpose(-1, -2)
