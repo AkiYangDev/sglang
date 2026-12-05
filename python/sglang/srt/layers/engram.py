@@ -1377,7 +1377,7 @@ class EngramEmbedding(nn.Module):
         self.host_table: Optional[_HostTable] = None
         self._offload_backend: Optional[EngramTableBackend] = None
         self._column_exchange_phase: Optional[str] = None
-        self._reported_decode_column_exchange = False
+        self._log_first_column_exchange = False
         # Engram.forward reads it before every lookup; the offload route never
         # stages (enable_scheduler_staging asserts a host_table).
         self.staged_by_scheduler = False
@@ -1423,6 +1423,11 @@ class EngramEmbedding(nn.Module):
         self._cols_per_rank = cols_per_rank(len(column_bounds) - 1, self.tp_size)
         self._column_exchange_phase = _engram_column_exchange_phase(
             config, self._cols_per_rank
+        )
+        self._log_first_column_exchange = (
+            self._column_exchange_phase is not None
+            and tp_rank == 0
+            and (layout is None or layer_id == layout.layer_ids[0])
         )
         if config.replication == EngramReplication.GROUP_SHARDS:
             self.peer = _GroupShards(
@@ -1762,19 +1767,16 @@ class EngramEmbedding(nn.Module):
             rows := self._dp_column_exchange_rows(forward_batch)
         ):
             out = self._dp_column_exchange_lookup(indices, rows)
-            if (
-                self._column_exchange_phase == "decode"
-                and not self._reported_decode_column_exchange
-                and get_parallel().tp_rank == 0
-            ):
+            if self._log_first_column_exchange:
                 logger.info(
-                    "Engram Decode column exchange selected for %s (%d rows/rank)",
+                    "Engram %s column exchange selected for %s (%d rows/rank)",
+                    self._column_exchange_phase.capitalize(),
                     "a graph bucket"
                     if forward_batch.global_num_tokens_padded_cpu is None
                     else "an eager batch",
                     rows,
                 )
-                self._reported_decode_column_exchange = True
+                self._log_first_column_exchange = False
             return out.view(*indices.shape, self.dim)
 
         exchanges = (EngramLookup.REDUCE_SCATTER, EngramLookup.ALL_TO_ALL)
@@ -1800,39 +1802,44 @@ class EngramEmbedding(nn.Module):
         if world_dp_gather_enabled() or forward_batch.dp_padding_mode is None:
             return 0
 
-        original = forward_batch.original_global_num_tokens_cpu
-        sizes = forward_batch.global_num_tokens_padded_cpu
-        capture = False
+        live_rows = forward_batch.original_global_num_tokens_cpu
+        padded_rows = forward_batch.global_num_tokens_padded_cpu
         if self._column_exchange_phase == "prefill":
             if (
                 not forward_batch.is_extend_in_batch
                 or forward_batch.dp_padding_mode is not DpPaddingMode.SUM_LEN
             ):
                 return 0
-        elif original is None and sizes is None:
-            # Decode graph capture publishes the common bucket in global_num_tokens_cpu.
-            # Replay hashes the whole bucket with the captured mode, including padding.
-            mode = forward_batch.forward_mode
-            if not forward_batch.can_run_decode_cuda_graph or not (
-                mode.is_decode() or mode.is_target_verify()
-            ):
-                return 0
-            capture = True
-            sizes = forward_batch.global_num_tokens_cpu
+        elif live_rows is None and padded_rows is None:
+            return self._decode_graph_column_exchange_rows(forward_batch)
         elif forward_batch.is_extend_in_batch:
             return 0
 
         # Eager idle ranks can have pad rows with all-zero IDs. Use the baseline
         # on every rank unless the actual row counts are equal with no padding.
+        if live_rows != padded_rows:
+            return 0
+        return self._uniform_column_exchange_rows(live_rows)
+
+    def _decode_graph_column_exchange_rows(self, forward_batch: ForwardBatch) -> int:
+        # The Decode graph runner publishes a shared phase and fixed row counts.
+        # Replay hashes the padded bucket with that same captured phase.
+        mode = forward_batch.forward_mode
         if (
-            sizes is None
-            or len(sizes) != self.tp_size
-            or (not capture and sizes != original)
+            not forward_batch.can_run_decode_cuda_graph
+            or forward_batch.global_forward_mode != mode
+            or not (mode.is_decode() or mode.is_target_verify())
         ):
             return 0
-        rows = sizes[0]
-        if capture and forward_batch.global_dp_buffer_len != self.tp_size * rows:
+        rows = self._uniform_column_exchange_rows(forward_batch.global_num_tokens_cpu)
+        if forward_batch.global_dp_buffer_len != self.tp_size * rows:
             return 0
+        return rows
+
+    def _uniform_column_exchange_rows(self, sizes: Optional[list[int]]) -> int:
+        if sizes is None or len(sizes) != self.tp_size:
+            return 0
+        rows = sizes[0]
         return rows if rows > 0 and sizes.count(rows) == self.tp_size else 0
 
     def _dp_column_exchange_lookup(
@@ -1841,19 +1848,26 @@ class EngramEmbedding(nn.Module):
         """Route IDs to column owners and return BF16 rows in token order."""
         group = get_parallel().tp_group
         columns = self._cols_per_rank
-        # [token, owner rank, column] -> [owner rank, token, column].
-        send_ids = (
-            indices.reshape(rows, self.tp_size, columns).transpose(0, 1).contiguous()
-        )
-        recv_ids = torch.empty_like(send_ids)
-        group.all_to_all_single(recv_ids.view(-1), send_ids.view(-1))
+        # With one token, column order already matches owner rank order.
+        if rows == 1:
+            send_ids = indices.contiguous().view(-1)
+        else:
+            # [token, owner rank, column] -> [owner rank, token, column].
+            send_ids = (
+                indices.reshape(rows, self.tp_size, columns)
+                .transpose(0, 1)
+                .contiguous()
+                .view(-1)
+            )
+        recv_ids = indices.new_empty((self.tp_size * rows, columns))
+        group.all_to_all_single(recv_ids.view(-1), send_ids)
         del send_ids
 
         # The hash limits each column's IDs to its table segment. Because
         # shard_range splits on those boundaries, every received ID is local.
         # Reuse this private receive buffer for the shard-local IDs.
         recv_ids.sub_(self.row_start)
-        send_rows = self._dequant_device_rows(recv_ids.flatten(0, 1)).contiguous()
+        send_rows = self._dequant_device_rows(recv_ids).contiguous()
         del recv_ids
 
         # The default SUM adds positive zeros from other owners. Preserve its
@@ -1862,6 +1876,8 @@ class EngramEmbedding(nn.Module):
         recv_rows = torch.empty_like(send_rows)
         group.all_to_all_single(recv_rows.view(-1), send_rows.view(-1))
         del send_rows
+        if rows == 1:
+            return recv_rows.view(1, -1)
         # [owner rank, token, column * dim] -> concatenate each token's columns.
         width = columns * self.dim
         return (

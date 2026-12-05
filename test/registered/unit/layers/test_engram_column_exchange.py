@@ -36,7 +36,7 @@ class TestEngramColumnExchange(unittest.TestCase):
         self.embed.host_table = None
         self.embed._offload_backend = None
         self.embed.peer = None
-        self.embed._reported_decode_column_exchange = False
+        self.embed._log_first_column_exchange = False
         self.config = engram.EngramConfig(lookup=engram.EngramLookup.ALL_REDUCE)
         self.parallel = SimpleNamespace(
             nnodes=1, attn_cp_size=1, attn_dp_size=8, tp_size=8
@@ -284,6 +284,7 @@ class TestEngramColumnExchange(unittest.TestCase):
             with self.subTest(mode=mode):
                 self.batch = SimpleNamespace(
                     forward_mode=mode,
+                    global_forward_mode=mode,
                     is_extend_in_batch=False,
                     dp_padding_mode=engram.DpPaddingMode.MAX_LEN,
                     global_num_tokens_padded_cpu=None,
@@ -299,6 +300,62 @@ class TestEngramColumnExchange(unittest.TestCase):
             self.assertEqual(self.embed._dp_column_exchange_rows(self.batch), 0)
         with patch.object(self.batch, "global_num_tokens_cpu", [5] * 16):
             self.assertEqual(self.embed._dp_column_exchange_rows(self.batch), 0)
+        for missing_or_different in (None, ForwardMode.DECODE):
+            with patch.object(self.batch, "global_forward_mode", missing_or_different):
+                self.assertEqual(self.embed._dp_column_exchange_rows(self.batch), 0)
+        with patch.object(self.batch, "global_num_tokens_cpu", [5] * 7 + [4]):
+            self.assertEqual(self.embed._dp_column_exchange_rows(self.batch), 0)
+
+    def test_single_row_keeps_wire_order_and_aliases_contiguous_buffers(self):
+        self.embed.row_start = 0
+        dim, columns = self.embed.dim, self.embed._cols_per_rank
+        total_cols = self.embed.tp_size * columns
+        values = torch.arange(total_cols * dim, dtype=torch.bfloat16).view(-1, dim)
+        for indices in (
+            torch.arange(total_cols).view(1, -1),
+            torch.arange(2 * total_cols).view(1, -1)[:, ::2],
+        ):
+            with self.subTest(contiguous=indices.is_contiguous()):
+                group = _Group(
+                    [
+                        (indices.flatten(), torch.arange(total_cols)),
+                        (values.flatten(), values.flatten()),
+                    ]
+                )
+                self.parallel.tp_group = group
+                with (
+                    patch.object(
+                        self.embed,
+                        "_dequant_device_rows",
+                        return_value=values.view(-1, columns, dim).clone(),
+                    ),
+                    patch.object(
+                        group, "all_to_all_single", wraps=group.all_to_all_single
+                    ) as exchange,
+                ):
+                    out = self.embed._dp_column_exchange_lookup(indices, 1)
+                first, second = (call.args for call in exchange.call_args_list)
+                if indices.is_contiguous():
+                    self.assertEqual(first[1].data_ptr(), indices.data_ptr())
+                self.assertEqual(second[0].data_ptr(), out.data_ptr())
+                self.assertTrue(torch.equal(out, values.view(1, -1)))
+
+    def test_first_selection_is_logged_once(self):
+        self.embed._log_first_column_exchange = True
+        ids = torch.zeros((5, 24), dtype=torch.int64)
+        payload = torch.zeros((5, 24 * self.embed.dim), dtype=torch.bfloat16)
+        with (
+            self.assertLogs(engram.logger, level="INFO") as log,
+            patch.object(
+                self.embed, "_dp_column_exchange_lookup", return_value=payload
+            ),
+        ):
+            self.embed(ids, self.batch)
+            self.embed(ids, self.batch)
+        self.assertEqual(len(log.output), 1)
+        self.assertIn(
+            "Prefill column exchange selected for an eager batch", log.output[0]
+        )
 
     def test_eager_decode_uses_column_exchange_only_with_equal_live_rows(self):
         self.embed._column_exchange_phase = "decode"
