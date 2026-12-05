@@ -550,6 +550,8 @@ def main() -> None:
         profile_memory=args.profile_memory,
     )
     if args.coarse_war_barrier:
+        # The scheduler reads these in the worker subprocess. Set both before
+        # printing --check so the displayed values match what workers inherit.
         for name in WAR_ENV:
             os.environ[name] = "1"
     war_env = {name: os.environ[name] for name in WAR_ENV if name in os.environ}

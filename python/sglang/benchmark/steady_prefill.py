@@ -800,16 +800,29 @@ def summarize(
 
 def _first_token_record(output, prompt_digest: str) -> dict[str, Any]:
     meta = output["meta_info"]
-    ids = output["output_ids"]
-    top = meta.get("output_top_logprobs")
-    if len(ids) != 1 or not top or len(top) != 1 or len(top[0]) != 5:
+    output_ids = output["output_ids"]
+    # One row per generated token, each containing (logprob, token ID, text).
+    top_logprobs_by_step = meta.get("output_top_logprobs")
+    if (
+        len(output_ids) != 1
+        or not top_logprobs_by_step
+        or len(top_logprobs_by_step) != 1
+        or len(top_logprobs_by_step[0]) != 5
+    ):
         raise ValueError(f"Expected one output ID with five logprobs for {meta['id']}")
-    scores = [{"token": int(row[1]), "logprob": float(row[0])} for row in top[0]]
+    scores = [
+        {"token": int(row[1]), "logprob": float(row[0])}
+        for row in top_logprobs_by_step[0]
+    ]
     if len({row["token"] for row in scores}) != 5 or not all(
         math.isfinite(row["logprob"]) for row in scores
     ):
         raise ValueError(f"Invalid top-5 logprobs for {meta['id']}")
-    return {"prompt_sha256": prompt_digest, "token": int(ids[0]), "top_logprobs": scores}
+    return {
+        "prompt_sha256": prompt_digest,
+        "token": int(output_ids[0]),
+        "top_logprobs": scores,
+    }
 
 
 async def workload(
@@ -858,20 +871,20 @@ async def workload(
             )
 
     async def run_rank(rank: int, requests: list[list[int]]):
-        ids = [f"bench-{rank}-{i}" for i in range(len(requests))]
-        prompt_digests = None
+        request_ids = [f"bench-{rank}-{i}" for i in range(len(requests))]
+        pending_prompt_digests = None
         if prefix_digests is not None:
             # Each request on this rank starts with the same cached prefix.
             # Copy the hash state and add its suffix to get the full prompt hash.
-            prompt_digests = {}
-            for rid, prompt in zip(ids, requests, strict=True):
+            pending_prompt_digests = {}
+            for rid, prompt in zip(request_ids, requests, strict=True):
                 digest = prefix_digests[rank].copy()
                 digest.update(array("I", prompt[prefix_len:]))
-                prompt_digests[rid] = digest.hexdigest()
+                pending_prompt_digests[rid] = digest.hexdigest()
         outputs = await engine.async_generate(
             input_ids=requests,
             routed_dp_rank=rank,
-            rid=ids,
+            rid=request_ids,
             sampling_params={**sampling, "max_new_tokens": 1},
             **audit_kwargs,
         )
@@ -891,15 +904,17 @@ async def workload(
                     f"DP rank {rank}: prompt_tokens={prompt_tokens} "
                     f"!= input_len={args.input_len}"
                 )
-            if prompt_digests is not None:
+            if pending_prompt_digests is not None:
+                # Replies may arrive out of request order. Popping by ID also
+                # catches duplicate replies and leaves any missing IDs pending.
                 rid = meta["id"]
-                digest = prompt_digests.pop(rid, None)
+                digest = pending_prompt_digests.pop(rid, None)
                 if digest is None:
                     raise ValueError(f"Unexpected or duplicate audit response {rid}")
                 if meta.get("cached_tokens") != prefix_len:
                     raise ValueError(f"{rid}: expected {prefix_len} cached tokens")
                 audit[rid] = _first_token_record(output, digest)
-        if prompt_digests:
+        if pending_prompt_digests:
             raise ValueError(f"Missing first-token audit responses on DP rank {rank}")
 
     pause_epoch = 0
