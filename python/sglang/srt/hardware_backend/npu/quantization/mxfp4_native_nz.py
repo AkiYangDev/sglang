@@ -1,0 +1,175 @@
+"""Convert Ascend DeepGEMM expert weights directly to native CANN GMM layout."""
+
+from dataclasses import dataclass
+from functools import cache
+
+import torch
+
+_NZ_TILE_BYTES = 16
+_SCALE_BIAS = 6
+_RESERVED_E8M0 = 255
+
+
+@dataclass(frozen=True)
+class NativeMXFP4ExpertWeight:
+    """A transposed NZ weight, its E8M0 scales and the owning allocation.
+
+    Hold this object through GMM submission. On a different consumer stream,
+    wait for the preparation stream, then call `record_stream` before use.
+    """
+
+    weight: torch.Tensor
+    scale: torch.Tensor
+    _backing: torch.Tensor
+
+    def record_stream(self, stream: torch.Stream) -> None:
+        self._backing.record_stream(stream)
+        self.scale.record_stream(stream)
+
+
+def _reorder_packed_expert(
+    packed: torch.Tensor, scale: torch.Tensor, *, gate_up: bool
+) -> tuple[torch.Tensor, torch.Tensor]:
+    if (
+        packed.ndim != 4
+        or packed.dtype != torch.int8
+        or scale.dtype != torch.int16
+        or packed.device != scale.device
+        or not packed.is_contiguous()
+        or not scale.is_contiguous()
+    ):
+        raise ValueError(
+            "Expected contiguous Ascend DeepGEMM int8 weights and int16 scales"
+        )
+
+    experts, blocks, block_n, k_bytes = packed.shape
+    if (
+        not packed.numel()
+        or block_n % (_NZ_TILE_BYTES * (2 if gate_up else 1))
+        or k_bytes % (2 * _NZ_TILE_BYTES)
+        or scale.shape != (experts, blocks, k_bytes // 32, block_n)
+    ):
+        raise ValueError("DeepGEMM weights do not match the aligned MXFP4 NZ layout")
+
+    k_tiles = k_bytes // _NZ_TILE_BYTES
+    scale_groups = k_bytes // 32
+    weight_bytes = packed.view(torch.uint8)
+    scale_bytes = scale.view(torch.uint8)
+    # DeepGEMM stores K32 tiles (16 packed bytes) inside each N block.
+    # CANN stores all N blocks for a K32 tile together. A W13 N block
+    # contains a gate half followed by an up half, so move the halves
+    # outside the N block axis to restore the native gate-first order.
+    if gate_up:
+        half_n = block_n // 2
+        nz = weight_bytes.view(experts, blocks, k_tiles, 2, half_n, 16)
+        nz = nz.permute(0, 2, 3, 1, 4, 5)
+        scale_bytes = scale_bytes.view(experts, blocks, scale_groups, 2, half_n, 2)
+        scale_bytes = scale_bytes.permute(0, 3, 1, 4, 2, 5)
+    else:
+        nz = weight_bytes.view(experts, blocks, k_tiles, block_n, 16)
+        nz = nz.permute(0, 2, 1, 3, 4)
+        scale_bytes = scale_bytes.view(experts, blocks, scale_groups, block_n, 2)
+        scale_bytes = scale_bytes.permute(0, 1, 3, 2, 4)
+
+    scales = scale_bytes.contiguous().view(experts, blocks * block_n, scale_groups, 2)
+    # The DeepGEMM packer adds 6 to valid E8M0 exponents and preserves 255.
+    scales = torch.where(scales == _RESERVED_E8M0, scales, scales - _SCALE_BIAS)
+    return nz.contiguous().view(-1), scales.transpose(1, 2)
+
+
+def _borrow_npu_storage(
+    owner: torch.Tensor,
+    shape: tuple[int, ...],
+    stride: tuple[int, ...],
+    dtype: torch.dtype,
+    npu_format: int,
+) -> torch.Tensor:
+    import torch_npu
+
+    nbytes = owner.numel() * owner.element_size()
+    if owner.storage_offset() or nbytes > owner.untyped_storage().nbytes():
+        raise ValueError("Invalid storage extent for the borrowed MXFP4 descriptor")
+    storage = torch_npu._C._construct_storage_from_data_pointer(
+        owner.data_ptr(), owner.device, nbytes
+    )
+    borrowed = torch_npu._C._construct_NPU_Tensor_From_Storage_And_Metadata(
+        {
+            "dtype": dtype,
+            "size": shape,
+            "stride": stride,
+            "storage_offset": 0,
+            "npu_format": npu_format,
+        },
+        storage,
+    )
+    if (
+        borrowed.data_ptr() != owner.data_ptr()
+        or torch_npu.get_storage_size(borrowed) * borrowed.element_size() != nbytes
+    ):
+        raise RuntimeError("CANN MXFP4 descriptor does not match the backing storage")
+    return borrowed
+
+
+@cache
+def _checked_nz_format(device: torch.device) -> int:
+    import torch_npu
+
+    from sglang.srt.hardware_backend.npu.quantization.moe_utils import (
+        prepare_w4a8_mxfp_weight,
+    )
+    from sglang.srt.hardware_backend.npu.utils import NPUACLFormat
+
+    # Validate the custom FP4 cast contract once per device. Its physical
+    # layout is a torch-npu/CANN ABI, so do not assume the generic NZ enum
+    # gives the right descriptor for packed FP4 bytes.
+    n, k_bytes = 128, 160
+    generator = torch.Generator(device="cpu").manual_seed(23571)
+    raw = torch.randint(0, 256, (1, n, k_bytes), dtype=torch.uint8, generator=generator)
+    raw = raw.to(device)
+    scale = torch.full((1, n, k_bytes // 16), 120, dtype=torch.uint8, device=device)
+    native, _ = prepare_w4a8_mxfp_weight(
+        raw, scale, npu_format=NPUACLFormat.ACL_FORMAT_FRACTAL_NZ
+    )
+    if torch_npu.get_storage_size(native) * native.element_size() != raw.numel():
+        raise RuntimeError("CANN MXFP4 NZ requires unexpected padding")
+
+    expected = (
+        raw.view(1, n // 16, 16, k_bytes // 16, 16)
+        .permute(0, 3, 1, 2, 4)
+        .contiguous()
+        .view(-1)
+    )
+    native_bytes = _borrow_npu_storage(
+        native, (raw.numel(),), (1,), torch.uint8, NPUACLFormat.ACL_FORMAT_ND
+    )
+    if not torch.equal(native_bytes, expected):
+        raise RuntimeError("CANN MXFP4 NZ byte layout does not match the direct packer")
+    return torch.ops.npu.get_npu_format(native)
+
+
+def prepare_native_nz_from_deepgemm(
+    packed: torch.Tensor, scale: torch.Tensor, *, gate_up: bool
+) -> NativeMXFP4ExpertWeight:
+    """Prepare an eager native GMM weight from the Ascend DeepGEMM packer.
+
+    `gate_up` identifies a W13 matrix whose N blocks interleave gate and up
+    halves. W2 uses a single matrix. The caller can reuse the result across
+    all AllToAllV tiles for the same layer.
+    """
+    if packed.device.type != "npu":
+        raise ValueError("Direct MXFP4 NZ packing requires Ascend NPU weights")
+    with torch.npu.device(packed.device):
+        if torch.npu.is_current_stream_capturing():
+            raise RuntimeError("Direct MXFP4 NZ packing requires eager execution")
+        npu_format = _checked_nz_format(packed.device)
+        backing, scales = _reorder_packed_expert(packed, scale, gate_up=gate_up)
+        experts, blocks, block_n, k_bytes = packed.shape
+        n = blocks * block_n
+        weight = _borrow_npu_storage(
+            backing,
+            (experts, n, k_bytes),
+            (n * k_bytes, k_bytes, 1),
+            torch.float8_e4m3fn,
+            npu_format,
+        ).transpose(-1, -2)
+    return NativeMXFP4ExpertWeight(weight, scales, backing)
