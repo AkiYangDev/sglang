@@ -369,7 +369,8 @@ class AscendOpsDispatcher(BaseDispatcher):
         tile_cpu_group = None
         if is_deepgemm and is_prefill:
             rows_per_tile = self._fused_buffer_capacity
-            # Every rank must make the same decision before entering a fence.
+            # The busiest peer determines the number of launches. A rank
+            # that runs out of rows still serves remote experts in later tiles.
             if max_peer_rows > rows_per_tile:
                 tile_cpu_group = self._deepgemm_tile_cpu_group
                 if tile_cpu_group is None:
