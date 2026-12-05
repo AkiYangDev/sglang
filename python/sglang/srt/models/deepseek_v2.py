@@ -1047,7 +1047,7 @@ class DeepseekV2MoE(nn.Module):
                     require_deepgemm_shared_expert,
                 )
 
-                require_deepgemm_shared_expert()
+                require_deepgemm_shared_expert(distinct_input=envs.SGLANG_NPU_PREFILL_MOE_DISTINCT_SHARED_INPUT.get())
         # SGLANG_OPT_MOE_QUANT_ONCE eligibility, resolved lazily on first
         # forward (weights and runner are final by then). None = undecided.
         self._moe_quant_once: Optional[bool] = None
@@ -1631,7 +1631,8 @@ class DeepseekV2MoE(nn.Module):
                 else self.routed_scaling_factor
             )
             self.experts._ascend_shared_weights = pack_shared_weights(
-                self.shared_experts, routed_post_scale
+                self.shared_experts, routed_post_scale,
+                distinct_prefill_input=envs.SGLANG_NPU_PREFILL_MOE_DISTINCT_SHARED_INPUT.get(),
             )
         sbo_enabled_flag = self._fuse_shared_experts_inside_sbo and not self.is_nextn
         sbo_overlap_dispatch_flag = (

@@ -42,6 +42,28 @@ router, logs a warning once, and still fuses the shared expert. The worker also
 uses the ordinary router when a layer's batch exceeds
 `SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK` (8,192 rows by default).
 
+### Separate quantization for the local shared expert
+
+The routed FP4 experts and the replicated FP8 shared expert can require different activation scales. To use both policies in one MegaMoE call, build the following revision **in place of the two-patch build above**. It includes the routed-scaling changes and the optional local shared input.
+
+```bash
+git clone https://github.com/AkiYangDev/DeepGEMM-Ascend.git DeepGEMM-Ascend-shared-input
+cd DeepGEMM-Ascend-shared-input
+git checkout 8693dfcd4bf7ac6936b5a821352667a14b170321
+git submodule update --init --recursive
+python -m pip install --no-build-isolation .
+```
+
+Enable this on every rank before starting eager Prefill. For the unified offline engine, select target shared fusion as well.
+
+```bash
+export SGLANG_NPU_PREFILL_MOE_DISTINCT_SHARED_INPUT=1
+# Required when the offline engine config selects DeepGEMM for both phases.
+export SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT=1
+```
+
+On each nonempty Prefill tile, the routed workspace receives the floor-scale quantization (algorithm 1). Shared Linear1 reads a second FP8 input and its packed scales (algorithm 0). This adds one local quantization per tile. Keep the option unset for the original shared-fusion path. The option requires shared fusion, eager execution, and separate Prefill batches without speculative decoding.
+
 ## Decode
 
 The eight-NPU test used CANN 9.3.0-beta.1, torch-npu 2.13 and the Recipes

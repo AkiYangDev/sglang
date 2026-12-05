@@ -90,6 +90,132 @@ class TestDeepGemmPrefill(unittest.TestCase):
                     ):
                         check()
 
+    def test_vendor_requires_separate_shared_input_only_when_selected(self):
+        def legacy(*, shared_routed_post_scale=None):
+            pass
+
+        def current(*, shared_routed_post_scale=None, shared_input=None):
+            pass
+
+        def old_op():
+            """shared_routed_post_scale"""
+
+        def new_op():
+            """shared_routed_post_scale, shared_input"""
+
+        check = deepgemm_prefill.require_deepgemm_shared_expert
+        self.addCleanup(check.cache_clear)
+        for wrapper, extension in (
+            (legacy, new_op),
+            (current, old_op),
+            (current, new_op),
+        ):
+            vendor = SimpleNamespace(
+                fp8_fp4_mega_moe=wrapper, _C=SimpleNamespace(fp8_fp4_mega_moe=extension)
+            )
+            with (
+                self.subTest(wrapper=wrapper, extension=extension),
+                patch.object(
+                    deepgemm_prefill, "get_deepgemm_ascend", return_value=vendor
+                ),
+            ):
+                check.cache_clear()
+                check()
+                if wrapper is current and extension is new_op:
+                    check(distinct_input=True)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "shared_input"):
+                        check(distinct_input=True)
+
+    def test_distinct_input_uses_local_rows_and_packed_scale_pairs(self):
+        from sglang.srt.layers import dp_attention
+
+        layer = _checkpoint_layer()
+        x = torch.arange(3 * 128, dtype=torch.bfloat16).view(3, 128)
+        workspace = SimpleNamespace(
+            x=torch.zeros_like(x),
+            x_sf=torch.zeros(3, 2, dtype=torch.int16),
+            topk_idx=torch.full((3, 1), -1, dtype=torch.int32),
+            topk_weights=torch.zeros(3, 1),
+        )
+        config = SimpleNamespace(hidden_size=128, layer=layer, swiglu_limit=10.0)
+        calls = []
+
+        def quantize(rows, *, scale_alg, **kwargs):
+            calls.append((rows.clone(), scale_alg))
+            exponent = 2 if scale_alg == 1 else 7
+            return rows + exponent, torch.full(
+                (len(rows), 2, 2), exponent, dtype=torch.uint8
+            )
+
+        launch = Mock()
+        for enabled, extend, low_latency, rows, algorithms in (
+            (True, True, False, 3, [1, 0]),
+            (
+                True,
+                True,
+                True,
+                1,
+                [1, 0],
+            ),  # A short Prefill tail can use the low-latency kernel.
+            (True, True, False, 0, []),
+            (False, True, False, 3, [None]),
+            (True, False, False, 3, [None]),
+        ):
+            layer._ascend_shared_weights = deepgemm_prefill.PackedSharedExpert(
+                (1, 2),
+                (3, 4),
+                1.75,
+                distinct_prefill_input=enabled,
+            )
+            state = _MegaMoEState(
+                group=None,
+                buffer_capacity=3,
+                topk_ids=torch.zeros(rows, 1, dtype=torch.int32),
+                topk_weights=torch.ones(rows, 1),
+                low_latency=low_latency,
+            )
+            with (
+                self.subTest(enabled=enabled, extend=extend, rows=rows),
+                (
+                    patch.object(
+                        dp_attention, "get_is_extend_in_batch", return_value=extend
+                    )
+                ),
+                patch.object(
+                    torch.ops.npu,
+                    "npu_dynamic_mx_quant",
+                    side_effect=quantize,
+                    create=True,
+                ),
+                patch.object(
+                    deepgemm_prefill,
+                    "get_deepgemm_ascend",
+                    return_value=SimpleNamespace(fp8_fp4_mega_moe=launch),
+                ),
+            ):
+                calls.clear()
+                launch.reset_mock()
+                local = x[-rows:] if rows else x[:0]
+                out = deepgemm_prefill.run_deepgemm_mega_moe(
+                    local, config, state, workspace
+                )
+                launch.assert_called_once()
+                self.assertEqual(out.shape, local.shape)
+                self.assertEqual([algo for _, algo in calls], algorithms)
+                if algorithms == [1, 0]:
+                    self.assertTrue(all(torch.equal(src, local) for src, _ in calls))
+                    data, scales = launch.call_args.kwargs["shared_input"]
+                    torch.testing.assert_close(data, local + 7)
+                    torch.testing.assert_close(workspace.x[:rows], local + 2)
+                    self.assertEqual(scales.dtype, torch.int16)
+                    self.assertEqual(scales.shape, (rows, 2))
+                    self.assertTrue(scales.is_contiguous())
+                    self.assertTrue(scales.view(torch.uint8).eq(7).all())
+                    self.assertTrue(workspace.x_sf[:rows].view(torch.uint8).eq(2).all())
+                else:
+                    self.assertNotIn("shared_input", launch.call_args.kwargs)
+
     def test_optional_mega_gate_checks_the_vendor_once(self):
         check = deepgemm_prefill.has_deepgemm_mega_gate
         self.addCleanup(check.cache_clear)

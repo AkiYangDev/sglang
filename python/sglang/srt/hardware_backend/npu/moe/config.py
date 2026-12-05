@@ -283,6 +283,16 @@ def resolve_ascend_ops_speculative_draft(view: Any) -> dict:
         draft_json,
         prefill_only=_is_fixed_dspark_prefill(view, view.speculative_algorithm),
     )
+    if envs.SGLANG_NPU_PREFILL_MOE_DISTINCT_SHARED_INPUT.get() and (
+        not target.uses_deepgemm_shared_expert
+        or view.speculative_algorithm is not None
+        or view.enable_mixed_chunk
+        or view.disaggregation_mode == "decode"
+    ):
+        raise ValueError(
+            "Distinct shared input requires DeepGEMM shared expert Prefill "
+            "without speculative decoding or mixed Prefill/Decode batches"
+        )
     if target.fused_op_provider == "deepgemm":
         _validate_deepgemm_prefill(view, decode=target.decode == "fused_op")
     deepgemm_draft = has_draft and draft.fused_op_provider == "deepgemm"

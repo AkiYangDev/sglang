@@ -38,28 +38,27 @@ def get_deepgemm_ascend() -> ModuleType:
     return deep_gemm
 
 
-@lru_cache(maxsize=1)
-def require_deepgemm_shared_expert() -> None:
-    """Check the required Python and extension APIs before loading weights."""
+@lru_cache
+def require_deepgemm_shared_expert(*, distinct_input: bool = False) -> None:
+    """Check both sides of the vendor binding before loading the weights."""
     provider = get_deepgemm_ascend()
-    extension = getattr(provider, "_C", None)
-    moe = getattr(extension, "fp8_fp4_mega_moe", None)
+    moe = getattr(getattr(provider, "_C", None), "fp8_fp4_mega_moe", None)
     try:
-        shared_scale = (
-            "shared_routed_post_scale"
-            in signature(provider.fp8_fp4_mega_moe).parameters
-        )
+        parameters = signature(provider.fp8_fp4_mega_moe).parameters
     except (TypeError, ValueError):
-        shared_scale = False
-    if (
-        not shared_scale
-        or not callable(moe)
-        or "shared_routed_post_scale" not in (getattr(moe, "__doc__", None) or "")
-    ):
-        raise RuntimeError(
-            "DeepGEMM shared expert fusion requires the Shared Expert build. "
-            "Rebuild DeepGEMM-Ascend using 3rdparty/ascend/deepgemm/README.md."
-        )
+        parameters = {}
+    binding = getattr(moe, "__doc__", None) or ""
+    required = (
+        ("shared_routed_post_scale", "shared_input")
+        if distinct_input
+        else ("shared_routed_post_scale",)
+    )
+    for name in required:
+        if name not in parameters or not callable(moe) or name not in binding:
+            raise RuntimeError(
+                f"DeepGEMM shared expert fusion requires vendor support for {name}. "
+                "Rebuild DeepGEMM-Ascend using 3rdparty/ascend/deepgemm/README.md."
+            )
 
 
 @lru_cache(maxsize=1)
@@ -122,9 +121,12 @@ class PackedSharedExpert(NamedTuple):
     gate_up: tuple[torch.Tensor, torch.Tensor]
     down: tuple[torch.Tensor, torch.Tensor]
     routed_post_scale: float
+    distinct_prefill_input: bool = False
 
 
-def pack_shared_weights(shared, routed_post_scale: float) -> PackedSharedExpert:
+def pack_shared_weights(
+    shared, routed_post_scale: float, *, distinct_prefill_input: bool = False
+) -> PackedSharedExpert:
     """Convert the NPU linear layout [K,N] with paired E8M0 scales to MegaMoE."""
 
     def pair(linear):
@@ -153,10 +155,12 @@ def pack_shared_weights(shared, routed_post_scale: float) -> PackedSharedExpert:
     gate_up, down = get_deepgemm_ascend().transform_weights_for_mega_moe(
         pair(shared.gate_up_proj), pair(shared.down_proj)
     )
-    return PackedSharedExpert(gate_up, down, routed_post_scale)
+    return PackedSharedExpert(gate_up, down, routed_post_scale, distinct_prefill_input)
 
 
-def _stage_tile(x, topk_ids, topk_weights, sym_buffer) -> None:
+def _stage_tile(
+    x, topk_ids, topk_weights, sym_buffer, *, routed_scale_alg=None
+) -> None:
     rows = x.shape[0]
     if rows:
         quant, scales = torch.ops.npu.npu_dynamic_mx_quant(
@@ -165,7 +169,7 @@ def _stage_tile(x, topk_ids, topk_weights, sym_buffer) -> None:
             round_mode="rint",
             dst_type=torch.float8_e4m3fn,
             block_size=32,
-            scale_alg=None,
+            scale_alg=routed_scale_alg,
         )
         sym_buffer.x[:rows].copy_(quant)
         scale_dst = sym_buffer.x_sf[:rows]
@@ -209,14 +213,39 @@ def run_deepgemm_mega_moe(
             shared_routed_post_scale=1.0 if prescaled else shared.routed_post_scale,
         )
 
+    distinct_input = False
+    if shared is not None and shared.distinct_prefill_input:
+        from sglang.srt.layers.dp_attention import get_is_extend_in_batch
+
+        distinct_input = get_is_extend_in_batch()
+
     def run_tile(activations, ids, weights, out, workspace) -> None:
-        _stage_tile(activations, ids, weights, workspace)
+        options = shared_args
+        if distinct_input and activations.shape[0]:
+            activations = activations.contiguous()
+            # The native routed FP4 path uses floor scales. Local shared Linear1
+            # uses the default MXFP8 policy on the same BF16 activations.
+            _stage_tile(activations, ids, weights, workspace, routed_scale_alg=1)
+            data, scales = torch.ops.npu.npu_dynamic_mx_quant(
+                activations,
+                axis=1,
+                round_mode="rint",
+                dst_type=torch.float8_e4m3fn,
+                block_size=32,
+                scale_alg=0,
+            )
+            packed = (
+                scales.contiguous().view(torch.int16).view(activations.shape[0], -1)
+            )
+            options = dict(shared_args, shared_input=(data, packed))
+        else:
+            _stage_tile(activations, ids, weights, workspace)
         mega_moe(
             out,
             gate_up,
             down,
             workspace,
-            **shared_args,
+            **options,
             activation_clamp=config.swiglu_limit,
             low_latency=state.low_latency,
         )
