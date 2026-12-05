@@ -4554,6 +4554,7 @@ class DeepseekV4Model(nn.Module):
         # its producer update explicitly before these readers below.
         # mHC assumes full token rows per rank; LayerNorm SP needs its own path.
         assert not get_forward().sp_active
+        state = mhc.HcState(hidden_states)
         residual_buffers = None
         if (
             _is_npu
@@ -4568,7 +4569,6 @@ class DeepseekV4Model(nn.Module):
             residual_buffers = mhc.PrefillResidualBuffers.for_forward(
                 hidden_states, self.layers[self.start_layer].hc_cfg
             )
-        state = mhc.HcState(hidden_states)
         fused_step = _is_hip and _hip.fused_boundary_this_step(forward_batch)
         if _is_cuda:
             residual_batch.start(forward_batch)
