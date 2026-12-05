@@ -893,6 +893,8 @@ class PrefillResidualBuffers:
             output = self._other
         else:
             output = initial
+        # The sublayer can return an offset view into a slot. Compare storage
+        # bases so overwriting that slot cannot clobber a still-live input.
         if output.data_ptr() == sublayer_output.untyped_storage().data_ptr():
             return None
         _log_prefill_residual_reuse()
