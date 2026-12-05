@@ -458,9 +458,10 @@ class _InsertPhase(Enum):
 
 
 class _InsertWalkState(msgspec.Struct):
-    """Keep the page-aligned key and its KV indices across insert barriers.
+    """Keep the whole page-aligned request across insert steps and barriers.
 
-    total_prefix_length indexes the first unprocessed logical token in both.
+    key and value stay aligned to the start of the request. total_prefix_length
+    is the offset of the first unprocessed logical token in both.
     """
 
     phase: _InsertPhase
@@ -1323,12 +1324,12 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         if params.rotation_base is not None:
             conflict = self._rotation_conflict(key, params.rotation_base)
             if conflict is not None:
-                total_prefix_length, node = conflict
+                matched_len, last_matched_node = conflict
                 return InsertStepResult(
                     actions=[],
                     result=InsertResult(
-                        prefix_len=total_prefix_length,
-                        last_device_node=node.id,
+                        prefix_len=matched_len,
+                        last_device_node=last_matched_node.id,
                         rotation_tail_declined=True,
                         adopted_ranges={} if params.track_adopted_ranges else None,
                     ),
@@ -1351,47 +1352,34 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
     def _rotation_conflict(
         self, key: RadixKey, rotation_base: int
     ) -> Optional[tuple[int, UnifiedTreeNode]]:
-        """Logical-page KV sharding: refuse an insert that would splice two
-        rotation runs into one cached path.
+        """Return (matched length, last matched node) on a rotation conflict.
 
-        Read-only mirror of ``_insert_walk_step``'s matching. Returns
-        ``(matched_len, deepest_matched_node)`` when the chain this key lands on
-        was allocated under a different rotation base than the inserting
-        request's pages, else None.
+        Sharded KV readers expect one cyclic run of page owners along a cached
+        path. Pipelined requests can allocate the same prefix with different
+        rotation bases before either request writes it back.
 
-        Grafting across a base discontinuity would create a cached path whose
-        page owners are not one cyclic run — the padded-allgather / ``k // N``
-        translation contract — so later readers would crash on a negative pad or
-        silently read the wrong rank's scratch rows. Such a discontinuity means
-        two requests sharing a prefix were planned in pipelined batches before
-        either's insert landed, or the match was capped below the cached prefix.
-
-        Unlike the flat radix tree, the unified insert transfers page ownership
-        at three points, not just the tail graft: the tail leaf
-        (``_add_new_node``), an evicted node restored from the request's fresh
-        pages (``_unevict_node_on_insert``), and a component re-pointing a
-        matched node's Full value at the request's pages
-        (``update_component_on_insert_overlap``). All three are downstream of
-        this same predicate, so it is evaluated once, up front, and declines the
-        whole insert — which also keeps the walk's duplicate frees from running,
-        as the declined request stays on its own pages.
+        Match as in _insert_walk_step, without splitting nodes. Check before
+        overlap, eviction recovery, or tail insertion so a declined request
+        keeps its own KV slots.
         """
         node = self.root_node
-        offset = 0
-        key_len = len(key)
-        while offset < key_len:
-            child = node.children.get(key.child_key_at(offset, self.page_size))
+        request_offset = 0
+        request_len = len(key)
+        while request_offset < request_len:
+            child = node.children.get(key.child_key_at(request_offset, self.page_size))
             if child is None:
                 break
-            prefix_len = child.key.match_at(key, offset, page_size=self.page_size)
+            matched_in_node = child.key.match_at(
+                key, request_offset, page_size=self.page_size
+            )
             node = child
-            offset += prefix_len
-            if prefix_len < len(child.key):
-                # The walk would split here; the fragment inherits this base.
+            request_offset += matched_in_node
+            if matched_in_node < len(child.key):
+                # The matching fragment would inherit this node's rotation base.
                 break
         if node is self.root_node or node.rotation_base == rotation_base:
             return None
-        return offset, node
+        return request_offset, node
 
     def resume_insert(self) -> InsertStepResult:
         """Continue the suspended insert after its step actions were executed."""
@@ -1444,12 +1432,14 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         )
 
     def _insert_walk_step(self, state: _InsertWalkState) -> None:
-        """Process one walked node, appending its barrier actions to the state."""
-        key = state.key
-        offset = state.total_prefix_length
+        """Match one child at the request offset, or proceed to commit."""
+        request_key = state.key
+        request_offset = state.total_prefix_length
         node = (
-            state.node.children.get(key.child_key_at(offset, self.page_size))
-            if offset < len(key)
+            state.node.children.get(
+                request_key.child_key_at(request_offset, self.page_size)
+            )
+            if request_offset < len(request_key)
             else None
         )
         if node is None:
@@ -1459,7 +1449,9 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         # Under joint_lru an access to only the prefix keeps the suffix's recency.
         suffix_time = node.last_access_time if self.joint_lru is not None else None
         self._touch_node(node)
-        prefix_len = node.key.match_at(key, offset, page_size=self.page_size)
+        prefix_len = node.key.match_at(
+            request_key, request_offset, page_size=self.page_size
+        )
         if prefix_len < len(node.key):
             suffix = node
             node, action = self._split_node(node.key, node, prefix_len)
@@ -1470,13 +1462,15 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         node.priority = max(node.priority, state.priority)
 
         if node.evicted:
-            end = offset + prefix_len
+            node_end_in_request = request_offset + prefix_len
             self._unevict_node_on_insert(
                 node,
-                state.value[offset:end],
+                state.value[request_offset:node_end_in_request],
                 session_id=state.params.session_id,
             )
-            state.result.record_adopted_range(BASE_COMPONENT_TYPE, offset, end)
+            state.result.record_adopted_range(
+                BASE_COMPONENT_TYPE, request_offset, node_end_in_request
+            )
             # FULL was restored from the request's fresh KV. Aux
             # components (e.g. SWA) may still hold tombstones and need
             # to rebuild their value from the same slice.
@@ -1486,7 +1480,7 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
                 component.recover_after_unevict(
                     node=node,
                     prefix_len=prefix_len,
-                    total_prefix_len=offset,
+                    total_prefix_len=request_offset,
                     params=state.params,
                     result=state.result,
                     cache_actions=step_actions,
@@ -1500,60 +1494,67 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         self._insert_overlap_step(state)
 
     def _insert_overlap_step(self, state: _InsertWalkState) -> None:
-        """Claim overlapping slots after any backend-specific resource barrier."""
+        """Let components claim slots, then release the unclaimed duplicates."""
         node = state.overlap_node
         assert node is not None
         prefix_len = state.overlap_prefix_len
-        offset = state.total_prefix_length
-        value_slice = state.value[offset : offset + prefix_len]
-        consumed_from = prefix_len
+        request_offset = state.total_prefix_length
+        node_kv_indices = state.value[request_offset : request_offset + prefix_len]
+        # Components report where they first adopt slots within this node.
+        first_adopted_in_node = prefix_len
         for component in self.components:
-            comp_consumed_from = component.update_component_on_insert_overlap(
+            adopted_start = component.update_component_on_insert_overlap(
                 node=node,
                 prefix_len=prefix_len,
-                total_prefix_len=offset,
-                value_slice=value_slice,
+                total_prefix_len=request_offset,
+                value_slice=node_kv_indices,
                 params=state.params,
                 result=state.result,
                 cache_actions=state.pending_actions,
             )
-            consumed_from = min(consumed_from, comp_consumed_from)
+            first_adopted_in_node = min(first_adopted_in_node, adopted_start)
 
-        dup_start = max(0, state.params.prev_prefix_len - offset)
-        if dup_start < consumed_from and self._independent_windows:
-            # Each window component released its duplicate slices or rehomed them.
-            state.pending_actions.append(
-                FreeDeviceKVFullOnly([value_slice[dup_start:consumed_from]])
-            )
-        elif dup_start < consumed_from:
-            # Below the request's SWA eviction floor only FULL is still ours.
-            dup = value_slice[dup_start:consumed_from]
-            abs_start = offset + dup_start
-            swa_already_freed = min(
-                max(
-                    state.params.get_evicted_seqlen(self.slot_id(TREE_WINDOW))
-                    - abs_start,
-                    0,
-                ),
-                dup.numel(),
-            )
-            if swa_already_freed > 0:
-                state.pending_actions.append(
-                    FreeDeviceKVFullOnly([dup[:swa_already_freed]])
+        # The protected prefix is request-relative; slice duplicates within the node.
+        duplicate_start_in_node = max(0, state.params.prev_prefix_len - request_offset)
+        if duplicate_start_in_node < first_adopted_in_node:
+            duplicate_kv = node_kv_indices[
+                duplicate_start_in_node:first_adopted_in_node
+            ]
+            if self._independent_windows:
+                # Window components already handled their own slots.
+                state.pending_actions.append(FreeDeviceKVFullOnly([duplicate_kv]))
+            else:
+                # The SWA eviction boundary is in request coordinates.
+                duplicate_start_in_request = request_offset + duplicate_start_in_node
+                swa_evicted_until = state.params.get_evicted_seqlen(
+                    self.slot_id(TREE_WINDOW)
                 )
-            if swa_already_freed < dup.numel():
-                state.pending_actions.append(FreeDeviceKV([dup[swa_already_freed:]]))
+                duplicate_count = duplicate_kv.numel()
+                full_only_count = min(
+                    max(0, swa_evicted_until - duplicate_start_in_request),
+                    duplicate_count,
+                )
+                if full_only_count:
+                    state.pending_actions.append(
+                        FreeDeviceKVFullOnly([duplicate_kv[:full_only_count]])
+                    )
+                if full_only_count < duplicate_count:
+                    state.pending_actions.append(
+                        FreeDeviceKV([duplicate_kv[full_only_count:]])
+                    )
         self._finish_insert_walk_node(state, node, prefix_len)
 
     def _finish_insert_walk_node(
         self, state: _InsertWalkState, node: UnifiedTreeNode, prefix_len: int
     ) -> None:
+        """Advance the request offset past this node."""
         # Nodes this request already inserted were counted back then.
-        node_end = state.total_prefix_length + prefix_len
-        if node_end > state.params.inserted_len and self._inc_hit_count_and_check(node):
+        next_offset = state.total_prefix_length + prefix_len
+        past_inserted_prefix = next_offset > state.params.inserted_len
+        if past_inserted_prefix and self._inc_hit_count_and_check(node):
             state.pending_actions.append(self._insert_backup_action(state, node))
         state.node = node
-        state.total_prefix_length = node_end
+        state.total_prefix_length = next_offset
         state.overlap_node = None
         state.overlap_prefix_len = 0
         state.phase = _InsertPhase.WALK
@@ -1564,17 +1565,20 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         # value alone; auxiliary components (SWA, Mamba) may legitimately hold
         # only a tombstone for this span (e.g. the whole leaf is outside the SWA
         # window). Materialize it anyway so the Full KV stays cacheable.
-        offset = state.total_prefix_length
-        key, value = state.key, state.value
-        end = len(key)
-        if offset < end:
-            state.result.record_adopted_range(BASE_COMPONENT_TYPE, offset, end)
-            if offset:
-                key, value = key[offset:], value[offset:]
+        request_offset = state.total_prefix_length
+        request_len = len(state.key)
+        if request_offset < request_len:
+            state.result.record_adopted_range(
+                BASE_COMPONENT_TYPE, request_offset, request_len
+            )
+            suffix_key, suffix_kv_indices = state.key, state.value
+            if request_offset:
+                suffix_key = suffix_key[request_offset:]
+                suffix_kv_indices = suffix_kv_indices[request_offset:]
             state.target_node = self._add_new_node(
                 state.node,
-                key,
-                value,
+                suffix_key,
+                suffix_kv_indices,
                 priority=state.priority,
                 session_id=state.params.session_id,
                 rotation_base=state.params.rotation_base,
@@ -1587,7 +1591,7 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         # e.g. Mamba attaches mamba_value to the leaf node
         # All hooks run before their emitted actions execute; an action failure
         # fail-stops the process, so partial-commit state is never observed.
-        state.result.prefix_len = offset
+        state.result.prefix_len = request_offset
         state.result.last_device_node = state.target_node.id
         for component in self.components:
             component.commit_insert_component_data(
