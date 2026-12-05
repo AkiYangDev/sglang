@@ -143,6 +143,21 @@ class TestAscendOpsDispatcherContracts(CustomTestCase):
             counts.return_value = [1, 20000] * 4
             with self.assertRaisesRegex(ValueError, "unpadded DP row counts"):
                 dispatcher.dispatch(x, routes)
+            counts.return_value = [0, 4096] * 4
+            self.assertEqual(dispatcher.dispatch(x, routes).forward_state.tile_count, 1)
+            with self.assertRaisesRegex(ValueError, "DP reports a maximum of 4096"):
+                dispatcher._dispatch_fused_op(
+                    torch.empty(4097, 32), routes[0], routes[1], is_prefill=True
+                )
+            self.assertEqual(
+                dispatcher._dispatch_fused_op(
+                    torch.empty(1, 32), routes[0], routes[1], is_prefill=True
+                ).forward_state.tile_count,
+                1,
+            )
+            parallel.tp_group.cpu_group = None
+            with self.assertRaisesRegex(ValueError, "requires the TP CPU group"):
+                AscendOpsDispatcher(runner, ops)
 
     def _dispatcher_for_quant_mode(self, quant_config=None):
         dispatcher = AscendOpsDispatcher.__new__(AscendOpsDispatcher)

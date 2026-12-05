@@ -268,7 +268,10 @@ class AscendOpsDispatcher(BaseDispatcher):
                 raise ValueError(
                     "DeepGEMM Prefill tiling requires matching DP/EP ranks"
                 )
-            self._deepgemm_tile_cpu_group = parallel.tp_group.cpu_group
+            cpu_group = parallel.tp_group.cpu_group
+            if cpu_group is None:
+                raise ValueError("DeepGEMM Prefill tiling requires the TP CPU group")
+            self._deepgemm_tile_cpu_group = cpu_group
             prefill_workspace_rows = min(
                 prefill_workspace_rows, DEEPGEMM_PREFILL_TILE_ROWS
             )
@@ -355,7 +358,8 @@ class AscendOpsDispatcher(BaseDispatcher):
             and (dp_rows is None or len(dp_rows) != self.ep_size)
         ):
             raise RuntimeError("AscendOps DeepGEMM requires the full DP row counts")
-        max_rows = max(num_tokens, max(dp_rows or (), default=0))
+        max_peer_rows = max(dp_rows or (), default=0)
+        max_rows = max(num_tokens, max_peer_rows)
         if is_deepgemm and not is_prefill:
             capacity = min(capacity, 4096)
         if max_rows > capacity:
@@ -366,18 +370,28 @@ class AscendOpsDispatcher(BaseDispatcher):
             )
         tile_count = 1
         tile_cpu_group = None
-        if is_deepgemm and is_prefill and max_rows > self._fused_buffer_capacity:
-            tile_cpu_group = self._deepgemm_tile_cpu_group
-            if tile_cpu_group is None:
-                raise RuntimeError("DeepGEMM Prefill workspace is too small")
-            if dp_rows[self.ep_rank] != num_tokens or min(dp_rows) < 0:
-                raise ValueError(
-                    "DeepGEMM Prefill tiling requires unpadded DP row counts"
-                )
-            if torch.npu.is_current_stream_capturing():
-                raise RuntimeError("DeepGEMM Prefill tiling requires eager execution")
+        if is_deepgemm and is_prefill:
             rows_per_tile = self._fused_buffer_capacity
-            tile_count = (max_rows + rows_per_tile - 1) // rows_per_tile
+            # Every rank must make the same decision before entering a fence.
+            if max_peer_rows > rows_per_tile:
+                tile_cpu_group = self._deepgemm_tile_cpu_group
+                if tile_cpu_group is None:
+                    raise RuntimeError("DeepGEMM Prefill workspace is too small")
+                if dp_rows[self.ep_rank] != num_tokens or min(dp_rows) < 0:
+                    raise ValueError(
+                        "DeepGEMM Prefill tiling requires unpadded DP row counts"
+                    )
+                if torch.npu.is_current_stream_capturing():
+                    raise RuntimeError(
+                        "DeepGEMM Prefill tiling requires eager execution"
+                    )
+                tile_count = (max_peer_rows + rows_per_tile - 1) // rows_per_tile
+            elif num_tokens > rows_per_tile:
+                raise ValueError(
+                    f"DeepGEMM Prefill rank {self.ep_rank} has {num_tokens} rows, "
+                    f"but DP reports a maximum of {max_peer_rows} for a "
+                    f"{rows_per_tile}-row workspace"
+                )
         return AscendOpsDispatchOutput(
             hidden_states=hidden_states,
             hidden_states_scale=None,
