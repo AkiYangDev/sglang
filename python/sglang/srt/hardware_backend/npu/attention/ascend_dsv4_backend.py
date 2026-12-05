@@ -2095,6 +2095,8 @@ class LowRatioCompressAscendBackendMixin:
         cached = getattr(self.forward_metadata, "dsv41_prefill_index_lengths", None)
         if cached:
             return cached[ratio]
+        # Complete compressed groups index the KV cache. The remainder counts
+        # original tokens beyond the last full group; ratio 1 has no tail.
         kv_lens = self._dsv41_qli_kv_lens(forward_batch)
         compressed = (kv_lens // ratio).to(torch.int32)
         residual = None if ratio == 1 else (kv_lens % ratio).to(torch.int32)
