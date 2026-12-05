@@ -27,9 +27,12 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from array import array
 from collections.abc import Callable
+import hashlib
 import inspect
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -795,6 +798,20 @@ def summarize(
     return out
 
 
+def _first_token_record(output, prompt_digest: str) -> dict[str, Any]:
+    meta = output["meta_info"]
+    ids = output["output_ids"]
+    top = meta.get("output_top_logprobs")
+    if len(ids) != 1 or not top or len(top) != 1 or len(top[0]) != 5:
+        raise ValueError(f"Expected one output ID with five logprobs for {meta['id']}")
+    scores = [{"token": int(row[1]), "logprob": float(row[0])} for row in top[0]]
+    if len({row["token"] for row in scores}) != 5 or not all(
+        math.isfinite(row["logprob"]) for row in scores
+    ):
+        raise ValueError(f"Invalid top-5 logprobs for {meta['id']}")
+    return {"prompt_sha256": prompt_digest, "token": int(ids[0]), "top_logprobs": scores}
+
+
 async def workload(
     engine,
     args,
@@ -805,6 +822,12 @@ async def workload(
 ):
     prefix_len = args.input_len - args.suffix_len
     sampling = dict(temperature=0.3, top_p=0.95, top_k=1024, ignore_eos=True)
+    audit = {} if args.first_token_audit else None
+    audit_kwargs = {}
+    if audit is not None:
+        # Keep request staging and cache seeding from the native workload.
+        sampling.update(temperature=0.0, top_p=1.0, top_k=1)
+        audit_kwargs = dict(return_logprob=True, logprob_start_len=-1, top_logprobs_num=5)
 
     # Pre-generate deterministic prefixes in RAM before touching the Engine so
     # Python RNG / list construction never interleaves with NPU execution.
@@ -830,11 +853,21 @@ async def workload(
             )
 
     async def run_rank(rank: int, requests: list[list[int]]):
+        ids = [f"bench-{rank}-{i}" for i in range(len(requests))]
+        prompt_digests = (
+            {
+                rid: hashlib.sha256(array("I", prompt).tobytes()).hexdigest()
+                for rid, prompt in zip(ids, requests, strict=True)
+            }
+            if audit is not None
+            else None
+        )
         outputs = await engine.async_generate(
             input_ids=requests,
             routed_dp_rank=rank,
-            rid=[f"bench-{rank}-{i}" for i in range(len(requests))],
+            rid=ids,
             sampling_params={**sampling, "max_new_tokens": 1},
+            **audit_kwargs,
         )
         for output in outputs if isinstance(outputs, list) else [outputs]:
             meta = output["meta_info"]
@@ -852,6 +885,16 @@ async def workload(
                     f"DP rank {rank}: prompt_tokens={prompt_tokens} "
                     f"!= input_len={args.input_len}"
                 )
+            if prompt_digests is not None:
+                rid = meta["id"]
+                digest = prompt_digests.pop(rid, None)
+                if digest is None:
+                    raise ValueError(f"Unexpected or duplicate audit response {rid}")
+                if meta.get("cached_tokens") != prefix_len:
+                    raise ValueError(f"{rid}: expected {prefix_len} cached tokens")
+                audit[rid] = _first_token_record(output, digest)
+        if prompt_digests:
+            raise ValueError(f"Missing first-token audit responses on DP rank {rank}")
 
     pause_epoch = 0
     if prefix_len > 0:
@@ -916,6 +959,7 @@ async def workload(
         await asyncio.gather(
             *(run_rank(rank, requests_by_rank[rank]) for rank in range(dp))
         )
+    return audit
 
 
 def main(argv=None):
@@ -986,6 +1030,11 @@ def main(argv=None):
     add_profile_cli_args(parser)
     parser.add_argument("--bench-seed", type=int, default=42)
     parser.add_argument(
+        "--first-token-audit",
+        action="store_true",
+        help="Compare greedy first-token output separately from throughput",
+    )
+    parser.add_argument(
         "--run-dir",
         type=Path,
         required=True,
@@ -1017,6 +1066,10 @@ def main(argv=None):
         if args.bench_profile_steps is not None
         else (2 if prof_requested else 0)
     )
+    if args.first_token_audit and (
+        prof_requested or bench_profile_steps or args.result_jsonl is not None
+    ):
+        parser.error("--first-token-audit is a standalone unprofiled run")
 
     server = ServerArgs.from_cli_args(args)
     if server.gc_threshold is None:
@@ -1167,9 +1220,16 @@ def main(argv=None):
         tokenizer = get_tokenizer(cfg.tokenizer_path or cfg.model_path)
         excluded = set(tokenizer.all_special_ids) | set(tokenizer.added_tokens_decoder)
         vocabulary = sorted(set(tokenizer.get_vocab().values()) - excluded)
-        engine.loop.run_until_complete(
+        audit = engine.loop.run_until_complete(
             workload(engine, args, folder, dp, requests_per_rank, vocabulary)
         )
+        if audit is not None:
+            (folder / "first-token-audit.json").write_text(
+                json.dumps(audit, indent=2, sort_keys=True, allow_nan=False) + "\n",
+                encoding="utf-8",
+            )
+            print(f"Audited {len(audit)} greedy first tokens with top-5 logprobs.", flush=True)
+            return
         if bench_profile_steps > 0:
             missing_prof = [
                 r for r in expected_prof_ranks if not (folder / f"profile-dp{r}.done").exists()
