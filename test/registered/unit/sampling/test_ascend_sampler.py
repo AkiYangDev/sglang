@@ -18,6 +18,31 @@ from sglang.test.ci.ci_register import register_cpu_ci
 register_cpu_ci(est_time=11, suite="base-a-test-cpu")
 
 
+class TestSortedProbabilityFilter(unittest.TestCase):
+    def test_row_thresholds_and_exact_cutoffs(self):
+        for dtype, use_min_p in product((torch.float32, torch.bfloat16), (False, True)):
+            with self.subTest(dtype=dtype, use_min_p=use_min_p):
+                probs = torch.tensor([[0.5, 0.25, 0.125, 0.125]] * 3, dtype=dtype)
+                sampler_module.top_k_top_p_min_p_filter_sorted_probs_torch(
+                    probs,
+                    top_ks=torch.tensor([1, 4, 4]),
+                    top_ps=torch.tensor([1.0, 0.5, 1.0]),
+                    min_ps=torch.tensor([0.0, 0.5, 0.5]),
+                    need_min_p_sampling=use_min_p,
+                )
+                # Row 1 keeps the token whose preceding mass equals top_p.
+                # Row 2 keeps the token whose weight equals min_p * max_prob.
+                tail = 0.0 if use_min_p else 0.125
+                expected = [
+                    [0.5, 0, 0, 0],
+                    [0.5, 0.25, 0, 0],
+                    [0.5, 0.25, tail, tail],
+                ]
+                torch.testing.assert_close(
+                    probs, probs.new_tensor(expected), rtol=0, atol=0
+                )
+
+
 class TestAscendSamplerDispatch(unittest.TestCase):
     @torch.random.fork_rng(devices=[])
     def test_top_k_dispatch_does_not_read_device_values_on_cpu(self):

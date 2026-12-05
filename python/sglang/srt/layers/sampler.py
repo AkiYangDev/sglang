@@ -814,18 +814,18 @@ def top_k_top_p_min_p_filter_sorted_probs_torch(
     min_ps: torch.Tensor,
     need_min_p_sampling: bool,
 ) -> None:
-    """Zero, in place, the entries of descending-sorted ``probs_sort`` that
-    top-k, top-p, and min-p remove."""
-    probs_sum = torch.cumsum(probs_sort, dim=-1)
-    probs_sort[
-        torch.arange(0, probs_sort.shape[-1], device=probs_sort.device).view(1, -1)
-        >= top_ks.view(-1, 1)
-    ] = 0.0
-    probs_sort[(probs_sum - probs_sort) > top_ps.view(-1, 1)] = 0.0
+    """Filter descending-sorted probabilities in place, one threshold per row."""
+    cumulative_probs = probs_sort.cumsum(dim=-1)
+    ranks = torch.arange(probs_sort.shape[-1], device=probs_sort.device)
+    # Boolean-index assignment can trigger a host scalar read on Ascend.
+    probs_sort.masked_fill_(ranks >= top_ks.view(-1, 1), 0.0)
+    # Reuse the cumulative-sum buffer for the mass preceding each candidate.
+    preceding_mass = cumulative_probs.sub_(probs_sort)
+    probs_sort.masked_fill_(preceding_mass > top_ps.view(-1, 1), 0.0)
 
     if need_min_p_sampling:
         min_p_thresholds = probs_sort[:, 0] * min_ps
-        probs_sort[probs_sort < min_p_thresholds.view(-1, 1)] = 0.0
+        probs_sort.masked_fill_(probs_sort < min_p_thresholds.view(-1, 1), 0.0)
 
 
 def top_k_top_p_min_p_sampling_from_probs_torch(

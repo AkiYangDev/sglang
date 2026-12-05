@@ -236,6 +236,16 @@ from sglang.srt.utils.custom_op import register_custom_op
 if _is_npu:
     import torch_npu
 
+    from sglang.srt.hardware_backend.npu.prefill_workspace import (
+        prefill_workspace_bytes,
+        tiled_wo_a,
+    )
+    from sglang.srt.model_executor.runner_utils.prefill_graph import (
+        is_in_prefill_graph_scope,
+    )
+
+    _NPU_PREFILL_WORKSPACE_BYTES = prefill_workspace_bytes()
+
 
 class MhcOps(NamedTuple):
     hc_split_sinkhorn: Callable[..., Any]
@@ -616,6 +626,16 @@ def _apply_wo_a_bf16_matmul(
                 "falling back to einsum for the rest of this process: %s",
                 err,
             )
+    if (
+        _is_npu
+        and _NPU_PREFILL_WORKSPACE_BYTES
+        and is_prefill
+        and not (is_decode or is_target_verify)
+        and o.dtype == wo_a.dtype == torch.bfloat16
+        and not torch.compiler.is_compiling()
+        and not is_in_prefill_graph_scope()
+    ):
+        return tiled_wo_a(o, wo_a, _NPU_PREFILL_WORKSPACE_BYTES)
     return torch.einsum("tgd,grd->tgr", o, wo_a)
 
 
@@ -2428,6 +2448,44 @@ class MQALayer(MqaAttentionBase):
 
         return q
 
+    def _project_qkv_a(self, x_linear):
+        if self.fuse_wqa_wkv:
+            qkv_a, _ = self.wqkv_a(x_linear)
+            return qkv_a[..., : self.q_lora_rank], qkv_a
+        q_lora, _ = self.wq_a(x_linear)
+        return q_lora, None
+
+    def _finish_npu_qkv(
+        self, x, q_lora, qkv_a, positions=None, forward_batch=None, *, rope=None
+    ):
+        q_lora = self.q_norm(q_lora)
+        q, _ = self.wq_b(q_lora)
+        q = q.view(-1, self.n_local_heads, self.head_dim)
+        # V4 normalizes each query head before RoPE; V4.1 (q_head_norm
+        # False) does not -- its only q norm is the q_lora one above.
+        if self.q_head_norm:
+            q = torch_npu.npu_rms_norm(q, self.q_rms_norm_ones, self.eps)[0]
+
+        if qkv_a is not None:
+            kv = qkv_a[..., self.q_lora_rank :]
+        else:
+            kv, _ = self.wkv(x)
+        kv = self.kv_norm(kv)
+
+        if rope is None:
+            rope = self._get_npu_rope_position_cache(
+                forward_batch, positions, q.dtype, inverse=False
+            )
+        cos4, sin4 = rope
+        Dsv4NpuRoPE.apply_rotary_mul_inplace(
+            q,
+            kv.unsqueeze(1),
+            cos4,
+            sin4,
+            qk_nope_dim=self.qk_nope_head_dim,
+        )
+        return q_lora, q, kv
+
     def _forward_prepare(
         self,
         x: torch.Tensor,
@@ -2441,13 +2499,6 @@ class MQALayer(MqaAttentionBase):
         k_rope_out: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
         x_linear = x_quant if x_quant is not None else x
-        if self.fuse_wqa_wkv:
-            qkv_a, _ = self.wqkv_a(x_linear)
-            q_lora = qkv_a[..., : self.q_lora_rank]
-        else:
-            q_lora, _ = self.wq_a(x_linear)
-            qkv_a = None
-
         use_cp = is_cp_active(forward_batch)
         kv: Optional[torch.Tensor]
 
@@ -2457,6 +2508,26 @@ class MQALayer(MqaAttentionBase):
         )
 
         unified = is_unified_kv_triton()
+        graph_qkv = None
+        graph = getattr(attn_backend, "_prefill_query_graph", None)
+        if (
+            graph is not None
+            and _is_npu
+            and not (use_cp or unified or self.use_fused_qk_norm_rope)
+            and q_out is None
+            and x_quant is None
+            and q_rope_out is None
+            and k_nope_out is None
+            and k_rope_out is None
+            and forward_batch.forward_mode.is_extend_without_speculative()
+            and not is_in_breakable_cuda_graph()
+        ):
+            graph_qkv = graph.run(self, x, positions, forward_batch)
+        if graph_qkv is not None:
+            qkv_a = None
+        else:
+            q_lora, qkv_a = self._project_qkv_a(x_linear)
+
         fp8_2buff = is_unified_kv_fp8()
         is_decode = forward_batch.forward_mode.is_decode_or_idle()
         # The kernel is token-indexed (q, kv and positions are all length M), so
@@ -2637,30 +2708,12 @@ class MQALayer(MqaAttentionBase):
             elif not (unified and fuse_verify and not fuse_verify_fp8):
                 kv = None
         elif _is_npu:
-            q_lora = self.q_norm(q_lora)
-            q, _ = self.wq_b(q_lora)
-            q = q.view(-1, self.n_local_heads, self.head_dim)
-            # V4 normalizes each query head before RoPE; V4.1 (q_head_norm
-            # False) does not -- its only q norm is the q_lora one above.
-            if self.q_head_norm:
-                q = torch_npu.npu_rms_norm(q, self.q_rms_norm_ones, self.eps)[0]
-
-            if qkv_a is not None:
-                kv = qkv_a[..., self.q_lora_rank :]
+            if graph_qkv is None:
+                q_lora, q, kv = self._finish_npu_qkv(
+                    x, q_lora, qkv_a, positions, forward_batch
+                )
             else:
-                kv, _ = self.wkv(x)
-            kv = self.kv_norm(kv)
-
-            cos4, sin4 = self._get_npu_rope_position_cache(
-                forward_batch, positions, q.dtype, inverse=False
-            )
-            Dsv4NpuRoPE.apply_rotary_mul_inplace(
-                q,
-                kv.unsqueeze(1),
-                cos4,
-                sin4,
-                qk_nope_dim=self.qk_nope_head_dim,
-            )
+                q_lora, q, kv = graph_qkv
             kv_for_cache = kv
             if use_cp:
                 kv_for_cache = cp_gather_full_sequence_states(
@@ -4399,6 +4452,23 @@ class DeepseekV4Model(nn.Module):
             and not getattr(config, "language_model_only", False)
         )
         self.decoder_replay_tail = DecoderReplayTail.maybe_create(self)
+        self._npu_tail_reader_blocks = {}
+        if (
+            _is_npu
+            and envs.SGLANG_NPU_TAIL_READER_GRAPH.get()
+            and self.tail_writes_source_kv
+            and self.decoder_replay_tail is None
+            and check_cuda_graph_backend(Phase.PREFILL, Backend.DISABLED)
+        ):
+            from sglang.srt.models.deepseek_v4_npu_reader_graph import (
+                reader_blocks_for_model,
+            )
+
+            self._npu_tail_reader_blocks = reader_blocks_for_model(self)
+        self._use_reader_replay_plan = (
+            bool(self._npu_tail_reader_blocks)
+            and envs.SGLANG_NPU_TAIL_READER_REPLAY_PLAN.get()
+        )
 
     def get_input_embeddings(self) -> nn.Module:
         return self.embed_tokens
@@ -4554,7 +4624,37 @@ class DeepseekV4Model(nn.Module):
         # its producer update explicitly before these readers below.
         # mHC assumes full token rows per rank; LayerNorm SP needs its own path.
         assert not get_forward().sp_active
+        # All EP ranks see the same row counts, including idle ranks.
+        reader_blocks = (
+            self._npu_tail_reader_blocks
+            if self._npu_tail_reader_blocks
+            and forward_batch.is_extend_in_batch
+            and not capture_dspark
+            and tuple(late_dp_counts or ()) == (128,) * 8
+            else None
+        )
+        reader_block_end = 0
+        reader_plan_start = (
+            next(iter(reader_blocks))
+            if reader_blocks and self._use_reader_replay_plan
+            else None
+        )
+        reader_replay_key = None
         state = mhc.HcState(hidden_states)
+        residual_buffers = None
+        if (
+            _is_npu
+            and envs.SGLANG_NPU_DSV41_PREFILL_MHC_RESIDUAL_REUSE.get()
+            and forward_batch.forward_mode == ForwardMode.EXTEND
+            and not capture_dspark
+            and not envs.SGLANG_NPU_USE_MULTI_STREAM.get()
+            and get_parallel().attn_cp_size == 1
+            and get_parallel().attn_tp_size == 1
+        ):
+            # hc_broadcast created this residual for the current forward.
+            residual_buffers = mhc.PrefillResidualBuffers.for_forward(
+                hidden_states, self.layers[self.start_layer].hc_cfg
+            )
         fused_step = _is_hip and _hip.fused_boundary_this_step(forward_batch)
         if _is_cuda:
             residual_batch.start(forward_batch)
@@ -4583,6 +4683,9 @@ class DeepseekV4Model(nn.Module):
                         hidden_states, forward_batch, next=next_boundary
                     )
             if tail is not None and i == self.late_layer_start:
+                # The state owns the live slot. Drop the extra full-row
+                # reference before preparing the smaller replay tensors.
+                residual_buffers = None
                 if self.tail_writes_source_kv:
                     source = self.layers[i]
                     if fused_step and source.hc_boundary_fused:
@@ -4663,6 +4766,7 @@ class DeepseekV4Model(nn.Module):
                     attn_backend.exit_late_layer_tail(saved_full, forward_batch)
                     return residual, pre, tail
             if use_tail_graph and tail is None and i == self.late_layer_start:
+                residual_buffers = None
                 residual, pre, aux = self.decoder_replay_tail.run_idle(
                     state=state,
                     positions=positions,
@@ -4685,6 +4789,45 @@ class DeepseekV4Model(nn.Module):
                         if self.late_layer_vl_routing
                         else None
                     )
+            if reader_blocks:
+                if i < reader_block_end:
+                    continue
+                reader_block = reader_blocks.get(i)
+                if reader_block is not None:
+                    end, runner, layers = reader_block
+                    backend = get_attn_backend()
+                    prepared = None
+                    if i == reader_plan_start:
+                        prepared = runner.prepare_inputs(
+                            backend,
+                            tail,
+                            late_dp_counts,
+                            forward_batch,
+                            state,
+                            input_ids,
+                            input_ids_global,
+                            positions,
+                        )
+                        key, _ = prepared
+                        if runner.agree_on_replay(reader_blocks, key, state):
+                            reader_replay_key = key
+                    output = runner.try_run(
+                        layers,
+                        backend,
+                        tail,
+                        late_dp_counts,
+                        forward_batch,
+                        state,
+                        input_ids,
+                        input_ids_global,
+                        positions,
+                        replay_key=reader_replay_key,
+                        prepared=prepared,
+                    )
+                    if output is not None:
+                        state = output
+                        reader_block_end = end
+                        continue
             engram = self.layers[i].engram
             if engram is not None:
                 # No local name holds the pre-Engram residual: it would stay alive
@@ -4744,6 +4887,7 @@ class DeepseekV4Model(nn.Module):
                         input_ids=input_ids,
                         forward_batch=forward_batch,
                         input_ids_global=input_ids_global,
+                        residual_buffers=residual_buffers,
                     )
         if _is_cuda:
             state = residual_batch.read_output(
@@ -5952,6 +6096,9 @@ class DeepseekV4ForCausalLM(
         )
 
     def load_weights(self, weights: Iterable[Tuple[str, torch.Tensor]], is_nextn=False):
+        # Refit may replace graph-bound weights and packed expert buffers.
+        for _, runner, _ in getattr(self.model, "_npu_tail_reader_blocks", {}).values():
+            runner.clear()
         params_dict = dict(self.named_parameters())
         loaded_params: Set[str] = set()
 

@@ -1323,8 +1323,13 @@ class Envs:
     # Fuse the V4.1-Flash decode WV (wo_a) + O (wo_b) projections into the
     # DeepGEMM experimental.v41f_wv_o_proj kernel when the geometry, FP8
     # weights and 32-core budget all match. Set to 0 to keep the two-step path.
+    SGLANG_NPU_TAIL_READER_GRAPH = EnvBool(False)
+    SGLANG_NPU_TAIL_READER_REPLAY_PLAN = EnvBool(False)
     SGLANG_NPU_V41F_WV_O_PROJ = EnvBool(True)
+    # Capture local Q/KV projections for fixed-size V4.1 Prefill batches.
+    SGLANG_NPU_DSV41_PREFILL_QKV_GRAPH = EnvBool(False)
     SGLANG_NPU_USE_MULTI_STREAM = EnvBool(False)
+    SGLANG_NPU_DSV41_PREFILL_MHC_RESIDUAL_REUSE = EnvBool(False)
     # Kimi-K3 attention-TP shared experts: overlap AG / MLP / RS with the
     # routed front / DeepEP dispatch / routed GEMMs, respectively.
     SGLANG_NPU_FINE_GRAINED_MOE_DUAL_STREAM = EnvBool(False)
@@ -1332,6 +1337,8 @@ class Envs:
     # Fuse grouped Kimi-K3 SiTU with valid-row MXFP8 quantization before GMM2.
     # Set to 0 to restore the separate SiTU + npu_dynamic_mx_quant path.
     SGLANG_NPU_MOE_SITU_MXFP8_FUSED = EnvBool(True)
+    # Estimated row-dependent scratch per eager prefill operator (MiB; 0 = off).
+    SGLANG_NPU_PREFILL_WORKSPACE_MB = EnvInt(0)
     SGLANG_NPU_ENABLE_FUSED_GMM_SWIGLU_QUANT = EnvBool(False)
     SGLANG_NPU_ENABLE_SPARSE_KV_OFFLOAD = EnvBool(False)
     # Use FIAS V2 for DSpark MLA target verify and MHA draft paths. Graph
@@ -2201,6 +2208,8 @@ class Envs:
     # Scheduler-side staging of shared host-table rows on GPUs without ATS
     # (engram_staging.py); pays off for large prefill batches.
     SGLANG_OPT_DSV41_ENGRAM_HOST_STAGING = EnvBool(False)
+    SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE = EnvBool(False)
+    SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE = EnvBool(False)
     # Kernels and indexer
     SGLANG_OPT_DEEPGEMM_HC_PRENORM = EnvBool(True)
     SGLANG_OPT_USE_TILELANG_MHC_PRE = EnvBool(True)

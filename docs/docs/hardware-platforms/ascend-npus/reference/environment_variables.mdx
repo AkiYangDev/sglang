@@ -18,6 +18,14 @@ This document provides a list of commonly used environment variables and aims to
   </thead>
   <tbody>
     <tr>
+      <td><code>SGLANG_NPU_PREFILL_WORKSPACE_MB</code></td>
+      <td>Row-dependent workspace estimate in MiB per eager prefill operator.
+      Applies to DeepSeek V4 BF16 grouped <code>wo_a</code> and native Ascend MX expert FFNs created by the shared NPU runner factory with <code>ascend_ops</code> AllGather or AllToAllV.
+      Set a positive integer before launch to tile large calls. Smaller budgets reduce temporary tensor sizes and increase kernel launches.
+      The estimate excludes weights, KV cache, collective buffers, the full output and internal operator workspace. One row is the minimum tile.</td>
+      <td><code>0</code> (disabled)</td>
+    </tr>
+    <tr>
       <td><code>SGLANG_NPU_USE_MLAPO</code></td>
       <td>Adopts the <code>MLAPO</code> fusion operator in the attention <br/> preprocessing stage of the MLA model.</td>
       <td><code>false</code></td>
@@ -40,6 +48,16 @@ This document provides a list of commonly used environment variables and aims to
     <tr>
       <td><code>SGLANG_NPU_USE_MULTI_STREAM</code></td>
       <td>Enable dual-stream computation of shared experts <br/> and routing experts in DeepSeek models.<br/> Enable dual-stream computation in DeepSeek DSA Indexer.</td>
+      <td><code>false</code></td>
+    </tr>
+    <tr>
+      <td><code>SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE</code></td>
+      <td>Set to <code>1</code> on every rank of a single-node Ascend 950 Prefill worker with TP8, attention DP8, CP1, eager execution, and the default device-resident Engram lookup. Uses two synchronous HCCL AllToAll calls when all ranks have the same nonzero token count and require no padding. Uses the default lookup for other batches. Requires scheduler DP metadata gathering and supports the ordinary overlap scheduler with speculation, SBO, and TBO disabled.</td>
+      <td><code>false</code></td>
+    </tr>
+    <tr>
+      <td><code>SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE</code></td>
+      <td>Set to <code>1</code> on every rank of a fixed single-node Ascend 950 Decode worker with TP8, attention DP8, CP1, and the default device-resident Engram lookup. Uses two HCCL AllToAll calls for equal-width Decode and target-verify graph buckets and for eager Decode batches with the same nonzero token count on every rank and no padding. Other batches use the default lookup. Requires scheduler DP metadata gathering and disables eligibility with role switching, SBO, or TBO.</td>
       <td><code>false</code></td>
     </tr>
     <tr>
