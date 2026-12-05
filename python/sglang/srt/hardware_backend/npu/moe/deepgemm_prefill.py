@@ -226,7 +226,7 @@ def run_deepgemm_mega_moe(
             # The native routed FP4 path uses floor scales. Local shared Linear1
             # uses the default MXFP8 policy on the same BF16 activations.
             _stage_tile(activations, ids, weights, workspace, routed_scale_alg=1)
-            data, scales = torch.ops.npu.npu_dynamic_mx_quant(
+            shared_fp8, scales = torch.ops.npu.npu_dynamic_mx_quant(
                 activations,
                 axis=1,
                 round_mode="rint",
@@ -234,10 +234,12 @@ def run_deepgemm_mega_moe(
                 block_size=32,
                 scale_alg=0,
             )
-            packed = (
+            shared_scale_pairs = (
                 scales.contiguous().view(torch.int16).view(activations.shape[0], -1)
             )
-            options = dict(shared_args, shared_input=(data, packed))
+            # Only this tile owns these local rows. Keep the batch-wide weight
+            # arguments reusable when a later tile on this rank has no tokens.
+            options = dict(shared_args, shared_input=(shared_fp8, shared_scale_pairs))
         else:
             _stage_tile(activations, ids, weights, workspace)
         mega_moe(
