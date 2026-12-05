@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import torch
+
 from sglang.srt.environ import envs
 from sglang.srt.hardware_backend.npu.moe import deepgemm_prefill, mega_moe
 from sglang.srt.hardware_backend.npu.moe.config import (
@@ -131,7 +132,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
         from sglang.srt.layers import dp_attention
 
         layer = _checkpoint_layer()
-        x = torch.arange(3 * 128, dtype=torch.bfloat16).view(3, 128)
+        x = torch.arange(3 * 128, dtype=torch.bfloat16).view(128, 3).T
         workspace = SimpleNamespace(
             x=torch.zeros_like(x),
             x_sf=torch.zeros(3, 2, dtype=torch.int16),
@@ -142,7 +143,8 @@ class TestDeepGemmPrefill(unittest.TestCase):
         calls = []
 
         def quantize(rows, *, scale_alg, **kwargs):
-            calls.append((rows.clone(), scale_alg))
+            self.assertTrue(rows.is_contiguous())
+            calls.append((rows, scale_alg))
             exponent = 2 if scale_alg == 1 else 7
             return rows + exponent, torch.full(
                 (len(rows), 2, 2), exponent, dtype=torch.uint8
@@ -205,6 +207,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 self.assertEqual([algo for _, algo in calls], algorithms)
                 if algorithms == [1, 0]:
                     self.assertTrue(all(torch.equal(src, local) for src, _ in calls))
+                    self.assertIs(calls[0][0], calls[1][0])
                     data, scales = launch.call_args.kwargs["shared_input"]
                     torch.testing.assert_close(data, local + 7)
                     torch.testing.assert_close(workspace.x[:rows], local + 2)

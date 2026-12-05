@@ -18,6 +18,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+_ROUTED_FP4_SCALE_ALG = 1
+_SHARED_FP8_SCALE_ALG = 0
+
 
 @lru_cache(maxsize=1)
 def get_deepgemm_ascend() -> ModuleType:
@@ -158,19 +161,25 @@ def pack_shared_weights(
     return PackedSharedExpert(gate_up, down, routed_post_scale, distinct_prefill_input)
 
 
+def _quantize_mxfp8_rows(
+    x: torch.Tensor, *, scale_alg: int | None
+) -> tuple[torch.Tensor, torch.Tensor]:
+    return torch.ops.npu.npu_dynamic_mx_quant(
+        x,
+        axis=1,
+        round_mode="rint",
+        dst_type=torch.float8_e4m3fn,
+        block_size=32,
+        scale_alg=scale_alg,
+    )
+
+
 def _stage_tile(
     x, topk_ids, topk_weights, sym_buffer, *, routed_scale_alg=None
 ) -> None:
     rows = x.shape[0]
     if rows:
-        quant, scales = torch.ops.npu.npu_dynamic_mx_quant(
-            x.contiguous(),
-            axis=1,
-            round_mode="rint",
-            dst_type=torch.float8_e4m3fn,
-            block_size=32,
-            scale_alg=routed_scale_alg,
-        )
+        quant, scales = _quantize_mxfp8_rows(x, scale_alg=routed_scale_alg)
         sym_buffer.x[:rows].copy_(quant)
         scale_dst = sym_buffer.x_sf[:rows]
         scale_dst.copy_(scales.contiguous().view(scale_dst.dtype).view_as(scale_dst))
@@ -217,31 +226,38 @@ def run_deepgemm_mega_moe(
     if shared is not None and shared.distinct_prefill_input:
         from sglang.srt.layers.dp_attention import get_is_extend_in_batch
 
+        # A short Prefill tail can select the low-latency kernel too.
+        # The quantization policy follows the batch phase, not that kernel choice.
         distinct_input = get_is_extend_in_batch()
 
     def run_tile(activations, ids, weights, out, workspace) -> None:
+        # Both paths read the same contiguous BF16 rows. An idle rank still
+        # stages the empty-tile sentinel and participates in the EP launch.
+        activations = activations.contiguous()
+        quantize_shared = distinct_input and activations.shape[0] > 0
+        _stage_tile(
+            activations,
+            ids,
+            weights,
+            workspace,
+            routed_scale_alg=_ROUTED_FP4_SCALE_ALG if quantize_shared else None,
+        )
+
         options = shared_args
-        if distinct_input and activations.shape[0]:
-            activations = activations.contiguous()
-            # The native routed FP4 path uses floor scales. Local shared Linear1
-            # uses the default MXFP8 policy on the same BF16 activations.
-            _stage_tile(activations, ids, weights, workspace, routed_scale_alg=1)
-            shared_fp8, scales = torch.ops.npu.npu_dynamic_mx_quant(
-                activations,
-                axis=1,
-                round_mode="rint",
-                dst_type=torch.float8_e4m3fn,
-                block_size=32,
-                scale_alg=0,
+        if quantize_shared:
+            shared_fp8, shared_scales = _quantize_mxfp8_rows(
+                activations, scale_alg=_SHARED_FP8_SCALE_ALG
             )
+            # The vendor reads two E8M0 bytes per int16 element: one pair
+            # for every 64 hidden elements in each local shared Linear1 row.
             shared_scale_pairs = (
-                scales.contiguous().view(torch.int16).view(activations.shape[0], -1)
+                shared_scales.contiguous()
+                .view(torch.int16)
+                .view(activations.shape[0], -1)
             )
             # Only this tile owns these local rows. Keep the batch-wide weight
             # arguments reusable when a later tile on this rank has no tokens.
             options = dict(shared_args, shared_input=(shared_fp8, shared_scale_pairs))
-        else:
-            _stage_tile(activations, ids, weights, workspace)
         mega_moe(
             out,
             gate_up,
