@@ -252,8 +252,10 @@ class AscendOpsDispatcher(BaseDispatcher):
                 )
             self._fused_decode_capacity = decode_capacity
 
-        prefill_workspace_rows = getattr(self, "_fused_prefill_capacity", 0)
-        decode_workspace_rows = getattr(self, "_fused_decode_capacity", 0)
+        workspace_rows = max(
+            getattr(self, "_fused_prefill_capacity", 0),
+            getattr(self, "_fused_decode_capacity", 0),
+        )
         self._deepgemm_tile_cpu_group = None
         if self.moe_ascend_ops_config.deepgemm_prefill_tiling:
             parallel = get_parallel()
@@ -273,14 +275,8 @@ class AscendOpsDispatcher(BaseDispatcher):
             if cpu_group is None:
                 raise ValueError("DeepGEMM Prefill tiling requires the TP CPU group")
             self._deepgemm_tile_cpu_group = cpu_group
-            prefill_workspace_rows = min(
-                prefill_workspace_rows, DEEPGEMM_PREFILL_TILE_ROWS
-            )
-            # The DeepGEMM decode dispatcher already caps live rows at 4096.
-            decode_workspace_rows = min(
-                decode_workspace_rows, DEEPGEMM_PREFILL_TILE_ROWS
-            )
-        self._fused_buffer_capacity = max(prefill_workspace_rows, decode_workspace_rows)
+            workspace_rows = min(workspace_rows, DEEPGEMM_PREFILL_TILE_ROWS)
+        self._fused_buffer_capacity = workspace_rows
 
     @property
     def _mega_moe_symm_buffer(self) -> Any:

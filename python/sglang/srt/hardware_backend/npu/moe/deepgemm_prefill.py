@@ -178,33 +178,30 @@ def run_deepgemm_prefill(
     stream = torch.npu.current_stream(x.device)
     rows_per_tile = state.buffer_capacity
     idle_output = None
-    for tile in range(state.tile_count):
-        workspace_index = tile % workspace_count
-        workspace = workspaces[workspace_index]
-        start = tile * rows_per_tile
-        if start < rows:
-            part = slice(start, start + rows_per_tile)
-            run_tile(
-                x[part],
-                state.topk_ids[part],
-                state.topk_weights[part],
-                output[part],
-                workspace,
-            )
-        else:
-            # Idle ranks still serve peer experts. Reuse a sentinel output
-            # and an empty activation view for all remaining calls.
-            if idle_output is None:
-                idle_output = (
-                    output if rows == 0 else x.new_empty((1, config.hidden_size))
+    for first_tile in range(0, state.tile_count, workspace_count):
+        # Each workspace gets one launch before the group-wide fence.
+        for tile, workspace in zip(range(first_tile, state.tile_count), workspaces):
+            start = tile * rows_per_tile
+            if start < rows:
+                part = slice(start, start + rows_per_tile)
+                run_tile(
+                    x[part],
+                    state.topk_ids[part],
+                    state.topk_weights[part],
+                    output[part],
+                    workspace,
                 )
-                empty_x = x[:0] if rows else x
-            run_tile(
-                empty_x, state.topk_ids, state.topk_weights, idle_output, workspace
-            )
-        # Fence before reusing either workspace. The last group must finish
-        # even if it only launched one tile, since the next layer can reuse it.
-        if workspace_index == workspace_count - 1 or tile == state.tile_count - 1:
-            stream.synchronize()
-            dist.barrier(group=state.tile_cpu_group)
+            else:
+                # Idle ranks still serve peer experts. Reuse a sentinel output
+                # and an empty activation view for all remaining calls.
+                if idle_output is None:
+                    idle_output = (
+                        output if rows == 0 else x.new_empty((1, config.hidden_size))
+                    )
+                    empty_x = x[:0] if rows else x
+                run_tile(
+                    empty_x, state.topk_ids, state.topk_weights, idle_output, workspace
+                )
+        stream.synchronize()
+        dist.barrier(group=state.tile_cpu_group)
     return output if rows else output[:0]
