@@ -19,7 +19,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-_ROUTED_FP4_SCALE_ALG = 1
+# Both activation buffers are MXFP8. FP4 describes the routed weights only.
+_ROUTED_ACTIVATION_SCALE_ALG = 1
 _SHARED_FP8_SCALE_ALG = 0
 
 
@@ -224,22 +225,24 @@ def run_deepgemm_mega_moe(
     if shared is not None:
         # MegaGate direct writes already include the routed scale. Decide
         # from the original routing before slicing tiles or switching buffers.
-        prescaled = rows > 0 and (
+        routed_scale_already_applied = rows > 0 and (
             state.topk_weights.data_ptr() == sym_buffer.topk_weights.data_ptr()
         )
         shared_args = dict(
             shared_l1_weights=shared.gate_up,
             shared_l2_weights=shared.down,
-            shared_routed_post_scale=1.0 if prescaled else shared.routed_post_scale,
+            shared_routed_post_scale=(
+                1.0 if routed_scale_already_applied else shared.routed_post_scale
+            ),
         )
 
-    distinct_input = False
+    use_distinct_prefill_input = False
     if shared is not None and shared.distinct_prefill_input:
         from sglang.srt.layers.dp_attention import get_is_extend_in_batch
 
         # A short Prefill tail can select the low-latency kernel too.
         # The quantization policy follows the batch phase, not that kernel choice.
-        distinct_input = get_is_extend_in_batch()
+        use_distinct_prefill_input = get_is_extend_in_batch()
 
     def run_tile(activations, ids, weights, out, workspace) -> None:
         # Both paths read the same contiguous BF16 rows. An idle rank still
@@ -247,13 +250,15 @@ def run_deepgemm_mega_moe(
         tile_rows, hidden_size = activations.shape
         if tile_rows:
             activations = activations.contiguous()
-        quantize_shared = distinct_input and tile_rows > 0
+        quantize_shared = use_distinct_prefill_input and tile_rows > 0
         _stage_tile(
             activations,
             ids,
             weights,
             workspace,
-            routed_scale_alg=_ROUTED_FP4_SCALE_ALG if quantize_shared else None,
+            routed_scale_alg=(
+                _ROUTED_ACTIVATION_SCALE_ALG if quantize_shared else None
+            ),
         )
 
         options = shared_args
