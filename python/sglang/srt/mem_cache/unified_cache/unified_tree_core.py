@@ -458,7 +458,10 @@ class _InsertPhase(Enum):
 
 
 class _InsertWalkState(msgspec.Struct):
-    """In-flight resumable-insert state persisted across step barriers."""
+    """Keep the page-aligned key and its KV indices across insert barriers.
+
+    total_prefix_length indexes the first unprocessed logical token in both.
+    """
 
     phase: _InsertPhase
     node: UnifiedTreeNode
@@ -1445,12 +1448,15 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         """Process one walked node, appending its barrier actions to the state."""
         key = state.key
         offset = state.total_prefix_length
-        child_key = key.child_key_at(offset, self.page_size) if offset < len(key) else None
-        if child_key not in state.node.children:
+        node = (
+            state.node.children.get(key.child_key_at(offset, self.page_size))
+            if offset < len(key)
+            else None
+        )
+        if node is None:
             state.phase = _InsertPhase.COMMIT
             return
         step_actions = state.pending_actions
-        node = state.node.children[child_key]
         # Under joint_lru an access to only the prefix keeps the suffix's recency.
         suffix_time = node.last_access_time if self.joint_lru is not None else None
         self._touch_node(node)
@@ -1465,16 +1471,13 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         node.priority = max(node.priority, state.priority)
 
         if node.evicted:
+            end = offset + prefix_len
             self._unevict_node_on_insert(
                 node,
-                state.value[offset : offset + prefix_len],
+                state.value[offset:end],
                 session_id=state.params.session_id,
             )
-            state.result.record_adopted_range(
-                BASE_COMPONENT_TYPE,
-                state.total_prefix_length,
-                state.total_prefix_length + prefix_len,
-            )
+            state.result.record_adopted_range(BASE_COMPONENT_TYPE, offset, end)
             # FULL was restored from the request's fresh KV. Aux
             # components (e.g. SWA) may still hold tombstones and need
             # to rebuild their value from the same slice.
@@ -1484,7 +1487,7 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
                 component.recover_after_unevict(
                     node=node,
                     prefix_len=prefix_len,
-                    total_prefix_len=state.total_prefix_length,
+                    total_prefix_len=offset,
                     params=state.params,
                     result=state.result,
                     cache_actions=step_actions,
@@ -1509,7 +1512,7 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
             comp_consumed_from = component.update_component_on_insert_overlap(
                 node=node,
                 prefix_len=prefix_len,
-                total_prefix_len=state.total_prefix_length,
+                total_prefix_len=offset,
                 value_slice=value_slice,
                 params=state.params,
                 result=state.result,
@@ -1517,7 +1520,7 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
             )
             consumed_from = min(consumed_from, comp_consumed_from)
 
-        dup_start = max(0, state.params.prev_prefix_len - state.total_prefix_length)
+        dup_start = max(0, state.params.prev_prefix_len - offset)
         if dup_start < consumed_from and self._independent_windows:
             # Each window component released its duplicate slices or rehomed them.
             state.pending_actions.append(
@@ -1526,7 +1529,7 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         elif dup_start < consumed_from:
             # Below the request's SWA eviction floor only FULL is still ours.
             dup = value_slice[dup_start:consumed_from]
-            abs_start = state.total_prefix_length + dup_start
+            abs_start = offset + dup_start
             swa_already_freed = min(
                 max(
                     state.params.get_evicted_seqlen(self.slot_id(TREE_WINDOW))
@@ -1551,7 +1554,7 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         if node_end > state.params.inserted_len and self._inc_hit_count_and_check(node):
             state.pending_actions.append(self._insert_backup_action(state, node))
         state.node = node
-        state.total_prefix_length += prefix_len
+        state.total_prefix_length = node_end
         state.overlap_node = None
         state.overlap_prefix_len = 0
         state.phase = _InsertPhase.WALK
@@ -1563,16 +1566,16 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         # only a tombstone for this span (e.g. the whole leaf is outside the SWA
         # window). Materialize it anyway so the Full KV stays cacheable.
         offset = state.total_prefix_length
-        if offset < len(state.key):
-            state.result.record_adopted_range(
-                BASE_COMPONENT_TYPE,
-                offset,
-                len(state.key),
-            )
+        key, value = state.key, state.value
+        end = len(key)
+        if offset < end:
+            state.result.record_adopted_range(BASE_COMPONENT_TYPE, offset, end)
+            if offset:
+                key, value = key[offset:], value[offset:]
             state.target_node = self._add_new_node(
                 state.node,
-                state.key[offset:],
-                state.value[offset:],
+                key,
+                value,
                 priority=state.priority,
                 session_id=state.params.session_id,
                 rotation_base=state.params.rotation_base,
@@ -1585,7 +1588,7 @@ class UnifiedTreeCore(UnifiedTreeCoreInterface):
         # e.g. Mamba attaches mamba_value to the leaf node
         # All hooks run before their emitted actions execute; an action failure
         # fail-stops the process, so partial-commit state is never observed.
-        state.result.prefix_len = state.total_prefix_length
+        state.result.prefix_len = offset
         state.result.last_device_node = state.target_node.id
         for component in self.components:
             component.commit_insert_component_data(
