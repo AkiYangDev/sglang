@@ -5,7 +5,10 @@ from functools import cache
 
 import torch
 
-_NZ_TILE_BYTES = 16
+_NZ_TILE_ROWS = 16
+_PACKED_BYTES_PER_SCALE = 16  # One E8M0 scale per 32 FP4 values.
+_SCALES_PER_PAIR = 2
+_PACKED_BYTES_PER_SCALE_PAIR = _PACKED_BYTES_PER_SCALE * _SCALES_PER_PAIR
 _SCALE_BIAS = 6
 _RESERVED_E8M0 = 255
 
@@ -42,39 +45,50 @@ def _reorder_packed_expert(
             "Expected contiguous Ascend DeepGEMM int8 weights and int16 scales"
         )
 
-    experts, blocks, block_n, k_bytes = packed.shape
+    experts, n_blocks, rows_per_block, k_bytes = packed.shape
+    min_block_alignment = _NZ_TILE_ROWS * (2 if gate_up else 1)
+    scale_pairs = k_bytes // _PACKED_BYTES_PER_SCALE_PAIR
     if (
         not packed.numel()
-        or block_n % (_NZ_TILE_BYTES * (2 if gate_up else 1))
-        or k_bytes % (2 * _NZ_TILE_BYTES)
-        or scale.shape != (experts, blocks, k_bytes // 32, block_n)
+        or rows_per_block % min_block_alignment
+        or k_bytes % _PACKED_BYTES_PER_SCALE_PAIR
+        or scale.shape != (experts, n_blocks, scale_pairs, rows_per_block)
     ):
         raise ValueError("DeepGEMM weights do not match the aligned MXFP4 NZ layout")
 
-    k_tiles = k_bytes // _NZ_TILE_BYTES
-    scale_groups = k_bytes // 32
-    weight_bytes = packed.view(torch.uint8)
-    scale_bytes = scale.view(torch.uint8)
+    k_tiles = k_bytes // _PACKED_BYTES_PER_SCALE
+    weight_bytes = packed.view(torch.uint8).view(
+        experts, n_blocks, k_tiles, rows_per_block, _PACKED_BYTES_PER_SCALE
+    )
+    scale_bytes = scale.view(torch.uint8).view(
+        experts, n_blocks, scale_pairs, rows_per_block, _SCALES_PER_PAIR
+    )
     # DeepGEMM stores K32 tiles (16 packed bytes) inside each N block.
     # CANN stores all N blocks for a K32 tile together. A W13 N block
     # contains a gate half followed by an up half, so move the halves
     # outside the N block axis to restore the native gate-first order.
     if gate_up:
-        half_n = block_n // 2
-        nz = weight_bytes.view(experts, blocks, k_tiles, 2, half_n, 16)
-        nz = nz.permute(0, 2, 3, 1, 4, 5)
-        scale_bytes = scale_bytes.view(experts, blocks, scale_groups, 2, half_n, 2)
-        scale_bytes = scale_bytes.permute(0, 3, 1, 4, 2, 5)
+        rows_per_half = rows_per_block // 2
+        # Weight: [expert, k_tile, gate_or_up, n_block, row, byte].
+        nz = weight_bytes.unflatten(3, (2, rows_per_half)).permute(0, 2, 3, 1, 4, 5)
+        scale_bytes = scale_bytes.unflatten(3, (2, rows_per_half)).permute(
+            0, 3, 1, 4, 2, 5
+        )
     else:
-        nz = weight_bytes.view(experts, blocks, k_tiles, block_n, 16)
-        nz = nz.permute(0, 2, 1, 3, 4)
-        scale_bytes = scale_bytes.view(experts, blocks, scale_groups, block_n, 2)
-        scale_bytes = scale_bytes.permute(0, 1, 3, 2, 4)
+        nz = weight_bytes.transpose(1, 2)
+        scale_bytes = scale_bytes.transpose(2, 3)
 
-    scales = scale_bytes.contiguous().view(experts, blocks * block_n, scale_groups, 2)
+    scales = scale_bytes.contiguous().view(
+        experts, n_blocks * rows_per_block, scale_pairs, _SCALES_PER_PAIR
+    )
     # The DeepGEMM packer adds 6 to valid E8M0 exponents and preserves 255.
     scales = torch.where(scales == _RESERVED_E8M0, scales, scales - _SCALE_BIAS)
-    return nz.contiguous().view(-1), scales.transpose(1, 2)
+    backing = nz.contiguous().view(-1)
+    # A singleton N-block axis can make transpose a contiguous view. Detach
+    # an offset slice in that case so the NZ descriptor starts at byte zero.
+    if backing.storage_offset():
+        backing = backing.clone()
+    return backing, scales.transpose(1, 2)
 
 
 def _borrow_npu_storage(
@@ -84,13 +98,15 @@ def _borrow_npu_storage(
     dtype: torch.dtype,
     npu_format: int,
 ) -> torch.Tensor:
+    """Borrow an address without taking ownership of its allocation."""
     import torch_npu
 
     nbytes = owner.numel() * owner.element_size()
     if owner.storage_offset() or nbytes > owner.untyped_storage().nbytes():
         raise ValueError("Invalid storage extent for the borrowed MXFP4 descriptor")
+    address = owner.data_ptr()
     storage = torch_npu._C._construct_storage_from_data_pointer(
-        owner.data_ptr(), owner.device, nbytes
+        address, owner.device, nbytes
     )
     borrowed = torch_npu._C._construct_NPU_Tensor_From_Storage_And_Metadata(
         {
@@ -103,7 +119,7 @@ def _borrow_npu_storage(
         storage,
     )
     if (
-        borrowed.data_ptr() != owner.data_ptr()
+        borrowed.data_ptr() != address
         or torch_npu.get_storage_size(borrowed) * borrowed.element_size() != nbytes
     ):
         raise RuntimeError("CANN MXFP4 descriptor does not match the backing storage")
@@ -130,7 +146,8 @@ def _checked_nz_format(device: torch.device) -> int:
     native, _ = prepare_w4a8_mxfp_weight(
         raw, scale, npu_format=NPUACLFormat.ACL_FORMAT_FRACTAL_NZ
     )
-    if torch_npu.get_storage_size(native) * native.element_size() != raw.numel():
+    nbytes = raw.numel()
+    if torch_npu.get_storage_size(native) * native.element_size() != nbytes:
         raise RuntimeError("CANN MXFP4 NZ requires unexpected padding")
 
     expected = (
@@ -140,7 +157,7 @@ def _checked_nz_format(device: torch.device) -> int:
         .view(-1)
     )
     native_bytes = _borrow_npu_storage(
-        native, (raw.numel(),), (1,), torch.uint8, NPUACLFormat.ACL_FORMAT_ND
+        native, (nbytes,), (1,), torch.uint8, NPUACLFormat.ACL_FORMAT_ND
     )
     if not torch.equal(native_bytes, expected):
         raise RuntimeError("CANN MXFP4 NZ byte layout does not match the direct packer")

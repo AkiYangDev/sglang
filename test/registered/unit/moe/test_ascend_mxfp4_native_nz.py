@@ -30,9 +30,7 @@ def _pack_deepgemm_fixture(weight, scale, block_n, *, gate_up):
     )
     scale = torch.where(scale == 255, scale, scale + 6)
     packed_scale_bytes = (
-        scale.reshape(e, blocks, block_n, k_bytes // 32, 2)
-        .transpose(2, 3)
-        .contiguous()
+        scale.reshape(e, blocks, block_n, k_bytes // 32, 2).transpose(2, 3).contiguous()
     )
     packed_scale = packed_scale_bytes.view(torch.int16).squeeze(-1)
     return packed_weight.view(torch.int8), packed_scale
@@ -96,6 +94,20 @@ class TestAscendMXFP4NativeNZ(unittest.TestCase):
                     )
         with self.assertRaisesRegex(ValueError, "requires Ascend NPU"):
             prepare_native_nz_from_deepgemm(weight, scale, gate_up=True)
+
+    def test_contiguous_expert_slice_produces_zero_offset_backing(self):
+        # With one N block, the byte permutation can leave a contiguous view.
+        packed = torch.arange(2 * 16 * 32).to(torch.int8).view(2, 1, 16, 32)[1:]
+        scale = torch.full((1, 1, 1, 16, 2), 133, dtype=torch.uint8)
+        scale = scale.view(torch.int16).squeeze(-1)
+        self.assertTrue(packed.is_contiguous())
+        self.assertGreater(packed.storage_offset(), 0)
+        backing, native_scale = _reorder_packed_expert(packed, scale, gate_up=False)
+        self.assertEqual(backing.storage_offset(), 0)
+        torch.testing.assert_close(backing, packed.view(torch.uint8).flatten())
+        torch.testing.assert_close(
+            native_scale, torch.full((1, 1, 16, 2), 127, dtype=torch.uint8)
+        )
 
 
 if __name__ == "__main__":
