@@ -22,8 +22,6 @@ from typing import Optional, Protocol
 import msgspec
 import numpy as np
 import torch
-from torch import nn
-
 from sglang.kernels.ops.communication.engram_gather_peer import engram_gather_peer
 from sglang.kernels.ops.embeddings.engram_gate import fused_engram_gate
 from sglang.kernels.ops.embeddings.engram_gather import (
@@ -55,6 +53,10 @@ from sglang.srt.distributed.device_communicators.cuda_wrapper import (
 )
 from sglang.srt.distributed.parallel_state import inplace_all_reduce
 from sglang.srt.environ import envs
+from sglang.srt.hardware_backend.npu.prefill_workspace import (
+    PREFILL_WORKSPACE_TILE_ROWS,
+    is_large_prefill_chunk,
+)
 from sglang.srt.hf_transformers.tokenizer import get_tokenizer
 from sglang.srt.layers.dp_attention import (
     DpPaddingMode,
@@ -92,6 +94,7 @@ from sglang.srt.runtime_context import (
     get_spec,
 )
 from sglang.srt.utils import is_cuda, is_gfx95_supported, is_hip, is_npu
+from torch import nn
 
 logger = logging.getLogger(__name__)
 
@@ -914,7 +917,6 @@ class _PeerShards:
         if self.ready:
             return
         import torch.distributed as dist
-
         from sglang.srt.utils.cuda_vmm_utils import (
             exchange_shareable_handles,
             import_and_map_alloc,
@@ -2036,9 +2038,7 @@ class EngramEmbedding(nn.Module):
         return local.view(*indices.shape, self.dim)
 
 
-def _engram_gate_fused_supported(
-    forward_batch, x: torch.Tensor
-) -> bool:
+def _engram_gate_fused_supported(forward_batch, x: torch.Tensor) -> bool:
     """Whether the tile-kernel gate covers this step's shape.
 
     Decode and target verify on the decode server are the shapes it was
@@ -2116,6 +2116,36 @@ def engram_gate(
                 image_token_mask=image_mask,
                 inplace=False,
             )[0]
+    # The fused gate above takes precedence. This fallback keeps the eager
+    # FP32 gate arithmetic and bounds the scratch space for large prefill chunks.
+    if (
+        envs.SGLANG_NPU_PREFILL_ENGRAM_EXACT_WORKSPACE.get()
+        and x.device.type == "npu"
+        and forward_batch is not None
+        and forward_batch.forward_mode.is_extend_without_speculative()
+        and gate_basis is None
+        and x.shape[0] >= PREFILL_WORKSPACE_TILE_ROWS
+        and x.shape[1:] == (4, 5120)
+        and kv.shape == (x.shape[0], 5 * 5120)
+        and x.dtype == kv.dtype == torch.bfloat16
+        and x.is_contiguous()
+        and kv.is_contiguous()
+        and is_large_prefill_chunk()
+        and not is_in_breakable_cuda_graph()
+        and not torch.cuda.is_current_stream_capturing()
+    ):
+        from sglang.srt.hardware_backend.npu.utils import is_npu_arch35
+
+        if is_npu_arch35():
+            weight = q_weight.float() * k_weight.float()
+            from sglang.srt.hardware_backend.npu.prefill_engram_exact_points import (
+                prefill_gate,
+            )
+
+            if weight.is_contiguous():
+                return prefill_gate(
+                    x, kv, weight, eps, clamp_value, input_ids, image_token_id
+                )
     hc_mult, dim = x.shape[-2:]
     key, value = kv.split([hc_mult * dim, dim], dim=-1)
     key = key.float().unflatten(-1, (hc_mult, dim))

@@ -2227,6 +2227,8 @@ class Envs:
     # (engram_staging.py); pays off for large prefill batches.
     SGLANG_OPT_DSV41_ENGRAM_HOST_STAGING = EnvBool(False)
     SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE = EnvBool(False)
+    SGLANG_NPU_PREFILL_ENGRAM_EXACT_WORKSPACE = EnvBool(False)
+    SGLANG_NPU_EXPERIMENT_DEEPGEMM_PREFILL_TILING = EnvBool(False)
     SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE = EnvBool(False)
     # Start NPU MemFabric Engram host-table lookups on a side stream before
     # layer 0. Off by default: pre-staging every Engram layer holds extra HBM
