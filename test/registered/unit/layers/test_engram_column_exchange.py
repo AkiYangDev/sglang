@@ -36,8 +36,7 @@ class TestEngramColumnExchange(unittest.TestCase):
         self.embed.host_table = None
         self.embed._offload_backend = None
         self.embed.peer = None
-        self.embed._log_first_column_exchange = False
-        self.embed._use_packed_column_replies = False
+        self.embed._unlogged_column_exchange_phases = set()
         self.config = engram.EngramConfig(lookup=engram.EngramLookup.ALL_REDUCE)
         self.parallel = SimpleNamespace(
             nnodes=1, attn_cp_size=1, attn_dp_size=8, tp_size=8
@@ -79,7 +78,7 @@ class TestEngramColumnExchange(unittest.TestCase):
             patch.object(engram, "world_dp_gather_enabled", return_value=False)
         )
         self.enterContext(patch.object(npu_utils, "is_npu_arch35", return_value=True))
-        self.embed._column_exchange_phase = engram._engram_column_exchange_phase(
+        self.embed._column_exchange_phases = engram._engram_column_exchange_phases(
             self.config, self.embed._cols_per_rank
         )
 
@@ -240,13 +239,13 @@ class TestEngramColumnExchange(unittest.TestCase):
             self.assertEqual(self.embed._dp_column_exchange_rows(self.batch), 0)
 
     def test_startup_configuration(self):
-        phase = engram._engram_column_exchange_phase
+        phases = engram._engram_column_exchange_phases
         cols = self.embed._cols_per_rank
-        self.assertEqual(phase(self.config, cols), "prefill")
-        self.assertIsNone(
-            phase(replace(self.config, placement=engram.EngramPlacement.CPU), cols)
+        self.assertEqual(phases(self.config, cols), ("prefill",))
+        self.assertFalse(
+            phases(replace(self.config, placement=engram.EngramPlacement.CPU), cols)
         )
-        self.assertIsNone(phase(self.config, None))
+        self.assertFalse(phases(self.config, None))
         cases = [
             (self.parallel, "nnodes", 2),
             (self.parallel, "attn_dp_size", 4),
@@ -258,28 +257,28 @@ class TestEngramColumnExchange(unittest.TestCase):
         ]
         for target, field, value in cases:
             with self.subTest(field=field), patch.object(target, field, value):
-                self.assertIsNone(phase(self.config, cols))
+                self.assertFalse(phases(self.config, cols))
         with patch.object(self.disagg, "disaggregation_mode", "null"):
-            self.assertEqual(phase(self.config, cols), "prefill")
+            self.assertEqual(phases(self.config, cols), ("prefill",))
         with engram.envs.SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE.override(False):
-            self.assertIsNone(phase(self.config, cols))
+            self.assertFalse(phases(self.config, cols))
         with patch.object(npu_utils, "is_npu_arch35", return_value=False):
-            self.assertIsNone(phase(self.config, cols))
+            self.assertFalse(phases(self.config, cols))
 
     def test_decode_is_a_separate_opt_in(self):
-        phase = engram._engram_column_exchange_phase
+        phases = engram._engram_column_exchange_phases
         cols = self.embed._cols_per_rank
         self.disagg.disaggregation_mode = "decode"
         self.spec.speculative_algorithm = "DSPARK"
-        self.assertIsNone(phase(self.config, cols))
+        self.assertFalse(phases(self.config, cols))
         with engram.envs.SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE.override(True):
-            self.assertEqual(phase(self.config, cols), "decode")
+            self.assertEqual(phases(self.config, cols), ("decode",))
             with patch.object(self.disagg, "enable_pd_role_switch", True):
-                self.assertIsNone(phase(self.config, cols))
+                self.assertFalse(phases(self.config, cols))
             with patch.object(self.disagg, "disaggregation_mode", "null"):
-                self.assertEqual(phase(self.config, cols), "decode")
+                self.assertEqual(phases(self.config, cols), ("decode",))
             with patch.object(self.disagg, "disaggregation_mode", "prefill"):
-                self.assertIsNone(phase(self.config, cols))
+                self.assertFalse(phases(self.config, cols))
 
     def test_split_columns_in_four_node_verify_buckets(self):
         world, columns, rows = 32, 24, 4
@@ -289,12 +288,12 @@ class TestEngramColumnExchange(unittest.TestCase):
         self.spec.speculative_algorithm = "DSPARK"
         self.embed._cols_per_rank = None
         with engram.envs.SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE.override(True):
-            self.embed._column_exchange_phase = engram._engram_column_exchange_phase(
+            self.embed._column_exchange_phases = engram._engram_column_exchange_phases(
                 self.config, self.embed._cols_per_rank
             )
-            self.assertEqual(self.embed._column_exchange_phase, "decode")
-            self.assertIsNone(
-                engram._engram_column_exchange_phase(
+            self.assertEqual(self.embed._column_exchange_phases, ("decode",))
+            self.assertFalse(
+                engram._engram_column_exchange_phases(
                     replace(self.config, placement=engram.EngramPlacement.CPU), None
                 )
             )
@@ -385,7 +384,7 @@ class TestEngramColumnExchange(unittest.TestCase):
                 )
 
     def test_decode_and_target_verify_graph_buckets_use_column_exchange(self):
-        self.embed._column_exchange_phase = "decode"
+        self.embed._column_exchange_phases = ("decode",)
         for mode, rows in ((ForwardMode.DECODE, 1), (ForwardMode.TARGET_VERIFY, 5)):
             with self.subTest(mode=mode):
                 self.batch = SimpleNamespace(
@@ -446,25 +445,41 @@ class TestEngramColumnExchange(unittest.TestCase):
                 self.assertEqual(second[0].data_ptr(), out.data_ptr())
                 self.assertTrue(torch.equal(out, values.view(1, -1)))
 
-    def test_first_selection_is_logged_once(self):
-        self.embed._log_first_column_exchange = True
+    def test_unified_engine_selects_and_logs_each_enabled_phase(self):
+        self.disagg.disaggregation_mode = "null"
+        with engram.envs.SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE.override(True):
+            self.embed._column_exchange_phases = engram._engram_column_exchange_phases(
+                self.config, self.embed._cols_per_rank
+            )
+        self.assertEqual(self.embed._column_exchange_phases, ("prefill", "decode"))
+        self.embed._unlogged_column_exchange_phases.update(
+            self.embed._column_exchange_phases
+        )
         ids = torch.zeros((5, 24), dtype=torch.int64)
         payload = torch.zeros((5, 24 * self.embed.dim), dtype=torch.bfloat16)
         with (
             self.assertLogs(engram.logger, level="INFO") as log,
             patch.object(
                 self.embed, "_dp_column_exchange_lookup", return_value=payload
-            ),
+            ) as lookup,
         ):
             self.embed(ids, self.batch)
             self.embed(ids, self.batch)
-        self.assertEqual(len(log.output), 1)
+            self.batch.is_extend_in_batch = False
+            self.batch.dp_padding_mode = engram.DpPaddingMode.MAX_LEN
+            self.embed(ids, self.batch)
+            self.embed(ids, self.batch)
+        self.assertEqual(lookup.call_count, 4)
+        self.assertEqual(len(log.output), 2)
         self.assertIn(
             "Prefill column exchange selected for an eager batch", log.output[0]
         )
+        self.assertIn(
+            "Decode column exchange selected for an eager batch", log.output[1]
+        )
 
     def test_eager_decode_uses_column_exchange_only_with_equal_live_rows(self):
-        self.embed._column_exchange_phase = "decode"
+        self.embed._column_exchange_phases = ("decode",)
         self.batch.is_extend_in_batch = False
         self.batch.dp_padding_mode = engram.DpPaddingMode.MAX_LEN
         self._check_request_and_reply_layout(5)

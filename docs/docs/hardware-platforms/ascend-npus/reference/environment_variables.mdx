@@ -49,12 +49,7 @@ This document provides a list of commonly used environment variables and aims to
     </tr>
     <tr>
       <td><code>SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE</code></td>
-      <td>Set to <code>1</code> on every rank of an Ascend 950 unified or fixed Decode engine with TP equal to attention DP, CP1, and the default device-resident Engram lookup. Uses two fixed-size HCCL AllToAll calls for equal-width Decode and target-verify graph buckets and equal-size, nonzero eager Decode batches without padding. With row-sharded tables, a column can send its IDs to multiple owners. Other batches use the default lookup. Requires scheduler DP metadata gathering, HCCL AllToAll support for the deployed topology and graph mode, and role switching, SBO, and TBO disabled.</td>
-      <td><code>false</code></td>
-    </tr>
-    <tr>
-      <td><code>SGLANG_NPU_ENGRAM_PACKED_COLUMN_REPLIES</code></td>
-      <td>With Decode column exchange enabled, set to <code>1</code> on every TP rank to try returning FP8 rows and E8M0 scales from split-column, device-resident FP8 tables. The requester dequantizes while assembling the replies. Requires HCCL uint8 AllToAll on the deployed topology.</td>
+      <td>Set to <code>1</code> on every TP rank of an Ascend 950 unified or fixed Decode engine. Requires TP equal to attention DP, CP1, device-resident Engram with the default lookup, and scheduler DP metadata gathering. Keep role switching, SBO, and TBO disabled. Qualifying Decode and target-verify graph buckets use two fixed-size HCCL AllToAll calls. Eager Decode also qualifies when all ranks have the same nonzero row count without padding. Other batches use the configured lookup. HCCL must support AllToAll in the deployed topology and graph mode.</td>
       <td><code>false</code></td>
     </tr>
     <tr>

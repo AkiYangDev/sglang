@@ -2250,7 +2250,6 @@ class Envs:
     SGLANG_NPU_EXPERIMENT_DEEPGEMM_PREFILL_TILING = EnvBool(False)
     SGLANG_NPU_EXPERIMENT_DEFER_PREFILL_FENCE = EnvBool(False)
     SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE = EnvBool(False)
-    SGLANG_NPU_ENGRAM_PACKED_COLUMN_REPLIES = EnvBool(False)
     # Start NPU MemFabric Engram host-table lookups on a side stream before
     # layer 0. Off by default: pre-staging every Engram layer holds extra HBM
     # across the front layers and contends with compute for AIV cores.
