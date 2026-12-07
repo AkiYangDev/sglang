@@ -17,6 +17,7 @@ import mmap
 import os
 import re
 import time
+from bisect import bisect_left, bisect_right
 from typing import Optional, Protocol
 
 import msgspec
@@ -1259,6 +1260,34 @@ def shard_range(
     )
 
 
+def _engram_split_column_routes(
+    column_bounds: tuple[int, ...], tp_size: int
+) -> tuple[list[int], list[list[int]]]:
+    """Pack the columns touched by each row shard into fixed all-to-all slots."""
+    columns_by_rank = []
+    for rank in range(tp_size):
+        lo, hi = shard_range(column_bounds[-1], column_bounds, rank, tp_size)
+        start = bisect_right(column_bounds, lo) - 1
+        stop = bisect_left(column_bounds, hi) if lo < hi else start
+        columns_by_rank.append(range(start, stop))
+
+    slots_per_rank = max(map(len, columns_by_rank))
+    send_columns = []
+    reply_slots = [[] for _ in range(len(column_bounds) - 1)]
+    for rank, columns in enumerate(columns_by_rank):
+        for slot, column in enumerate(columns):
+            send_columns.append(column)
+            reply_slots[column].append(rank * slots_per_rank + slot)
+        # These slots keep the HCCL split sizes equal. Their replies are ignored.
+        send_columns.extend([0] * (slots_per_rank - len(columns)))
+
+    # A final local zero slot supplies the missing owners of unsplit columns.
+    max_owners = max(map(len, reply_slots))
+    for slots in reply_slots:
+        slots.extend([len(send_columns)] * (max_owners - len(slots)))
+    return send_columns, reply_slots
+
+
 def _table_dtype(mxfp4: bool) -> torch.dtype:
     # torch has no 4-bit dtype: MXFP4 rows are raw bytes.
     return torch.uint8 if mxfp4 else torch.float8_e4m3fn
@@ -1322,7 +1351,6 @@ def _engram_column_exchange_phase(
         or config.placement != EngramPlacement.GPU
         or config.replication != EngramReplication.NONE
         or config.lookup != EngramLookup.ALL_REDUCE
-        or not columns_per_rank
         or envs.SGLANG_SCHEDULER_SKIP_ALL_GATHER.get()
     ):
         return None
@@ -1334,24 +1362,27 @@ def _engram_column_exchange_phase(
 
     parallel, disagg, execution = get_parallel(), get_disagg(), get_exec()
     if not (
-        parallel.nnodes == 1
-        and parallel.tp_size == parallel.attn_dp_size == 8
+        parallel.tp_size == parallel.attn_dp_size
+        and parallel.tp_size > 1
         and parallel.attn_cp_size == 1
         and not disagg.enable_pd_role_switch
         and not execution.overlap.enable_single_batch_overlap
         and not execution.overlap.enable_two_batch_overlap
     ):
         return None
-    if decode and disagg.disaggregation_mode == "decode":
-        return "decode"
     if (
         prefill
+        and columns_per_rank is not None
+        and parallel.nnodes == 1
+        and parallel.tp_size == 8
         # Unified eager prefill uses the same TP-wide per-batch guards.
         and disagg.disaggregation_mode in ("prefill", "null")
         and get_spec().speculative_algorithm is None
         and execution.graph.cuda_graph_config.prefill.backend == Backend.DISABLED
     ):
         return "prefill"
+    if decode and disagg.disaggregation_mode in ("decode", "null"):
+        return "decode"
     return None
 
 
@@ -1435,6 +1466,20 @@ class EngramEmbedding(nn.Module):
         self._column_exchange_phase = _engram_column_exchange_phase(
             config, self._cols_per_rank
         )
+        if self._column_exchange_phase == "decode" and self._cols_per_rank is None:
+            send_columns, reply_slots = _engram_split_column_routes(
+                column_bounds, self.tp_size
+            )
+            self.register_buffer(
+                "_column_send_indices",
+                torch.tensor(send_columns, dtype=torch.long),
+                persistent=False,
+            )
+            self.register_buffer(
+                "_column_reply_slots",
+                torch.tensor(reply_slots, dtype=torch.long),
+                persistent=False,
+            )
         self._log_first_column_exchange = (
             self._column_exchange_phase is not None
             and tp_rank == 0
@@ -1877,6 +1922,8 @@ class EngramEmbedding(nn.Module):
         """Route IDs to column owners and return BF16 rows in token order."""
         group = get_parallel().tp_group
         columns = self._cols_per_rank
+        if columns is None:
+            return self._dp_split_column_exchange_lookup(group, indices, rows)
         # Each peer receives its columns for all tokens from this requester.
         # For one token the transpose is already contiguous.
         ids_by_owner = (
@@ -1915,6 +1962,28 @@ class EngramEmbedding(nn.Module):
             .transpose(0, 1)
             .reshape(rows, self.tp_size * width_per_owner)
         )
+
+    def _dp_split_column_exchange_lookup(
+        self, group, indices: torch.Tensor, rows: int
+    ) -> torch.Tensor:
+        """Look up rows of columns that overlap more than one TP table shard."""
+        send_ids = (
+            indices.flatten(1)
+            .transpose(0, 1)
+            .index_select(0, self._column_send_indices)
+        )
+        recv_ids = torch.empty_like(send_ids)
+        group.all_to_all_single(recv_ids.view(-1), send_ids.view(-1))
+
+        # A split column sends the ID to each shard it touches.
+        # Only the rank owning that ID returns a nonzero vector.
+        replies = self._owned_rows(recv_ids).contiguous()
+        gathered = replies.new_empty((replies.shape[0] + 1, rows, self.dim))
+        group.all_to_all_single(gathered[:-1].view(-1), replies.view(-1))
+        gathered[-1].zero_()
+        slots = self._column_reply_slots
+        by_column = gathered.index_select(0, slots.flatten()).unflatten(0, slots.shape)
+        return by_column.sum(dim=1).add_(0.0).transpose(0, 1).reshape(rows, -1)
 
     def _dp_reduce_scatter_lookup(
         self, ids: torch.Tensor, sizes: list[int]
