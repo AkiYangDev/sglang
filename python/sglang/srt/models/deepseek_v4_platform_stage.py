@@ -39,12 +39,13 @@ from sglang.srt.models.deepseek_common.moe_transport import (
 from sglang.srt.models.deepseek_v2 import MoEOutput
 from sglang.srt.models.deepseek_v4_mhc import MHC_POST_MULT_VALUE, AttnOutput
 from sglang.srt.runtime_context import get_parallel
-from sglang.srt.utils import is_gfx95_supported, is_gfx1250_supported
+from sglang.srt.utils import is_gfx95_supported, is_gfx1250_supported, is_npu
 
 if TYPE_CHECKING:
     from sglang.srt.model_executor.forward_batch_info import ForwardBatch
     from sglang.srt.models import deepseek_v2
 
+_mhc_is_npu = is_npu()
 _is_gfx95_supported = is_gfx95_supported()
 _is_gfx1250_supported = is_gfx1250_supported()
 
@@ -224,6 +225,7 @@ class NonCudaDecoderMixin:
             self.post_attention_layernorm,
             accepts_mxfp8=False,
             hc=self.ffn_hc,
+            npu_mxfp8=(mhc.npu_mega_moe_handoff_of(self.mlp) if _mhc_is_npu else None),
         )
         # MOE[i] -> ATTN[i+1]
         if self._next_layer is not None:
@@ -232,6 +234,11 @@ class NonCudaDecoderMixin:
                 accepts_mxfp8=self._next_layer.self_attn.accepts_mxfp8_swizzled_input(),
                 hc=self._next_layer.attn_hc,
                 accepts_mxfp8_deepgemm=self._next_layer.self_attn.accepts_deepgemm_mxfp8_input(),
+                npu_mxfp8=(
+                    mhc.npu_attention_handoff_of(self._next_layer.self_attn)
+                    if _mhc_is_npu
+                    else None
+                ),
             )
         # Built once, but Mega-mHC reads `extend` per step.
         self._extend_boundaries = tuple(

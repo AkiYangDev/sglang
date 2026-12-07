@@ -164,17 +164,29 @@ def pack_shared_weights(shared, routed_post_scale: float) -> PackedSharedExpert:
 def _stage_tile(x, topk_ids, topk_weights, sym_buffer) -> None:
     rows = x.shape[0]
     if rows:
-        quant, scales = torch.ops.npu.npu_dynamic_mx_quant(
-            x.contiguous(),
-            axis=1,
-            round_mode="rint",
-            dst_type=torch.float8_e4m3fn,
-            block_size=32,
-            scale_alg=None,
+        # The Mega-mHC epilogue may already have written these exact rows as
+        # MXFP8 into this buffer, which removes both the quantize and the two
+        # copies below. Anything it did not fill falls back to quantizing here.
+        from sglang.srt.hardware_backend.npu.dsv4.mxfp8_handoff import (
+            fallback_scale_alg,
+            take,
         )
-        sym_buffer.x[:rows].copy_(quant)
-        scale_dst = sym_buffer.x_sf[:rows]
-        scale_dst.copy_(scales.contiguous().view(scale_dst.dtype).view_as(scale_dst))
+
+        staged = take(x, buffer=sym_buffer, routed=True)
+        if staged is None:
+            quant, scales = torch.ops.npu.npu_dynamic_mx_quant(
+                x.contiguous(),
+                axis=1,
+                round_mode="rint",
+                dst_type=torch.float8_e4m3fn,
+                block_size=32,
+                scale_alg=fallback_scale_alg(),
+            )
+            sym_buffer.x[:rows].copy_(quant)
+            scale_dst = sym_buffer.x_sf[:rows]
+            scale_dst.copy_(
+                scales.contiguous().view(scale_dst.dtype).view_as(scale_dst)
+            )
         # MegaGate may already have written these rows in place.
         if topk_ids.data_ptr() != sym_buffer.topk_idx.data_ptr():
             sym_buffer.topk_idx[:rows].copy_(topk_ids)
