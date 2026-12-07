@@ -312,14 +312,17 @@ class TestEngramColumnExchange(unittest.TestCase):
         bounds = (0, *sizes.cumsum(0).tolist())
         request_columns, reply_slots = engram._engram_split_column_routes(bounds, world)
         self.embed._column_send_indices = torch.tensor(request_columns)
-        self.embed._column_reply_slots = torch.tensor(reply_slots)
+        self.embed._column_reply_slots = torch.tensor(reply_slots, dtype=torch.int32)
         ids = torch.arange(world * rows).reshape(world, rows, 1) % sizes + torch.tensor(
             bounds[:-1]
         )
+        # A padded graph row can have ID zero outside the first column.
+        ids[-1, -1].zero_()
         dim = self.embed.dim
         table = (torch.arange(bounds[-1] * dim).view(-1, dim) % 251).bfloat16()
         table[0, 0] = -0.0
         expected = table[ids] + 0.0
+        expected[-1, -1, 1:].zero_()
 
         ranges = [
             (bounds[-1] * rank // world, bounds[-1] * (rank + 1) // world)

@@ -1263,17 +1263,21 @@ def shard_range(
 def _engram_split_column_routes(
     column_bounds: tuple[int, ...], tp_size: int
 ) -> tuple[list[int], list[list[int]]]:
-    """Pack the columns touched by each row shard into fixed all-to-all slots."""
+    """Build send-column indices and the candidate reply slots for each column."""
+    num_columns = len(column_bounds) - 1
+    num_embeddings = column_bounds[-1]
     columns_by_rank = []
     for rank in range(tp_size):
-        lo, hi = shard_range(column_bounds[-1], column_bounds, rank, tp_size)
+        lo, hi = shard_range(num_embeddings, column_bounds, rank, tp_size)
         start = bisect_right(column_bounds, lo) - 1
         stop = bisect_left(column_bounds, hi) if lo < hi else start
         columns_by_rank.append(range(start, stop))
 
     slots_per_rank = max(map(len, columns_by_rank))
+    # A sentinel marks the unused lanes of columns with fewer owners.
+    zero_slot = tp_size * slots_per_rank
     send_columns = []
-    reply_slots = [[] for _ in range(len(column_bounds) - 1)]
+    reply_slots = [[] for _ in range(num_columns)]
     for rank, columns in enumerate(columns_by_rank):
         for slot, column in enumerate(columns):
             send_columns.append(column)
@@ -1281,10 +1285,9 @@ def _engram_split_column_routes(
         # These slots keep the HCCL split sizes equal. Their replies are ignored.
         send_columns.extend([0] * (slots_per_rank - len(columns)))
 
-    # A final local zero slot supplies the missing owners of unsplit columns.
     max_owners = max(map(len, reply_slots))
     for slots in reply_slots:
-        slots.extend([len(send_columns)] * (max_owners - len(slots)))
+        slots.extend([zero_slot] * (max_owners - len(slots)))
     return send_columns, reply_slots
 
 
@@ -1477,7 +1480,7 @@ class EngramEmbedding(nn.Module):
             )
             self.register_buffer(
                 "_column_reply_slots",
-                torch.tensor(reply_slots, dtype=torch.long),
+                torch.tensor(reply_slots, dtype=torch.int32),
                 persistent=False,
             )
         self._log_first_column_exchange = (
@@ -1923,7 +1926,7 @@ class EngramEmbedding(nn.Module):
         group = get_parallel().tp_group
         columns = self._cols_per_rank
         if columns is None:
-            return self._dp_split_column_exchange_lookup(group, indices, rows)
+            return self._dp_split_column_exchange_lookup(group, indices)
         # Each peer receives its columns for all tokens from this requester.
         # For one token the transpose is already contiguous.
         ids_by_owner = (
@@ -1964,25 +1967,35 @@ class EngramEmbedding(nn.Module):
         )
 
     def _dp_split_column_exchange_lookup(
-        self, group, indices: torch.Tensor, rows: int
+        self, group, indices: torch.Tensor
     ) -> torch.Tensor:
         """Look up rows of columns that overlap more than one TP table shard."""
-        send_ids = (
-            indices.flatten(1)
-            .transpose(0, 1)
-            .index_select(0, self._column_send_indices)
-        )
+        column_ids = indices.flatten(1).transpose(0, 1)
+        send_ids = column_ids.index_select(0, self._column_send_indices)
         recv_ids = torch.empty_like(send_ids)
         group.all_to_all_single(recv_ids.view(-1), send_ids.view(-1))
 
         # A split column sends the ID to each shard it touches.
         # Only the rank owning that ID returns a nonzero vector.
         replies = self._owned_rows(recv_ids).contiguous()
-        gathered = replies.new_empty((replies.shape[0] + 1, rows, self.dim))
-        group.all_to_all_single(gathered[:-1].view(-1), replies.view(-1))
-        gathered[-1].zero_()
+        received = torch.empty_like(replies)
+        group.all_to_all_single(received.view(-1), replies.view(-1))
+        return self._restore_split_column_replies(received)
+
+    def _restore_split_column_replies(self, replies: torch.Tensor) -> torch.Tensor:
+        """Assemble [slot, token, dim] replies in token and hash-column order."""
         slots = self._column_reply_slots
-        by_column = gathered.index_select(0, slots.flatten()).unflatten(0, slots.shape)
+        if replies.device.type == "npu":
+            from sglang.srt.hardware_backend.npu.modules.engram_column_exchange import (
+                assemble_engram_replies,
+            )
+
+            return assemble_engram_replies(replies, slots)
+
+        # The host reference uses a zero row for the sentinel slot.
+        _, rows, dim = replies.shape
+        padded = torch.cat((replies, replies.new_zeros((1, rows, dim))))
+        by_column = padded.index_select(0, slots.flatten()).unflatten(0, slots.shape)
         return by_column.sum(dim=1).add_(0.0).transpose(0, 1).reshape(rows, -1)
 
     def _dp_reduce_scatter_lookup(
