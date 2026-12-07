@@ -1817,6 +1817,11 @@ class LowRatioCompressAscendBackendMixin:
         self.token_to_kv_pool.set_compress_buffer(layer.layer_id, slot, kv, None, False)
         return latent
 
+    def _dsv41_use_c2_mqa(self, forward_mode) -> bool:
+        return (
+            forward_mode.is_decode() or forward_mode.is_target_verify()
+        ) and self.token_to_kv_pool.has_c2_mqa_cache()
+
     def _low_ratio_index_topk(
         self,
         layer,
@@ -1840,7 +1845,37 @@ class LowRatioCompressAscendBackendMixin:
         fm = self.forward_metadata
         if indexer.owns_k and store_index_k:
             self._dsv41_index_k_store(layer, latent)
-        if indexer.is_candidate_source:
+        packed_c2 = (
+            self.token_to_kv_pool.get_c2_mqa_cache(layer.layer_id)
+            if ratio == 2 and self._dsv41_use_c2_mqa(forward_batch.forward_mode)
+            else None
+        )
+        if packed_c2 is not None:
+            from sglang.srt.hardware_backend.npu.dsv4.dsv41_c2_mqa import (
+                c2_decode_topk,
+            )
+
+            q, scales, weights = self._dsv41_index_q(
+                layer,
+                x,
+                q_lora,
+                pos,
+                index_q_b=index_q_b,
+                forward_batch=forward_batch,
+                native_weights=True,
+            )
+            topk = c2_decode_topk(
+                forward_batch,
+                fm,
+                q,
+                scales,
+                weights,
+                packed_c2,
+                self.token_to_kv_pool.get_index_k_page_size(2),
+                self._dsv41_qli_kv_lens(forward_batch, dtype=torch.int32),
+                self._dsv4_index_topk,
+            )
+        elif indexer.is_candidate_source:
             # Level one: the plain top-k this layer attends with, plus the
             # block candidates later indexer layers rescore inside.
             topk, blocks = self._dsv41_index_full_topk(
@@ -1993,6 +2028,18 @@ class LowRatioCompressAscendBackendMixin:
         ds41 = _ds41_ops()
         # Keep the NZ cast inside the traced region: hoisting it into a cached
         # attribute makes aclgraph clone an NZ graph input back to ND.
+        packed_c2 = pool.get_c2_mqa_cache(layer.layer_id) if ratio == 2 else None
+        if packed_c2 is None:
+            k_cache = pool.get_index_k(layer.layer_id)
+            k_scale_cache = pool.get_index_scale(layer.layer_id)
+            storage = {"storage_mode": 0}
+        else:
+            k_cache = packed_c2[:, None, None, :]
+            k_scale_cache = None
+            storage = {
+                "storage_mode": 1,
+                "combined_block_size": pool.get_index_k_page_size(2),
+            }
         ds41.indexer_prologue_k_dsl(
             latent=latent.reshape(-1, latent.shape[-1]),
             wk=torch_npu.npu_format_cast(
@@ -2003,13 +2050,21 @@ class LowRatioCompressAscendBackendMixin:
             rope_cos=cos,
             cache_index=cache_index.to(torch.int64),
             norm_eps=indexer.k_norm.eps,
-            k_cache=pool.get_index_k(layer.layer_id),
-            k_scale_cache=pool.get_index_scale(layer.layer_id),
-            storage_mode=0,
+            k_cache=k_cache,
+            k_scale_cache=k_scale_cache,
+            **storage,
         )
 
     def _dsv41_index_q(
-        self, layer, x, q_lora, pos, index_q_b=None, forward_batch=None
+        self,
+        layer,
+        x,
+        q_lora,
+        pos,
+        index_q_b=None,
+        forward_batch=None,
+        *,
+        native_weights=False,
     ):
         """Packed MXFP4 Q, its E8M0 scales and the head weights, for both
         indexers (QLI and QSLI share the same Q side).
@@ -2053,8 +2108,8 @@ class LowRatioCompressAscendBackendMixin:
         q_packed = q_packed.view(torch.uint8).view(t, indexer.n_heads, packed_dim)
         # QLI wants the E8M0 scales observed as [..., 2, 2]; pure reshape.
         descale_q = q_scale.view(torch.uint8).view(t, indexer.n_heads, 2, 2)
-        w = indexer.head_weights(x).view(-1, indexer.n_heads).float()
-        return q_packed, descale_q, w
+        w = indexer.head_weights(x).view(-1, indexer.n_heads)
+        return q_packed, descale_q, w if native_weights else w.float()
 
     def _dsv41_index_full_topk(
         self,
@@ -2267,7 +2322,9 @@ class LowRatioCompressAscendBackendMixin:
         scored = indices.view(t, topk).to(torch.int32)
         return scored
 
-    def _dsv41_qli_kv_lens(self, forward_batch: ForwardBatch) -> torch.Tensor:
+    def _dsv41_qli_kv_lens(
+        self, forward_batch: ForwardBatch, *, dtype: torch.dtype = torch.int64
+    ) -> torch.Tensor:
         """Per-request FINAL KV length for the QLI/QSLI ``seqused_k`` bound.
 
         The compressed K length is ``final_len // ratio`` where final_len
@@ -2282,18 +2339,18 @@ class LowRatioCompressAscendBackendMixin:
         """
         local_lens = getattr(self.forward_metadata, "dsv41_cp_kv_lens", None)
         if local_lens is not None:
-            return local_lens.to(torch.int64)
+            return local_lens.to(dtype)
         mode = getattr(forward_batch, "forward_mode", None)
         if mode is None or not mode.is_target_verify():
-            return forward_batch.seq_lens.to(torch.int64)
+            return forward_batch.seq_lens.to(dtype)
         bs = int(forward_batch.batch_size)
         # Graph-refreshed device inputs only: the seq refresh writes the final
         # lengths into the captured buffer (replay: _refresh_graph_seq_metadata;
         # eager: init_forward_metadata) before the layers run.
         final = getattr(self.forward_metadata, "actual_seq_lengths_kv", None)
         if final is not None and 0 < bs <= int(final.numel()):
-            return final[:bs].to(torch.int64)
-        return forward_batch.seq_lens.to(torch.int64)
+            return final[:bs].to(dtype)
+        return forward_batch.seq_lens.to(dtype)
 
     def _dsv41_actual_seq_lens_kv(self, forward_batch: ForwardBatch) -> torch.Tensor:
         """Eager final KV lengths, device-only (the AICPU metadata chain must
@@ -2329,6 +2386,7 @@ class LowRatioCompressAscendBackendMixin:
             needs_candidate_metadata=self._dsv41_needs_candidate_metadata(
                 forward_batch
             ),
+            skip_c2_qli=self._dsv41_use_c2_mqa(forward_batch.forward_mode),
         )
         kept: dict = {}
         for key, value in out.items():
@@ -2348,6 +2406,7 @@ class LowRatioCompressAscendBackendMixin:
         positions: torch.Tensor,
         batch_size: int,
         needs_candidate_metadata: bool = True,
+        skip_c2_qli: bool = False,
     ) -> dict:
         """Build the QLI/QSLI/candidate dispatch tables from explicit tensors.
 
@@ -2359,6 +2418,8 @@ class LowRatioCompressAscendBackendMixin:
         ds41 = _ds41_ops()
         out: dict = {}
         for ratio in self._dsv41_plain_qli_ratios():
+            if ratio == 2 and skip_c2_qli:
+                continue
             cmp_lens = (kv_lens // ratio).to(torch.int32)
             out[f"c{ratio}a_qli_metadata"] = ds41.quant_lightning_indexer_metadata_dsl(
                 cu_seqlens_q=cu_seqlens_q,
