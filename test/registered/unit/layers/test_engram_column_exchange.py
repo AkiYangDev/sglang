@@ -37,6 +37,7 @@ class TestEngramColumnExchange(unittest.TestCase):
         self.embed._offload_backend = None
         self.embed.peer = None
         self.embed._log_first_column_exchange = False
+        self.embed._use_packed_column_replies = False
         self.config = engram.EngramConfig(lookup=engram.EngramLookup.ALL_REDUCE)
         self.parallel = SimpleNamespace(
             nnodes=1, attn_cp_size=1, attn_dp_size=8, tp_size=8

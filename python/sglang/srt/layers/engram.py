@@ -1535,6 +1535,12 @@ class EngramEmbedding(nn.Module):
             )
         self.weight.weight_loader = self._load_rows
         self.scale.weight_loader = self._load_rows
+        self._use_packed_column_replies = (
+            self._column_exchange_phase == "decode"
+            and self._cols_per_rank is None
+            and self.weight.dtype == torch.float8_e4m3fn
+            and envs.SGLANG_NPU_ENGRAM_PACKED_COLUMN_REPLIES.get()
+        )
 
     def _init_offload_backend(
         self,
@@ -1846,12 +1852,13 @@ class EngramEmbedding(nn.Module):
             out = self._dp_column_exchange_lookup(indices, rows)
             if self._log_first_column_exchange:
                 logger.info(
-                    "Engram %s column exchange selected for %s (%d rows/rank)",
+                    "Engram %s column exchange selected for %s (%d rows/rank, %s replies)",
                     self._column_exchange_phase.capitalize(),
                     "a graph bucket"
                     if forward_batch.global_num_tokens_padded_cpu is None
                     else "an eager batch",
                     rows,
+                    "FP8/E8M0" if self._use_packed_column_replies else "BF16",
                 )
                 self._log_first_column_exchange = False
             return out.view(*indices.shape, self.dim)
@@ -1976,8 +1983,17 @@ class EngramEmbedding(nn.Module):
         group.all_to_all_single(recv_ids.view(-1), send_ids.view(-1))
 
         # A split column sends the ID to each shard it touches.
-        # Only the rank owning that ID returns a nonzero vector.
-        replies = self._owned_rows(recv_ids).contiguous()
+        # The FP8 path sends table bytes and dequantizes at the requester.
+        if self._use_packed_column_replies:
+            from sglang.srt.hardware_backend.npu.modules.engram_column_exchange import (
+                pack_fp8_engram_replies,
+            )
+
+            replies = pack_fp8_engram_replies(
+                recv_ids, self.weight, self.scale, self.row_start
+            )
+        else:
+            replies = self._owned_rows(recv_ids).contiguous()
         received = torch.empty_like(replies)
         group.all_to_all_single(received.view(-1), replies.view(-1))
         return self._restore_split_column_replies(received)
@@ -1990,7 +2006,10 @@ class EngramEmbedding(nn.Module):
                 assemble_engram_replies,
             )
 
-            return assemble_engram_replies(replies, slots)
+            scale_group = FP8_BLOCK_SIZE if replies.dtype == torch.uint8 else 0
+            return assemble_engram_replies(
+                replies, slots, self.dim, scale_group=scale_group
+            )
 
         # The host reference uses a zero row for the sentinel slot.
         _, rows, dim = replies.shape
