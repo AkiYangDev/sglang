@@ -1733,6 +1733,12 @@ class Envs:
     SGLANG_OPT_DEEPGEMM_MEGA_GATE = EnvBool(False)
     SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT = EnvBool(False)
     SGLANG_OPT_DEEPGEMM_MEGA_MOE_LOCALIZE = EnvBool(False)
+    # Ascend: let the Mega-mHC boundary kernel write the next sublayer's input a
+    # second time as MXFP8, into the MegaMoE EP buffer rows or into a scratch
+    # pair the fused DSv4.1 QKV kernel reads, instead of running a separate
+    # npu_dynamic_mx_quant (plus, for MegaMoE, two copies into that buffer).
+    # Requires a DeepGEMM-Ascend whose mega_mhc takes y_fp8/y_gemm_sf/y_routed_sf.
+    SGLANG_OPT_NPU_MHC_MXFP8_HANDOFF = EnvBool(True)
 
     # ===================================================================
     # Top-k kernels

@@ -2028,12 +2028,23 @@ class MQALayer(MqaAttentionBase):
     ) -> torch.Tensor:
         import deep_gemm
 
-        x_fp8, x_scale = torch_npu.npu_dynamic_mx_quant(
-            x, dst_type=torch.float8_e4m3fn
+        from sglang.srt.hardware_backend.npu.dsv4.mxfp8_handoff import (
+            fallback_scale_alg,
+            take,
         )
-        x_sf = x_scale.contiguous().view(torch.int16).squeeze(-1)
-        # The kernel wants the activation SF MN-major (stride(0) == 1).
-        x_sf = x_sf.permute(1, 0).contiguous().permute(1, 0)
+
+        # The Mega-mHC epilogue may have written these rows as MXFP8 already, in
+        # which case the kernel reads them straight from that buffer.
+        staged = take(x, routed=False)
+        if staged is not None:
+            x_fp8, x_sf = staged.x_fp8, staged.sf
+        else:
+            x_fp8, x_scale = torch_npu.npu_dynamic_mx_quant(
+                x, dst_type=torch.float8_e4m3fn, scale_alg=fallback_scale_alg()
+            )
+            x_sf = x_scale.contiguous().view(torch.int16).squeeze(-1)
+            # The kernel wants the activation SF MN-major (stride(0) == 1).
+            x_sf = x_sf.permute(1, 0).contiguous().permute(1, 0)
         q_dim = self.n_local_heads * self.head_dim
         qb_out_dim = q_dim + self._v41f_index_q_dim
         q = torch.empty(
