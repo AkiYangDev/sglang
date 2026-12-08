@@ -1968,14 +1968,21 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
     def _wants_early_verify_metadata(self) -> bool:
         """SGLANG_OPT_DSV41_TARGET_METADATA_EARLY, from facts fixed before the buffers
         are shared."""
+        device_type = torch.device(self.model_runner.device).type
         return (
             envs.SGLANG_OPT_DSV41_TARGET_METADATA_EARLY.get()
             and self.capture_forward_mode == ForwardMode.TARGET_VERIFY
             and not self.model_runner.is_draft_worker
             and self.model_runner.spec_algorithm.is_dspark()
             and not self.ragged_verify_mode
-            and torch.device(self.model_runner.device).type in ("cuda", "npu")
-            and not get_parallel().attn_dp_enabled
+            and device_type in ("cuda", "npu")
+            # Upstream excludes CUDA attn-dp (its gathered-buffer interaction is
+            # untested there). The NPU A5 staging is per-rank: every DP rank
+            # captures its own verify graphs and stages its own local-batch
+            # metadata, and the glue replay body reads per-rank buffers only,
+            # while the DSV4.1 box recipe requires dp attention -- keeping the
+            # exclusion would make this port dead code on the target hardware.
+            and (device_type == "npu" or not get_parallel().attn_dp_enabled)
             and not self.require_gathered_buffer
             and not self.enable_two_batch_overlap
         )
