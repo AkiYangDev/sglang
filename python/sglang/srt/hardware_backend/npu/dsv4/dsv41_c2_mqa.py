@@ -19,22 +19,29 @@ logger = logging.getLogger(__name__)
 
 
 @functools.cache
+def dense_mqa_ops():
+    from deep_gemm import fp8_fp4_paged_mqa_logits, get_paged_mqa_logits_metadata
+    from deep_select.interface import topk
+
+    return fp8_fp4_paged_mqa_logits, get_paged_mqa_logits_metadata, topk
+
+
+@functools.cache
 def c2_mqa_ops():
     """Resolve the optional device bindings before choosing the cache layout."""
     try:
-        from deep_gemm import fp8_fp4_paged_mqa_logits, get_paged_mqa_logits_metadata
-        from deep_select.interface import topk
+        ops = dense_mqa_ops()
     except (ImportError, OSError) as exc:
         logger.warning("C2 DeepGEMM indexer unavailable; retaining QLI: %s", exc)
         return None
     logger.info("C2 Decode/Verify indexer using DeepGEMM and DeepSelect")
-    return fp8_fp4_paged_mqa_logits, get_paged_mqa_logits_metadata, topk
+    return ops
 
 
 @triton.jit(
     do_not_specialize=["requests", "page_cols", "page_stride", "page_col_stride"]
 )
-def _prepare_c2_rows(
+def _prepare_dense_rows(
     final_lens,
     cu_query_lens,
     pages,
@@ -45,14 +52,15 @@ def _prepare_c2_rows(
     page_cols,
     page_stride,
     page_col_stride,
+    COMPRESS_RATIO: tl.constexpr,
 ):
     row = tl.program_id(0)
     owner, live, visible = query_owner_and_length(
         row, final_lens, cu_query_lens, requests
     )
     # Verify appends several queries from the same request. A row can only
-    # see C2 pairs completed by its own position, including that position.
-    tl.store(row_lens + row, visible // 2)
+    # see groups completed by its own position, including that position.
+    tl.store(row_lens + row, visible // COMPRESS_RATIO)
     # Padding has its own request ID. DeepGEMM groups adjacent equal IDs
     # and takes the last row's length, so padding cannot share ID 0.
     tl.store(row_requests + row, owner)
@@ -62,7 +70,7 @@ def _prepare_c2_rows(
     )
 
 
-class _C2Plan(NamedTuple):
+class _DensePlan(NamedTuple):
     lengths: torch.Tensor
     requests: torch.Tensor
     page_table: torch.Tensor
@@ -72,14 +80,15 @@ class _C2Plan(NamedTuple):
 class _C2PlanState(NamedTuple):
     forward: object
     metadata: object
-    plan: _C2Plan
+    plan: _DensePlan
 
 
-def prepare_c2_rows(
+def prepare_dense_rows(
     final_lens: torch.Tensor,
     cu_query_lens: torch.Tensor,
     page_table: torch.Tensor,
     rows: int,
+    compress_ratio: int,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Return per-query causal lengths and logical request-page mapping."""
     pages = page_table.shape[1]
@@ -87,7 +96,7 @@ def prepare_c2_rows(
     owners = final_lens.new_empty(rows, dtype=torch.int32)
     tables = final_lens.new_empty((rows, pages), dtype=torch.int32)
     if rows:
-        _prepare_c2_rows[(rows,)](
+        _prepare_dense_rows[(rows,)](
             final_lens,
             cu_query_lens,
             page_table,
@@ -98,9 +107,19 @@ def prepare_c2_rows(
             pages,
             page_table.stride(0),
             page_table.stride(1),
+            compress_ratio,
             num_warps=1,
         )
     return lengths, owners, tables
+
+
+def prepare_dense_plan(
+    make_schedule, final_lens, metadata, page_table, rows, heads, compress_ratio
+):
+    lengths, requests, pages = prepare_dense_rows(
+        final_lens, metadata.actual_seq_lengths_q_pa, page_table, rows, compress_ratio
+    )
+    return _DensePlan(lengths, requests, pages, make_schedule(lengths, heads, requests))
 
 
 def c2_decode_topk(
@@ -124,22 +143,29 @@ def c2_decode_topk(
     # Graph warmup and capture share ForwardBatch and metadata, but each runs
     # in a fresh ForwardContext. Allocate the plan inside the captured forward.
     if state is None or state.forward is not scope or state.metadata is not metadata:
-        lengths, requests, pages = prepare_c2_rows(
+        plan = prepare_dense_plan(
+            make_schedule,
             final_lens,
-            metadata.actual_seq_lengths_q_pa,
+            metadata,
             metadata.c2_index_page_table,
             rows,
+            heads,
+            compress_ratio=2,
         )
-        schedule = make_schedule(lengths, heads, requests)
-        plan = _C2Plan(lengths, requests, pages, schedule)
         forward_batch.dsv41_c2_mqa_plan = _C2PlanState(scope, metadata, plan)
     else:
         plan = state.plan
+    logits = score_index_pages(score, q, scales, weights, packed_cache, page_size, plan)
+    return select_logical_topk(select, logits, plan.lengths.view(-1), k)
+
+
+def score_index_pages(score, q, scales, weights, packed_cache, page_size, plan):
+    rows, heads, width = q.shape
     q_data = q.view(torch.int8).unsqueeze(1)
     q_scales = scales.view(rows, 1, heads, 4).view(torch.int16)
     # DeepGEMM's tensor shape describes the bytes per entry. The actual page
     # packs all keys first and then all scales (use_ascend_kv_layout=False).
-    logits = score(
+    return score(
         (q_data, q_scales),
         packed_cache.view(-1, page_size, 1, width + 4),
         weights,
@@ -150,12 +176,15 @@ def c2_decode_topk(
         indices=plan.requests,
         use_ascend_kv_layout=False,
     )
+
+
+def select_logical_topk(select, logits, lengths, k):
     select_k = min(k, logits.shape[1])
     _, result = select(
         logits,
         select_k,
         sorted=False,
-        end=plan.lengths.view(-1),
+        end=lengths,
         indices_type=torch.int32,
         sorted_index=True,
         idx_oob_fill_value=-1,
