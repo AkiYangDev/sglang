@@ -19,9 +19,9 @@ from sglang.srt.environ import envs
 from sglang.srt.eplb.expert_distribution import get_global_expert_distribution_recorder
 from sglang.srt.hardware_backend.npu.dsv4.dsv4_rope import (
     Dsv4NpuRoPE,
-    cached_rope_cos_sin,
     clear_rope_cos_sin,
     prime_rope_cos_sin,
+    rope_cos_sin,
 )
 from sglang.srt.hardware_backend.npu.utils import is_npu_arch22, is_npu_arch35
 from sglang.srt.layers.attention.dsv4.unified_kv_gate import (
@@ -359,19 +359,16 @@ class DSparkAttention(MqaAttentionBase):
                 o[..., -rd:], None, self.freqs_cis, positions=positions, inverse=True
             )
         else:
-            cos_sin = cached_rope_cos_sin(
-                self.freqs_cis, forward_batch, positions, o.dtype, inverse=True
+            cos4, sin4 = rope_cos_sin(
+                self.freqs_cis,
+                None,
+                forward_batch,
+                positions,
+                o.dtype,
+                inverse=True,
+                cache_dtype=torch.float32,
+                allow_build=True,
             )
-            if cos_sin is None:
-                cos_sin = Dsv4NpuRoPE.for_freqs(self.freqs_cis).get_cos_sin(
-                    positions,
-                    o.dtype,
-                    view_4d=True,
-                    inverse=True,
-                    allow_build=True,
-                    cache_dtype=torch.float32,
-                )
-            cos4, sin4 = cos_sin
             Dsv4NpuRoPE.apply_rotary_mul_inplace(
                 o,
                 None,

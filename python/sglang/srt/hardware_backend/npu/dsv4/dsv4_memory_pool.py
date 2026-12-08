@@ -1293,27 +1293,24 @@ class DSV4NPUTokenToKVPool(DeepSeekV4TokenToKVPool):
         *,
         forward_batch: Optional[ForwardBatch] = None,
     ) -> None:
+        from sglang.srt.hardware_backend.npu.dsv4.dsv4_rope import (
+            Dsv4NpuRoPE,
+            rope_cos_sin,
+        )
+
         kv_out = torch_npu.npu_rms_norm(kv, kv_weight, eps)[0]
 
         rope_dim = freqs_cis.shape[-1] * 2
 
-        from sglang.srt.hardware_backend.npu.dsv4.dsv4_rope import (
-            Dsv4NpuRoPE,
-            cached_rope_cos_sin,
+        cos, sin = rope_cos_sin(
+            freqs_cis,
+            None,
+            forward_batch,
+            positions,
+            kv_out.dtype,
+            cache_dtype=torch.float32,
+            allow_build=True,
         )
-
-        cos_sin = cached_rope_cos_sin(
-            freqs_cis, forward_batch, positions, kv_out.dtype
-        )
-        if cos_sin is None:
-            cos_sin = Dsv4NpuRoPE.for_freqs(freqs_cis).get_cos_sin(
-                positions,
-                kv_out.dtype,
-                view_4d=True,
-                allow_build=True,
-                cache_dtype=torch.float32,
-            )
-        cos, sin = cos_sin
         Dsv4NpuRoPE.apply_rotary_mul_inplace(
             kv_out.reshape(kv_out.shape[0], -1, kv_out.shape[-1]),
             None,

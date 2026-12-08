@@ -196,6 +196,7 @@ def prime_rope_cos_sin(
     cache_dtype: torch.dtype = torch.bfloat16,
     allow_build: bool = False,
 ) -> None:
+    """Gather one BF16 cos/sin pair per frequency table for this forward."""
     memo: dict = {}
     for attn in attn_modules:
         freqs_cis = attn.freqs_cis
@@ -221,21 +222,6 @@ def clear_rope_cos_sin(forward_batch) -> None:
     forward_batch.__dict__.pop(_ROPE_MEMO_ATTR, None)
 
 
-def cached_rope_cos_sin(
-    freqs_cis: torch.Tensor,
-    forward_batch,
-    positions: torch.Tensor,
-    dtype: torch.dtype,
-    *,
-    inverse: bool = False,
-) -> Optional[tuple[torch.Tensor, torch.Tensor]]:
-    memo = getattr(forward_batch, _ROPE_MEMO_ATTR, None)
-    entry = memo.get((id(freqs_cis), dtype, inverse)) if memo is not None else None
-    if entry is not None and entry[0] is positions:
-        return entry[1], entry[2]
-    return None
-
-
 def rope_cos_sin(
     freqs_cis: torch.Tensor,
     rotary_emb,
@@ -244,21 +230,24 @@ def rope_cos_sin(
     dtype: torch.dtype,
     *,
     inverse: bool = False,
+    cache_dtype: Optional[torch.dtype] = None,
+    allow_build: bool = False,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    cached = cached_rope_cos_sin(
-        freqs_cis, forward_batch, positions, dtype, inverse=inverse
-    )
-    if cached is not None:
-        return cached
+    """Read the current forward's RoPE rows or gather them from the table."""
+    memo = getattr(forward_batch, _ROPE_MEMO_ATTR, None)
+    entry = memo.get((id(freqs_cis), dtype, inverse)) if memo is not None else None
+    if entry is not None and entry[0] is positions:
+        return entry[1], entry[2]
     # bf16 tables are ensured at layer init; gathering in the activation dtype
     # skips the fp32-gather + cast pair. Bit-identical values: rounding the
     # table once equals rounding each gathered element.
-    cache_dtype = dtype if dtype == torch.bfloat16 else torch.float32
+    if cache_dtype is None:
+        cache_dtype = dtype if dtype == torch.bfloat16 else torch.float32
     return Dsv4NpuRoPE.for_freqs(freqs_cis, rotary_emb).get_cos_sin(
         positions,
         dtype,
         view_4d=True,
         inverse=inverse,
-        allow_build=False,
+        allow_build=allow_build,
         cache_dtype=cache_dtype,
     )
