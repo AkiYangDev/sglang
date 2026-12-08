@@ -1868,18 +1868,15 @@ class LowRatioCompressAscendBackendMixin:
         store_index_k: bool = True,
         index_q_b=None,
     ) -> None:
-        """Store the indexer K from ``latent`` and score it with QLI.
-
-        Anchors: DeepseekV4AttnBackend._low_ratio_index_topk for the role
-        dispatch; the vendor reference ``indexer.py`` for the NPU operator ABI.
-        """
+        """Write Index-K and publish logical TopK for the layer's indexer role."""
         indexer = layer.indexer
         ratio = layer.compress_ratio
         fm = self.forward_metadata
+        pool = self.token_to_kv_pool
         if indexer.owns_k and store_index_k:
             self._dsv41_index_k_store(layer, latent)
         packed_c2 = (
-            self.token_to_kv_pool.get_mqa_index_cache(layer.layer_id)
+            pool.get_mqa_index_cache(layer.layer_id)
             if ratio == 2 and self._dsv41_use_paged_mqa(forward_batch.forward_mode, 2)
             else None
         )
@@ -1908,13 +1905,13 @@ class LowRatioCompressAscendBackendMixin:
                 scales,
                 weights,
                 packed_c2,
-                self.token_to_kv_pool.get_index_k_page_size(2),
+                pool.get_index_k_page_size(2),
                 self._dsv41_qli_kv_lens(forward_batch, dtype=None),
                 self._dsv4_index_topk,
             )
         elif indexer.is_candidate_source:
-            # Level one: the plain top-k this layer attends with, plus the
-            # block candidates later indexer layers rescore inside.
+            # The source publishes token TopK for its own attention and block
+            # candidates for the later layers that share its Index-K cache.
             ops = self._dsv41_paged_candidate_ops(forward_batch.forward_mode)
             source_rows = None
             if ops is None:
@@ -1934,7 +1931,6 @@ class LowRatioCompressAscendBackendMixin:
                 join_index_metadata = getattr(self, "join_verify_index_metadata", None)
                 if join_index_metadata is not None:
                     join_index_metadata()
-                pool = self.token_to_kv_pool
                 topk, blocks, source_rows = c1_candidate_topk(
                     ops, fm, q, scales, weights,
                     pool.get_mqa_index_cache(layer.layer_id),
