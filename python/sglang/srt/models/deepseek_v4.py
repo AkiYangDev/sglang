@@ -2076,12 +2076,14 @@ class MQALayer(MqaAttentionBase):
                 forward_batch.forward_mode.is_decode()
                 or forward_batch.forward_mode.is_target_verify()
             ):
-                # The fused indexer epilogue consumes the padded row stride.
-                # Create views explicitly so only the attention Q is copied.
+                # Index Q occupies the tail of each QKV output row. Keep that
+                # tail as a view for the fused epilogue. Attention still needs
+                # its own contiguous Q below.
+                rows, stride = q.shape[0], q.stride()
                 offset = q.storage_offset()
-                q_b = q.as_strided((q.shape[0], q_dim), q.stride(), offset)
+                q_b = q.as_strided((rows, q_dim), stride, offset)
                 index_q_b = q.as_strided(
-                    (q.shape[0], self._v41f_index_q_dim), q.stride(), offset + q_dim
+                    (rows, self._v41f_index_q_dim), stride, offset + q_dim
                 )
             else:
                 q_b, index_q_b = q.split([q_dim, self._v41f_index_q_dim], dim=-1)

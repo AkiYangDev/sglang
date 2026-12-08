@@ -20,6 +20,8 @@ def _index_q_kernel(
     weight_scale: float,
     native_weights: bool,
 ):
+    # Decode and Verify graph buckets share the specialization. The QKV row
+    # stride and weight output precision are fixed for each specialization.
     tokens = T.dynamic("tokens")
     groups = heads // heads_per_task
     cores = get_num_vec_cores()
@@ -64,6 +66,8 @@ def _index_q_kernel(
                         odd = S.vcvt(raw, T.float32, part=1)
                         rot_even = S.vsub(S.vmul(even, c), S.vmul(odd, s))
                         rot_odd = S.vadd(S.vmul(odd, c), S.vmul(even, s))
+                        # RoPE affects the last 64 features. Round the result
+                        # to BF16 before computing the MXFP4 scales.
                         even_bf = S.vcvt(
                             S.vsel(even, rot_even, prefix), T.bfloat16, part=0
                         )
@@ -193,12 +197,17 @@ def index_qw_epilogue(
     *,
     native_weights: bool,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Pack a strided Index Q view and scale the projected head weights."""
+    """Pack strided V4.1 Index Q and scale the dense BF16 head weights.
+
+    The Q input has 32 heads of 128 features. The returned Q stores two FP4
+    values per byte and its four E8M0 scales use the indexer's 2-by-2 layout.
+    Both weight outputs round through BF16 before the optional FP32 cast.
+    """
     tokens, heads, _ = q.shape
     packed = torch.empty((tokens, heads, 64), dtype=torch.uint8, device=q.device)
     scales = torch.empty((tokens, heads, 2, 2), dtype=torch.uint8, device=q.device)
-    dtype = torch.bfloat16 if native_weights else torch.float32
-    weights = torch.empty((tokens, heads), dtype=dtype, device=q.device)
+    weight_dtype = torch.bfloat16 if native_weights else torch.float32
+    weights = torch.empty((tokens, heads), dtype=weight_dtype, device=q.device)
     # Four tasks per 32-head token keep short Decode batches distributed.
     _index_q_kernel(heads, q.stride(0), 8, weight_scale, native_weights)(
         q,
