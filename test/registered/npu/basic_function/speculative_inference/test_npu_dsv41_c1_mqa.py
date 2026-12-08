@@ -3,6 +3,10 @@ from types import SimpleNamespace
 import pytest
 import torch
 
+from sglang.srt.hardware_backend.npu.attention.ascend_dsv4_backend import (
+    DeepseekV4AscendAttnBackend,
+)
+from sglang.srt.hardware_backend.npu.dsv4 import dsv41_c1_mqa
 from sglang.srt.hardware_backend.npu.dsv4.dsv41_c1_mqa import c1_decode_topk, c1_mqa_ops
 from sglang.srt.hardware_backend.npu.utils import is_npu_arch35
 from sglang.srt.model_executor.forward_context import ForwardContext, forward_context
@@ -10,6 +14,46 @@ from sglang.test.ci.ci_register import register_npu_ci
 
 
 register_npu_ci(est_time=10, suite="extra-a-test-npu")
+
+
+def test_c1_waits_for_verify_pages_before_scoring(monkeypatch):
+    calls = []
+    topk = object()
+
+    def query(*args, **kwargs):
+        calls.append("query")
+        return None, None, None
+
+    def score(*args):
+        calls.append("score")
+        return topk
+
+    monkeypatch.setattr(dsv41_c1_mqa, "c1_decode_topk", score)
+    table = SimpleNamespace(
+        get_mqa_index_cache=lambda layer_id: object(),
+        get_index_k_page_size=lambda ratio: 128,
+    )
+    backend = SimpleNamespace(
+        forward_metadata=SimpleNamespace(
+            dsv41_candidate_blocks=(torch.zeros((4, 1, 1)), None)
+        ),
+        token_to_kv_pool=table,
+        _dsv41_use_paged_mqa=lambda mode, ratio: True,
+        _dsv41_index_q=query,
+        _dsv41_qli_kv_lens=lambda batch: torch.tensor([128]),
+        _dsv4_index_topk=4,
+        join_verify_index_metadata=lambda: calls.append("index_ready"),
+    )
+    layer = SimpleNamespace(
+        layer_id=24, compress_ratio=1, indexer=SimpleNamespace(candidate_block_size=8)
+    )
+
+    result = DeepseekV4AscendAttnBackend._dsv41_index_qsli_topk(
+        backend, layer, None, torch.empty(4, 1), None, SimpleNamespace(forward_mode=None)
+    )
+
+    assert calls == ["query", "index_ready", "score"]
+    assert result is topk
 
 
 def test_c1_mqa_reloads_shared_keys_on_each_graph_replay():

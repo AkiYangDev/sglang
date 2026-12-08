@@ -28,6 +28,7 @@ from sgl_kernel_npu.operators.mem_cache import (
 )
 
 from sglang.srt.constants import GPU_MEMORY_TYPE_KV_CACHE
+from sglang.srt.environ import envs
 from sglang.srt.hardware_backend.npu.dsv4.dsv4_kv_layout import (
     NPUDSV4KVLayout,
     get_a3_c2_state_bank_count,
@@ -405,7 +406,9 @@ class DSV41NPUIndexerPool(NPUDeepSeekV4IndexerPool):
     :meth:`set_index_k_scale` is not used.
     """
 
-    def __init__(self, *args, kernel_page_size: int, packed_pages: bool = False, **kwargs):
+    def __init__(
+        self, *args, kernel_page_size: int, packed_pages: bool = False, **kwargs
+    ):
         self.packed_pages = packed_pages
         super().__init__(*args, kernel_page_size=kernel_page_size, **kwargs)
 
@@ -438,7 +441,8 @@ class DSV41NPUIndexerPool(NPUDeepSeekV4IndexerPool):
                 torch.zeros((pages, page_bytes), dtype=torch.uint8, device=self.device)
                 for _ in range(self.layer_num)
             ]
-        # QLI reads separate slices. Sparse MQA reads the entire page record.
+        # QLI consumes split views with a page stride. DeepGEMM consumes the
+        # whole record as one page of key bytes followed by scale bytes.
         self.index_k_buffer = [
             buf[:, :key_bytes].view(pages, page_size, 1, key_width)
             for buf in self.packed_index_k
@@ -751,20 +755,26 @@ class DSV4NPUTokenToKVPool(DeepSeekV4TokenToKVPool):
                 "force_fp4 indexer pools on NPU are the DeepSeek-V4.1 low-ratio "
                 f"pools, but compression_ratios={list(self.compression_ratios)}"
             )
-            from sglang.srt.environ import envs
-
+            c1_flag = getattr(envs, "SGLANG_NPU_DSV41_C1_DEEPGEMM_INDEXER", None)
+            c2_flag = getattr(envs, "SGLANG_NPU_DSV41_C2_DEEPGEMM_INDEXER", None)
+            use_c1 = compress_ratio == 1 and c1_flag is not None and c1_flag.get()
+            use_c2 = compress_ratio == 2 and c2_flag is not None and c2_flag.get()
             packed_pages = (
-                compress_ratio == 1
-                and envs.SGLANG_NPU_DSV41_C1_DEEPGEMM_INDEXER.get()
+                (use_c1 or use_c2)
                 and is_npu_arch35()
                 and page_size in (64, 128)
                 and get_parallel().attn_cp_size == 1
                 and get_disagg().disaggregation_mode == "null"
             )
             if packed_pages:
-                from sglang.srt.hardware_backend.npu.dsv4.dsv41_c1_mqa import c1_mqa_ops
+                if use_c1:
+                    from sglang.srt.hardware_backend.npu.dsv4.dsv41_c1_mqa import c1_mqa_ops
 
-                packed_pages = c1_mqa_ops() is not None
+                    packed_pages = c1_mqa_ops() is not None
+                else:
+                    from sglang.srt.hardware_backend.npu.dsv4.dsv41_c2_mqa import c2_mqa_ops
+
+                    packed_pages = c2_mqa_ops() is not None
             pool = DSV41NPUIndexerPool(
                 size,
                 page_size,
@@ -838,10 +848,7 @@ class DSV4NPUTokenToKVPool(DeepSeekV4TokenToKVPool):
                 f"not tile a full page of {slots_per_full_page} slots"
             )
             index_pages_per_full_page = slots_per_full_page // indexer_pool.page_size
-            for buf in (
-                *indexer_pool.index_k_buffer,
-                *indexer_pool.index_scale_buffer,
-            ):
+            for buf in indexer_pool.contiguous_page_row_buffers():
                 if not buf.numel():
                     continue  # A3 BF16 index K has no scale payload to transfer.
                 data_ptrs.append(buf.data_ptr())
@@ -992,16 +999,21 @@ class DSV4NPUTokenToKVPool(DeepSeekV4TokenToKVPool):
             item.compress_layer_id
         )
 
-    def get_c1_mqa_cache(self, layer_id: int) -> Optional[torch.Tensor]:
-        """The shared index page allocation for the C1 source and consumers."""
+    def has_mqa_index_cache(self, ratio: int) -> bool:
+        """Whether this ratio selected the packed DeepGEMM index layout."""
+        if ratio not in (1, 2):
+            return False
+        pool = self.index_pools.get(ratio)
+        return pool is not None and pool.packed_pages
+
+    def get_mqa_index_cache(self, layer_id: int) -> Optional[torch.Tensor]:
+        """Return the shared page of key and scale bytes for this layer."""
         item = self.layer_mapping[layer_id]
-        if item.compress_ratio != 1:
-            return None
-        pool = self._indexer_pool(1)
-        if not pool.packed_pages:
+        if not self.has_mqa_index_cache(item.compress_ratio):
             return None
         self.wait_layer_transfer(layer_id)
-        return pool.packed_index_k[item.compress_layer_id]
+        index_pool = self._indexer_pool(item.compress_ratio)
+        return index_pool.packed_index_k[item.compress_layer_id]
 
     def get_index_scale(self, layer_id: int) -> torch.Tensor:
         """The layer's indexer-K scale buffer (one uint8 E8M0 per 32 values)."""
