@@ -2072,9 +2072,19 @@ class MQALayer(MqaAttentionBase):
         )
         index_q_b = None
         if self._v41f_index_q_dim:
-            q_b, index_q_b = q.split(
-                [q_dim, self._v41f_index_q_dim], dim=-1
-            )
+            if envs.SGLANG_NPU_DSV41_FUSED_DECODE_INDEX_Q.get() and (
+                forward_batch.forward_mode.is_decode()
+                or forward_batch.forward_mode.is_target_verify()
+            ):
+                # The fused indexer epilogue consumes the padded row stride.
+                # Create views explicitly so only the attention Q is copied.
+                offset = q.storage_offset()
+                q_b = q.as_strided((q.shape[0], q_dim), q.stride(), offset)
+                index_q_b = q.as_strided(
+                    (q.shape[0], self._v41f_index_q_dim), q.stride(), offset + q_dim
+                )
+            else:
+                q_b, index_q_b = q.split([q_dim, self._v41f_index_q_dim], dim=-1)
             q = q_b.contiguous().view(-1, self.n_local_heads, self.head_dim)
         else:
             q = q.view(-1, self.n_local_heads, self.head_dim)

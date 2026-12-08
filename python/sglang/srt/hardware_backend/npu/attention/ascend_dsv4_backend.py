@@ -243,6 +243,16 @@ def _dsv41_flashmla_failfast() -> None:
 
 
 @functools.cache
+def _load_decode_index_q():
+    try:
+        from sglang.srt.hardware_backend.npu.dsv4.decode_index_qw import index_qw_epilogue
+    except ImportError as exc:
+        logger.warning("Fused Decode Index Q requires Ascend TileLang: %s", exc)
+        return None
+    return index_qw_epilogue
+
+
+@functools.cache
 def _dsv41_a3_ops():
     """Use the paired BF16 A3 operators bundled by sgl-kernel-npu."""
     from sgl_kernel_npu.operators.attention import (
@@ -2009,7 +2019,15 @@ class LowRatioCompressAscendBackendMixin:
         )
 
     def _dsv41_index_q(
-        self, layer, x, q_lora, pos, index_q_b=None, forward_batch=None
+        self,
+        layer,
+        x,
+        q_lora,
+        pos,
+        index_q_b=None,
+        forward_batch=None,
+        *,
+        native_weights=False,
     ):
         """Packed MXFP4 Q, its E8M0 scales and the head weights, for both
         indexers (QLI and QSLI share the same Q side).
@@ -2017,10 +2035,7 @@ class LowRatioCompressAscendBackendMixin:
 
         indexer = layer.indexer
         if index_q_b is not None:
-            # The fused v41f kernel already projected the indexer Q (the
-            # trailing index_q_dim columns of its 36864-wide q_b output). It is
-            # a split view with the q_b row stride, so materialize it first.
-            q = index_q_b.contiguous()
+            q = index_q_b
             t = q.shape[0]
         else:
             t = q_lora.shape[0]
@@ -2038,6 +2053,37 @@ class LowRatioCompressAscendBackendMixin:
             torch.bfloat16,
             inverse=False,
         )
+        if (
+            index_q_b is not None
+            and t
+            and envs.SGLANG_NPU_DSV41_FUSED_DECODE_INDEX_Q.get()
+            and forward_batch is not None
+            and (
+                forward_batch.forward_mode.is_decode()
+                or forward_batch.forward_mode.is_target_verify()
+            )
+            and is_npu_arch35()
+            and indexer.n_heads == 32
+            and indexer.index_head_dim == 128
+            and indexer.rope_head_dim == 64
+            and q.dtype == torch.bfloat16
+            and q.stride()[1:] == (128, 1)
+        ):
+            kernel = _load_decode_index_q()
+            if kernel is not None:
+                w = indexer.head_weights_raw(x).view(t, indexer.n_heads)
+                return kernel(
+                    q,
+                    cos,
+                    sin,
+                    w,
+                    indexer.head_weight_scale,
+                    native_weights=native_weights,
+                )
+
+        # The eager RoPE op updates Q in-place and expects contiguous rows.
+        if index_q_b is not None:
+            q = q.contiguous()
         Dsv4NpuRoPE.apply_rotary_mul_inplace(
             q,
             None,
@@ -2053,8 +2099,8 @@ class LowRatioCompressAscendBackendMixin:
         q_packed = q_packed.view(torch.uint8).view(t, indexer.n_heads, packed_dim)
         # QLI wants the E8M0 scales observed as [..., 2, 2]; pure reshape.
         descale_q = q_scale.view(torch.uint8).view(t, indexer.n_heads, 2, 2)
-        w = indexer.head_weights(x).view(-1, indexer.n_heads).float()
-        return q_packed, descale_q, w
+        w = indexer.head_weights(x).view(-1, indexer.n_heads)
+        return q_packed, descale_q, w if native_weights else w.float()
 
     def _dsv41_index_full_topk(
         self,
