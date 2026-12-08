@@ -10,6 +10,8 @@ from sglang.srt.hardware_backend.npu.dsv4 import dsv41_c2_mqa
 from sglang.srt.hardware_backend.npu.dsv4.dsv41_c2_mqa import (
     c2_decode_topk,
     c2_mqa_ops,
+)
+from sglang.srt.hardware_backend.npu.dsv4.dsv41_dense_mqa import (
     prepare_dense_rows,
 )
 from sglang.srt.hardware_backend.npu.utils import is_npu_arch35

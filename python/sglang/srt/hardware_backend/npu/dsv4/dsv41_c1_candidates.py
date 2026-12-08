@@ -6,7 +6,7 @@ import logging
 
 import torch
 
-from sglang.srt.hardware_backend.npu.dsv4.dsv41_c2_mqa import (
+from sglang.srt.hardware_backend.npu.dsv4.dsv41_dense_mqa import (
     dense_mqa_ops,
     prepare_dense_plan,
     score_index_pages,
@@ -45,7 +45,7 @@ def c1_candidate_topk(
     candidate_topk,
     block_size,
 ):
-    """Return logical token IDs and the candidate blocks shared by C1 layers."""
+    """Return token IDs, sorted C1 blocks and their per-query page rows."""
     score, make_schedule, select, block_max = ops
     rows, heads, _ = q.shape
     if rows == 0:
@@ -55,21 +55,22 @@ def c1_candidate_topk(
                 final_lens.new_empty((0, 1, candidate_topk), dtype=torch.int32),
                 final_lens.new_empty((0, 1), dtype=torch.int32),
             ),
+            None,
         )
 
     plan = prepare_dense_plan(
         make_schedule,
         final_lens,
-        metadata,
+        metadata.actual_seq_lengths_q_pa,
         metadata.c1_index_page_table,
         rows,
         heads,
         compress_ratio=1,
     )
     logits = score_index_pages(score, q, scales, weights, packed_cache, page_size, plan)
-    lengths = plan.lengths.view(-1)
+    lengths = plan.rows.lengths.view(-1)
     token_ids = select_logical_topk(select, logits, lengths, token_topk)
     block_logits, block_counts = block_max(logits, lengths, block_size)
     block_ids = select_logical_topk(select, block_logits, block_counts, candidate_topk)
     block_counts.clamp_max_(candidate_topk)
-    return token_ids, (block_ids.unsqueeze(1), block_counts.unsqueeze(1))
+    return token_ids, (block_ids.unsqueeze(1), block_counts.unsqueeze(1)), plan.rows

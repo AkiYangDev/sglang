@@ -1899,6 +1899,7 @@ class LowRatioCompressAscendBackendMixin:
             # Level one: the plain top-k this layer attends with, plus the
             # block candidates later indexer layers rescore inside.
             ops = self._dsv41_paged_candidate_ops(forward_batch.forward_mode)
+            source_rows = None
             if ops is None:
                 topk, blocks = self._dsv41_index_full_topk(
                     layer, x, q_lora, pos, forward_batch, candidate=True,
@@ -1917,7 +1918,7 @@ class LowRatioCompressAscendBackendMixin:
                 if join_index_metadata is not None:
                     join_index_metadata()
                 pool = self.token_to_kv_pool
-                topk, blocks = c1_candidate_topk(
+                topk, blocks, source_rows = c1_candidate_topk(
                     ops, fm, q, scales, weights,
                     pool.get_mqa_index_cache(layer.layer_id),
                     pool.get_index_k_page_size(1),
@@ -1927,6 +1928,7 @@ class LowRatioCompressAscendBackendMixin:
                     indexer.candidate_block_size,
                 )
             fm.dsv41_candidate_blocks = blocks
+            fm.dsv41_c1_source_rows = source_rows
         elif indexer.uses_candidates:
             topk = self._dsv41_index_qsli_topk(
                 layer, x, q_lora, pos, forward_batch, index_q_b=index_q_b
@@ -2339,6 +2341,7 @@ class LowRatioCompressAscendBackendMixin:
                 candidate_lengths,
                 indexer.candidate_block_size,
                 self._dsv4_index_topk,
+                source_rows=getattr(fm, "dsv41_c1_source_rows", None),
             )
         if not is_npu_arch35():
             indices, _ = _dsv41_a3_ops().sparse_indexer(

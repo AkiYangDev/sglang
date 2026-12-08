@@ -111,7 +111,11 @@ def test_paged_source_publishes_candidates_to_c1_consumer():
             )
             blocks, counts = metadata.dsv41_candidate_blocks
             consumers = [
-                c1_decode_topk(metadata, q, scales, weights, cache, page_size, final, blocks, counts, 8, k=4)
+                c1_decode_topk(
+                    metadata, q, scales, weights, cache, page_size, final,
+                    blocks, counts, 8, k=4,
+                    source_rows=metadata.dsv41_c1_source_rows,
+                )
                 for _ in range(4)
             ]
             return metadata.c1_topk_indices, blocks, counts, consumers
@@ -134,3 +138,4 @@ def test_paged_source_publishes_candidates_to_c1_consumer():
             live_blocks = (length - rows + row + 8) // 8
             assert count == min(live_blocks, 32)
             assert live_blocks - 1 in selected[:count]
+            assert selected[:count] == sorted(selected[:count])
