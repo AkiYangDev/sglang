@@ -16,6 +16,9 @@ from sglang.srt.configs.deepseek_v4 import DeepSeekV4Config
 from sglang.srt.configs.draft_parallel import DraftParallelSpec, DraftTPExecution
 from sglang.srt.distributed.device_communicators.vocab_gather import make_vocab_gather
 from sglang.srt.environ import envs
+from sglang.srt.hardware_backend.npu.dsv4.decode_diagnostics import (
+    decode_fast_path_enabled,
+)
 from sglang.srt.eplb.expert_distribution import get_global_expert_distribution_recorder
 from sglang.srt.hardware_backend.npu.dsv4.dsv4_rope import (
     Dsv4NpuRoPE,
@@ -357,6 +360,7 @@ class DSparkAttention(MqaAttentionBase):
             and getattr(attn_backend, "_draft_uses_528b", False)
             and attn_backend.forward_metadata.ori_topk_length.numel() == rows
             and rows > 0
+            and decode_fast_path_enabled(envs.SGLANG_NPU_DSPARK_FUSED_SWA_ATTENTION)
         )
 
     def forward(

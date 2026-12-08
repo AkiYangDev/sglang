@@ -6,6 +6,10 @@ from typing import NamedTuple
 
 import torch
 
+from sglang.srt.environ import envs
+from sglang.srt.hardware_backend.npu.dsv4.decode_diagnostics import (
+    decode_fast_path_enabled,
+)
 from sglang.srt.hardware_backend.npu.dsv4.dsv41_dense_mqa import (
     DenseMqaPlan,
     dense_mqa_ops,
@@ -56,7 +60,12 @@ def c2_decode_topk(
     state = getattr(forward_batch, "dsv41_c2_mqa_plan", None)
     # Graph warmup and capture share ForwardBatch and metadata, but each runs
     # in a fresh ForwardContext. Allocate the plan inside the captured forward.
-    if state is None or state.forward is not scope or state.metadata is not metadata:
+    if (
+        state is None
+        or state.forward is not scope
+        or state.metadata is not metadata
+        or not decode_fast_path_enabled(envs.SGLANG_NPU_DSV41_C2_REUSE_MQA_PLAN)
+    ):
         plan = prepare_dense_plan(
             make_schedule,
             final_lens,

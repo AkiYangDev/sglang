@@ -9,6 +9,9 @@ import triton
 import triton.language as tl
 
 from sglang.srt.environ import envs
+from sglang.srt.hardware_backend.npu.dsv4.decode_diagnostics import (
+    decode_fast_path_enabled,
+)
 from sglang.srt.hardware_backend.npu.dsv4.dsv41_dense_mqa import (
     PagedMqaRows,
     as_paged_mqa_inputs,
@@ -194,7 +197,9 @@ def _prepare_plan(
     counts = candidate_lengths.reshape(rows, 1)
     padded_blocks = blocks.new_empty((rows, block_cols))
     compact_lens = final_lens.new_empty(rows, dtype=torch.int32)
-    if source_rows is not None:
+    if source_rows is not None and decode_fast_path_enabled(
+        envs.SGLANG_NPU_DSV41_C1_REUSE_SOURCE_ROWS
+    ):
         # Reuse the source's page rows and DeepSelect's sorted block prefix.
         lengths, owners, row_pages = source_rows
         causal_lens = lengths.view(-1)
@@ -279,6 +284,7 @@ def c1_decode_topk(
         or state.forward is not scope
         or state.candidates is not candidate_indices
         or state.packed_cache is not packed_cache
+        or not decode_fast_path_enabled(envs.SGLANG_NPU_DSV41_C1_REUSE_MQA_PLAN)
     ):
         plan = _prepare_plan(
             make_schedule,

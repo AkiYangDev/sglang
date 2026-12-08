@@ -2319,6 +2319,16 @@ class Envs:
     # Keep native QLI block selection and share a paged sparse C1 KV plan.
     SGLANG_NPU_DSV41_C1_DEEPGEMM_INDEXER = EnvBool(False)
     SGLANG_NPU_DSV41_C1_FORCE_TRITON_RESTORE = EnvBool(False)
+    # These narrower switches only apply when their parent Decode path is active.
+    SGLANG_NPU_DSV41_C1_TILELANG_BLOCK_MAX = EnvBool(True)
+    SGLANG_NPU_DSV41_C1_REUSE_SOURCE_ROWS = EnvBool(True)
+    SGLANG_NPU_DSV41_C1_REUSE_MQA_PLAN = EnvBool(True)
+    SGLANG_NPU_DSV41_C2_REUSE_MQA_PLAN = EnvBool(True)
+    SGLANG_NPU_DSV41_DSA_KV_SIDE_STREAM = EnvBool(True)
+    SGLANG_NPU_DSV41_FUSED_COMPRESSED_INDEX_ROPE = EnvBool(True)
+    SGLANG_NPU_DSV41_DECODE_FUSED_PREMIX = EnvBool(True)
+    SGLANG_NPU_DSPARK_FUSED_SWA_ATTENTION = EnvBool(True)
+    SGLANG_NPU_DSPARK_USE_FLASHMLA_EMPTY_WRITEBACK = EnvBool(True)
     # Also generate C1 source-layer candidates from the packed Index-K pages.
     SGLANG_NPU_DSV41_C1_PAGED_CANDIDATES = EnvBool(False)
     # Score C2 Decode/Verify with the DeepGEMM paged indexer on Ascend 950.

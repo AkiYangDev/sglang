@@ -25,6 +25,11 @@
 import torch
 import torch.nn.functional as F
 
+from sglang.srt.environ import envs
+from sglang.srt.hardware_backend.npu.dsv4.decode_diagnostics import (
+    decode_fast_path_enabled,
+)
+
 
 def mhc_pre_reuse_fp32(
     x: torch.Tensor,
@@ -67,10 +72,12 @@ def mhc_pre_reuse_fp32(
     weights = pre if pre_mix is None else pre_mix.float()
     # This vector reduction has been checked against CANN for the V4.1 Flash
     # four-stream layout. Other layouts keep the native FP32 sum.
-    from sglang.srt.environ import envs
-
     if x.shape[1:] == (4, 5120) and (
-        not fused_sinkhorn or envs.SGLANG_NPU_DSV41_DECODE_POSTOPS.get()
+        not fused_sinkhorn
+        or (
+            envs.SGLANG_NPU_DSV41_DECODE_POSTOPS.get()
+            and decode_fast_path_enabled(envs.SGLANG_NPU_DSV41_DECODE_FUSED_PREMIX)
+        )
     ):
         from sglang.srt.hardware_backend.npu.prefill_mhc_premix_kernel import (
             prefill_mhc_premix,

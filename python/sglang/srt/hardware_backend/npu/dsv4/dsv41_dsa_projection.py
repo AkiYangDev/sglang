@@ -5,6 +5,10 @@ from typing import NamedTuple
 
 import torch
 
+from sglang.srt.environ import envs
+from sglang.srt.hardware_backend.npu.dsv4.decode_diagnostics import (
+    decode_fast_path_enabled,
+)
 
 class PreparedIndexQ(NamedTuple):
     """FP4 query bytes, paired E8M0 scales and BF16 head weights."""
@@ -72,8 +76,10 @@ def split_dsa_projection(layer, x, x_mx, positions, slots, cache):
     # SWA consumes only the KV slice. Q normalization and Wq-b read the other
     # slice on the capture stream. Join before attention can read the KV slot.
     current = torch.npu.current_stream()
-    side = _kv_stream(x.device)
-    side.wait_stream(current)
+    overlap = decode_fast_path_enabled(envs.SGLANG_NPU_DSV41_DSA_KV_SIDE_STREAM)
+    side = _kv_stream(x.device) if overlap else current
+    if overlap:
+        side.wait_stream(current)
     with torch.npu.stream(side):
         store = _transform(
             1,
@@ -117,7 +123,8 @@ def split_dsa_projection(layer, x, x_mx, positions, slots, cache):
     deep_gemm.fp8_gemm_nt(activation, layer._v41f_qb_w, qb, recipe=(1, 1, 32))
     # Join before the vector-heavy Index Q packing. This keeps the measured
     # schedule in which the SWA store overlaps the Q projection GEMM.
-    current.wait_stream(side)
+    if overlap:
+        current.wait_stream(side)
 
     attn_q, index_q = qb.split((q_width, heads * width), dim=-1)
     packed = x.new_empty((rows, heads, width // 2), dtype=torch.uint8)

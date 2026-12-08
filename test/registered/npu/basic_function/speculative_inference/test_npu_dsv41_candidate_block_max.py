@@ -10,14 +10,20 @@ register_npu_ci(est_time=10, suite="extra-a-test-npu")
 
 
 @pytest.mark.parametrize("block_size", (8, 16))
-def test_candidate_block_max_replay(block_size):
+@pytest.mark.parametrize("implementation", ("tilelang", "torch"))
+def test_candidate_block_max_replay(block_size, implementation):
     if not is_npu_arch35():
         pytest.skip("requires Ascend 950")
-    pytest.importorskip("tilelang")
-    pytest.importorskip("tile_kernels")
-    from sglang.srt.hardware_backend.npu.dsv4.dsv41_candidate_block_max import (
-        block_max,
-    )
+    if implementation == "tilelang":
+        pytest.importorskip("tilelang")
+        pytest.importorskip("tile_kernels")
+        from sglang.srt.hardware_backend.npu.dsv4.dsv41_candidate_block_max import (
+            block_max,
+        )
+    else:
+        from sglang.srt.hardware_backend.npu.dsv4.dsv41_c1_candidates import (
+            _torch_block_max as block_max,
+        )
 
     # A stride wider than the logical input and a tail past a 16K tile.
     logits = torch.empty((3, 16416), dtype=torch.bfloat16, device="npu")[:, :16413]

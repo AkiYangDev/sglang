@@ -19,6 +19,9 @@ from sglang.kernels.ops.attention.dsv4.attn_metadata_kernels import (
     late_layer_tail_layout,
 )
 from sglang.srt.environ import envs
+from sglang.srt.hardware_backend.npu.dsv4.decode_diagnostics import (
+    decode_fast_path_enabled,
+)
 from sglang.srt.hardware_backend.npu.attention.ascend_backend import (
     AscendAttnBackend,
     ForwardMetadata,
@@ -1817,6 +1820,9 @@ class LowRatioCompressAscendBackendMixin:
             and (slots := getattr(fm, f"c{ratio}_loc", None)) is not None
             and slots.numel() == kv.shape[0] and slots.is_contiguous()
             and getattr(fm, f"positions_cmp_padding_c{ratio}").is_contiguous()
+            and decode_fast_path_enabled(
+                envs.SGLANG_NPU_DSV41_FUSED_COMPRESSED_INDEX_ROPE
+            )
         ):
             from sglang.srt.hardware_backend.npu.dsv4.compressed_index_rope import compressed_index_rope
 
@@ -7413,7 +7419,12 @@ class DeepseekV4AscendAttnBackend(
             )
             from flash_mla import fused_norm_rope_attn_rope_cast as flashmla
 
-            if not getattr(flashmla, "ASCEND_CANONICAL_EMPTY_PACKED_DECODE", False):
+            if not (
+                getattr(flashmla, "ASCEND_CANONICAL_EMPTY_PACKED_DECODE", False)
+                and decode_fast_path_enabled(
+                    envs.SGLANG_NPU_DSPARK_USE_FLASHMLA_EMPTY_WRITEBACK
+                )
+            ):
                 clear_empty_swa_rows(*packed, lengths)
             return packed
         out = dsv41_flashmla_decode(q[:rows], **window)

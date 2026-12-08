@@ -6,6 +6,10 @@ import logging
 
 import torch
 
+from sglang.srt.environ import envs
+from sglang.srt.hardware_backend.npu.dsv4.decode_diagnostics import (
+    decode_fast_path_enabled,
+)
 from sglang.srt.hardware_backend.npu.dsv4.dsv41_dense_mqa import (
     dense_mqa_ops,
     prepare_dense_plan,
@@ -17,14 +21,33 @@ logger = logging.getLogger(__name__)
 SUPPORTED_BLOCK_SIZES = (8, 16)
 
 
+def _torch_block_max(logits, lengths, block_size):
+    """Reference reduction with the same row pitch and newest-block rule as TileLang."""
+    rows, width = logits.shape
+    tail = -width % block_size
+    if tail:
+        logits = torch.nn.functional.pad(logits, (0, tail), value=-torch.inf)
+    maxima = logits.reshape(rows, (width + tail) // block_size, block_size).amax(-1)
+    # DeepSelect takes an exclusive end per row. Only the newest live block
+    # can include masked logits; it always wins, even at an exact block end.
+    counts = (lengths + block_size - 1) // block_size
+    cols = torch.arange(maxima.shape[1], device=logits.device, dtype=counts.dtype)
+    maxima.clamp_max_(torch.finfo(logits.dtype).max)
+    maxima.masked_fill_(cols == counts[:, None] - 1, torch.inf)
+    alignment = 1024 // logits.element_size()
+    return torch.nn.functional.pad(maxima, (0, -maxima.shape[1] % alignment)), counts
+
+
 @functools.cache
 def candidate_ops():
     try:
-        from sglang.srt.hardware_backend.npu.dsv4.dsv41_candidate_block_max import (
-            block_max,
-        )
-
         ops = dense_mqa_ops()
+        if decode_fast_path_enabled(envs.SGLANG_NPU_DSV41_C1_TILELANG_BLOCK_MAX):
+            from sglang.srt.hardware_backend.npu.dsv4.dsv41_candidate_block_max import (
+                block_max,
+            )
+        else:
+            block_max = _torch_block_max
     except (ImportError, OSError) as exc:
         logger.warning("C1 paged candidate generation unavailable; retaining QLI: %s", exc)
         return None

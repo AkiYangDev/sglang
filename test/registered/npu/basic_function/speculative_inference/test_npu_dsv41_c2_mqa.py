@@ -3,6 +3,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
+from sglang.srt.environ import envs
+
 from sglang.srt.hardware_backend.npu.attention.ascend_dsv4_backend import (
     DeepseekV4AscendAttnBackend,
 )
@@ -125,19 +127,24 @@ def test_c2_mqa_rebuilds_plan_after_warmup():
 
     def run():
         with forward_context(ForwardContext(attn_backend=None)):
-            return c2_decode_topk(
-                batch, metadata, q, scales, weights, packed, 64, lengths, 16
-            )
+            args = (batch, metadata, q, scales, weights, packed, 64, lengths, 16)
+            first = c2_decode_topk(*args)
+            plan = batch.dsv41_c2_mqa_plan.plan
+            second = c2_decode_topk(*args)
+            reused = plan is batch.dsv41_c2_mqa_plan.plan
+            assert reused == envs.SGLANG_NPU_DSV41_C2_REUSE_MQA_PLAN.get()
+            return first, second
 
     run()
     torch.npu.synchronize()
     graph = torch.npu.NPUGraph()
     with torch.npu.graph(graph):
-        result = run()
+        first, second = run()
 
     lengths.fill_(131)
     graph.replay()
-    observed = result.cpu()
+    observed = first.cpu()
+    torch.testing.assert_close(observed, second.cpu(), atol=0, rtol=0)
     assert ((observed[:2] >= 0) & (observed[:2] < 65)).all()
     assert (observed[2:] == -1).all()
 
