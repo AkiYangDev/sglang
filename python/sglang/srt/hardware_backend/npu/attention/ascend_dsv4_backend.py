@@ -2545,7 +2545,7 @@ class LowRatioCompressAscendBackendMixin:
         lengths = getattr(fm, "dsv41_win_topk_length", None)
         layout = getattr(fm, "request_window_layout", None)
         if layout is not None:
-            # Layout indices address staged workspace rows, independently of
+            # Layout indices address the selected ring or workspace, independently of
             # the tokens' absolute positions in their request.
             assert indices is not None and lengths is not None, (
                 "request-window layout must bind its sparse indices and lengths"

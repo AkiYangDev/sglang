@@ -127,15 +127,62 @@ class TestNPUDirectSWARing(unittest.TestCase):
             )
         torch.testing.assert_close(direct.workspace, untouched_workspace)
 
-    def test_only_rings_with_room_for_the_full_verify_block_use_direct_access(self):
-        self.assertFalse(
-            make_controller(make_window(128), direct_ring=True).graph_direct_ring
-        )
-        self.assertFalse(
-            make_controller(
-                make_window(dtype=torch.bfloat16), direct_ring=True
-            ).graph_direct_ring
-        )
+    def test_decode_and_verify_check_their_own_width(self):
+        # A 128-row ring can serve a 128-token Decode window. A four-token
+        # Verify would overwrite its oldest visible history on the same ring.
+        for capacity, dtype, decode, enabled, expected in (
+            (128, torch.uint8, True, True, True),
+            (128, torch.uint8, False, True, False),
+            (256, torch.uint8, False, True, True),
+            (256, torch.uint8, True, False, False),
+            (256, torch.bfloat16, True, True, False),
+        ):
+            with self.subTest(
+                capacity=capacity, dtype=dtype, decode=decode, enabled=enabled
+            ):
+                controller = make_controller(
+                    make_window(capacity, dtype=dtype), direct_ring=enabled
+                )
+                width = 1 if decode else 4
+                batch = SimpleNamespace(
+                    batch_size=1,
+                    forward_mode=SimpleNamespace(
+                        is_decode=lambda: decode, is_target_verify=lambda: not decode
+                    ),
+                    req_pool_indices=torch.tensor([1]),
+                    positions=torch.arange(width) + 131,
+                    out_cache_loc=torch.full((width,), 128),
+                )
+                fm = SimpleNamespace()
+                controller.init_graph_metadata(fm, batch)
+                self.assertEqual(fm.request_window_layout.direct_ring, expected)
+                if expected:
+                    self.assertEqual(fm.request_window_layout.history_src.numel(), 0)
+                    # Slot 1 starts at capacity. Verify every visible offset
+                    # through wrap-around, then mask just the final query row.
+                    for row, pos in enumerate(batch.positions.tolist()):
+                        physical = [
+                            capacity + (pos - back) % capacity for back in range(128)
+                        ]
+                        self.assertEqual(
+                            fm.dsv41_win_sparse_indices[row, 0].tolist(), physical
+                        )
+                        self.assertEqual(
+                            fm.swa_loc[row].item(), capacity + pos % capacity
+                        )
+                    batch.out_cache_loc[-1] = 0
+                    controller.refresh_graph_in_graph(fm.request_window_layout, batch)
+                    self.assertTrue((fm.dsv41_win_sparse_indices[-1] == -1).all())
+                    self.assertEqual(fm.dsv41_win_topk_length[-1].item(), 0)
+                    self.assertEqual(fm.swa_loc[-1].item(), controller.window.sink_row)
+
+                    # Capture may know the entire bucket is padding before
+                    # out_cache_loc has been cleared.
+                    batch.num_padding = batch.batch_size
+                    batch.out_cache_loc.fill_(128)
+                    controller.init_graph_metadata(fm, batch)
+                    self.assertTrue((fm.dsv41_win_sparse_indices == -1).all())
+                    self.assertTrue((fm.swa_loc == controller.window.sink_row).all())
 
 
 if __name__ == "__main__":

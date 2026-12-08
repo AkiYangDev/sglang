@@ -110,14 +110,9 @@ def window_layout(
         tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]
     ] = None,
     emit_write_loc: bool = True,
-    direct_ring: bool = False,
 ):
-    """Build SWA metadata for the staging workspace or the persistent ring.
-
-    Direct-ring callers must reserve room for the oldest visible history and
-    all new rows before they write any KV. A3 assigns its own write slots
-    with emit_write_loc=False.
-    """
+    """padded_rows pads the layout past the live rows; emit_write_loc=False lets
+    A3 callers overwrite write_loc later (padded_rows requires the default)."""
     global _FUSED_NPU_OK
 
     n = pos.numel()
@@ -139,7 +134,7 @@ def window_layout(
             and envs.SGLANG_NPU_DSV41_FUSED_WINDOW_LAYOUT.get()
             and not _capturing()
         )
-    if fused and not direct_ring:
+    if fused:
         try:
             from sglang.kernels.ops.kvcache.dsv41_window_layout import (
                 build_window_layout,
@@ -194,27 +189,21 @@ def window_layout(
     first_pos = pos - (offset - group_first)
     history_rows = groups * window
 
+    write_loc = (
+        (history_rows + offset).to(torch.int32)
+        if emit_write_loc
+        else torch.empty(0, dtype=torch.int32, device=device)
+    )
     lookback = torch.arange(window, device=device)
     seen_pos = pos[:, None] - lookback
-    if direct_ring:
-        ring_base = req * capacity
-        write_loc = (ring_base + pos.remainder(capacity)).to(torch.int32)
-        read_loc = ring_base[:, None] + seen_pos.remainder(capacity)
-    else:
-        write_loc = (
-            (history_rows + offset).to(torch.int32)
-            if emit_write_loc
-            else torch.empty(0, dtype=torch.int32, device=device)
-        )
-        old = seen_pos < first_pos[:, None]
-        old_loc = group[:, None] * window + (seen_pos - (first_pos[:, None] - window))
-        new_loc = history_rows + group_first[:, None] + seen_pos - first_pos[:, None]
-        read_loc = torch.where(old, old_loc, new_loc)
+    old = seen_pos < first_pos[:, None]
+    old_loc = group[:, None] * window + (seen_pos - (first_pos[:, None] - window))
+    new_loc = history_rows + group_first[:, None] + seen_pos - first_pos[:, None]
     valid = seen_pos >= 0
     if floor is not None:
         floor = floor.to(torch.int64)
         valid &= seen_pos >= floor[:, None]
-    indices = torch.where(valid, read_loc, -1).to(torch.int32)
+    indices = torch.where(valid, torch.where(old, old_loc, new_loc), -1).to(torch.int32)
     lengths = valid.sum(-1).to(torch.int32)
 
     if row_offsets is None:

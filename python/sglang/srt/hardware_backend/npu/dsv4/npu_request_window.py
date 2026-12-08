@@ -95,12 +95,22 @@ class NPUWindowLayout(WindowLayout, frozen=True, kw_only=True):
     direct_ring: bool = False
 
     def copy_(self, other: "NPUWindowLayout") -> None:
+        if self.direct_ring:
+            # Geometry and empty staging fields stay fixed for this graph bucket.
+            # commit_tags aliases pos; write_loc and commit_dst differ in dtype.
+            for name in (
+                "req",
+                "pos",
+                "indices",
+                "lengths",
+                "write_loc",
+                "commit_dst",
+                "commit_mask",
+            ):
+                getattr(self, name).copy_(getattr(other, name))
+            return
         super().copy_(other)
-        # base/group_pages stay fixed per graph bucket; commit_tags aliases
-        # positions, which the base copy already refreshed.
-        names = ["kv_lens", "commit_dst"]
-        if self.commit_src is not self.commit_dst:
-            names.append("commit_src")
+        names = ["kv_lens", "commit_src", "commit_dst"]
         if self.commit_tags is not self.pos:
             names.append("commit_tags")
         for name in names:
@@ -347,6 +357,47 @@ class NPURequestWindow(RequestWindow):
             self._graph_geometry[key] = geometry
         return geometry, slots
 
+    def _direct_ring_layout(self, geometry, req, pos, live, window):
+        """Address one Decode/Verify graph bucket without a history gather."""
+        lookback = torch.arange(window, device=pos.device)
+        # The first query may see at most W-1 preceding tokens. Follow the
+        # same floor as the staged path even if padded positions are repeated.
+        floor = (pos[geometry.first] - (window - 1)).clamp_min(0)
+        lengths = torch.where(live, (pos - floor + 1).clamp(0, window), 0)
+        ring_base = req * self.capacity
+        offset = pos.remainder(self.capacity)
+        dst = torch.where(live, ring_base + offset, self.sink_row)
+        # capacity >= window: the lookback can wrap at most once per query.
+        delta = offset[:, None] - lookback
+        read = ring_base[:, None] + torch.where(delta < 0, delta + self.capacity, delta)
+        indices = torch.where(lookback < lengths[:, None], read, -1).int()
+        # No payload is staged. Empty views also keep dummy initialization
+        # from populating history tags for a gather that will never run.
+        empty = pos[:0]
+        return NPUWindowLayout(
+            req=req,
+            pos=pos,
+            indices=indices,
+            lengths=lengths.int(),
+            write_loc=dst.int(),
+            commit_dst=dst,
+            commit_src=empty,
+            commit_tags=pos,
+            commit_mask=live,
+            history_req=empty,
+            history_pos=empty,
+            history_loc=empty,
+            history_src=empty,
+            history_valid=live[:0],
+            size=geometry.size,
+            kv_lens=geometry.counts.int(),
+            base=geometry.base,
+            group_pages=geometry.pages,
+            group_pages_max=geometry.max_pages,
+            has_history=False,
+            direct_ring=True,
+        )
+
     def build_layout(
         self,
         req,
@@ -381,6 +432,13 @@ class NPURequestWindow(RequestWindow):
         owner = geometry.owner
         row_req = slots[owner]
         pos = positions.reshape(-1).to(torch.int64)
+        if direct_ring:
+            active = (
+                torch.ones_like(pos, dtype=torch.bool)
+                if live is None
+                else live.reshape(-1).bool()
+            )
+            return self._direct_ring_layout(geometry, row_req, pos, active, window)
         live_req = None
         if live is not None:
             live = live.reshape(-1).to(torch.bool)
@@ -403,7 +461,6 @@ class NPURequestWindow(RequestWindow):
                 geometry.first_rows,
             ),
             emit_write_loc=not self.segmented,
-            direct_ring=direct_ring,
         )
         if live is not None:
             history_group = geometry.history_owner
@@ -412,18 +469,11 @@ class NPURequestWindow(RequestWindow):
                 shared,
                 req=row_req,
                 lengths=torch.where(live, shared.lengths, 0),
-                indices=(
-                    torch.where(live[:, None], shared.indices, -1)
-                    if direct_ring
-                    else shared.indices
-                ),
                 write_loc=(
                     shared.write_loc
                     if self.segmented
                     else torch.where(
-                        live,
-                        shared.write_loc,
-                        self.sink_row if direct_ring else self.workspace.shape[0] - 1,
+                        live, shared.write_loc, self.workspace.shape[0] - 1
                     )
                 ),
                 history_valid=history_valid,
@@ -472,13 +522,7 @@ class NPURequestWindow(RequestWindow):
                 )
                 kv_lens = torch.where(live_req, kv_lens, 0)
         keep = shared.commit_mask
-        if direct_ring:
-            # The QKV writer already updates the ring payload at these slots.
-            # Commit only records the position tags for the same writes.
-            commit_dst = fields["write_loc"].to(torch.int64)
-            commit_src = commit_dst
-            commit_tags = pos
-        elif graph:
+        if graph:
             commit_src = fields["write_loc"].to(torch.int64)
             commit_dst = torch.where(keep, self.row_loc(row_req, pos), self.sink_row)
             # commit_tags aliases positions on graph layouts; copy_ skips it.
@@ -507,7 +551,6 @@ class NPURequestWindow(RequestWindow):
             group_pages=geometry.pages,
             group_pages_max=geometry.max_pages,
             has_history=history_needed,
-            direct_ring=direct_ring,
         )
 
     def allocate_prefill_graph_layout(
@@ -656,11 +699,7 @@ class NPURequestWindowController:
         # Every query may read the previous W-1 tokens. Verify writes its whole
         # block before the first query reads history, even if it later rejects
         # the suffix. Both ranges must fit in one ring without aliasing.
-        self.graph_direct_ring = (
-            direct_ring
-            and not window.segmented
-            and window.capacity >= sliding_window - 1 + max(1, graph_tokens_per_req)
-        )
+        self._direct_ring_enabled = direct_ring and not window.segmented
         self._graph_page_tables: dict[tuple, torch.Tensor] = {}
 
     def _page_table(self, layout, width: int):
@@ -768,6 +807,13 @@ class NPURequestWindowController:
         rows = bs * num_draft
         raw_bs = bs - int(getattr(forward_batch, "num_padding", 0) or 0)
         live = token_live_rows(forward_batch, rows, raw_bs, self.page_size, self.device)
+        direct = (
+            self._direct_ring_enabled
+            and window.capacity >= self.sliding_window - 1 + num_draft
+        )
+        if direct and live is None:
+            # A fully padded capture must not write any persistent request row.
+            live = torch.zeros(rows, dtype=torch.bool, device=self.device)
         layout = window.build_layout(
             forward_batch.req_pool_indices[:bs],
             forward_batch.positions[:rows],
@@ -775,7 +821,7 @@ class NPURequestWindowController:
             window=self.sliding_window,
             live=live,
             graph=True,
-            direct_ring=self.graph_direct_ring,
+            direct_ring=direct,
         )
         window.activate(layout)
         metadata.request_window_layout = layout
