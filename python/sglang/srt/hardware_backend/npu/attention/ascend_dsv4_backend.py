@@ -1782,7 +1782,6 @@ class LowRatioCompressAscendBackendMixin:
             )
         out_dim = kv.shape[-1]
         kv = torch_npu.npu_rms_norm(kv, compressor.norm.weight, compressor.norm.eps)[0]
-        latent = kv.clone()
 
         from sglang.srt.hardware_backend.npu.dsv4.dsv4_rope import Dsv4NpuRoPE
 
@@ -1791,8 +1790,40 @@ class LowRatioCompressAscendBackendMixin:
         freqs_cis = layer.freqs_cis
         table = Dsv4NpuRoPE.for_freqs(freqs_cis, getattr(layer, "rotary_emb", None))
         rope_dim = freqs_cis.shape[-1] * 2
+        positions = getattr(fm, f"positions_cmp_padding_c{ratio}")
+        slot = getattr(fm, f"c{ratio}_loc", None)
+        if slot is None:
+            raise RuntimeError(
+                f"DeepSeek-V4.1 ratio {ratio} has no c-pool slot metadata: "
+                "the compress-loc builder has not been run for this mode yet."
+            )
+        mode = forward_batch.forward_mode
+        if self._fuse_decode_cmp_kv and (mode.is_decode() or mode.is_target_verify()):
+            from sglang.srt.hardware_backend.npu.dsv4.dsv4_kv_layout import (
+                NPUDSV4KVLayout,
+            )
+
+            item = self.token_to_kv_pool.layer_mapping[layer.layer_id]
+            if (
+                item.compress_kv_pool.layout is NPUDSV4KVLayout.V41_CMP_FP4
+                and out_dim == 512
+                and rope_dim in (64, 128)
+                and kv.dtype == torch.bfloat16
+            ):
+                from sglang.srt.hardware_backend.npu.dsv4.dsv41_decode_kv_store import (
+                    rotate_and_store_main_kv,
+                )
+
+                # Index-K consumes the normalized, unrotated row. The fused
+                # store rotates in registers, so both consumers can share kv.
+                cos, sin = table.ensure_tables(torch.bfloat16, allow_build=False)
+                cache = item.compress_kv_pool.kv_buffer[item.compress_layer_id]
+                rotate_and_store_main_kv(kv, cos, sin, positions, slot, cache)
+                return kv
+
+        latent = kv.clone()
         cos, sin = table.get_cos_sin(
-            getattr(fm, f"positions_cmp_padding_c{ratio}"),
+            positions,
             kv.dtype,
             view_4d=True,
             # the fp32 table is built at model init; never build one inside
@@ -1808,12 +1839,6 @@ class LowRatioCompressAscendBackendMixin:
             qk_nope_dim=out_dim - rope_dim,
         )
 
-        slot = getattr(fm, f"c{ratio}_loc", None)
-        if slot is None:
-            raise RuntimeError(
-                f"DeepSeek-V4.1 ratio {ratio} has no c-pool slot metadata: "
-                "the compress-loc builder has not been run for this mode yet."
-            )
         self.token_to_kv_pool.set_compress_buffer(layer.layer_id, slot, kv, None, False)
         return latent
 
@@ -4041,6 +4066,7 @@ class DeepseekV4AscendAttnBackend(
         speculative_step_id: int = 0,
     ):
         super().__init__(model_runner, speculative_step_id=speculative_step_id)
+        self._fuse_decode_cmp_kv = envs.SGLANG_NPU_DSV41_FUSED_DECODE_CMP_KV.get()
         self.use_graph_swa_mask = False
         cfg = model_runner.model_config
         self._dsv4_config = cfg
