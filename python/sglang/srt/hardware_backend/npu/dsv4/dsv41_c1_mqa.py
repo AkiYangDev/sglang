@@ -8,6 +8,7 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.srt.environ import envs
 from sglang.srt.hardware_backend.npu.dsv4.dsv41_dense_mqa import (
     PagedMqaRows,
     as_paged_mqa_inputs,
@@ -20,6 +21,15 @@ from sglang.srt.model_executor.forward_context import get_forward_context
 
 
 logger = logging.getLogger(__name__)
+
+
+@functools.cache
+def _use_tilelang_restore() -> bool:
+    # Called only for eligible shapes. Read the worker setting once at warmup.
+    if envs.SGLANG_NPU_DSV41_C1_FORCE_TRITON_RESTORE.get():
+        logger.warning("C1 index restore: using Triton instead of TileLang")
+        return False
+    return True
 
 
 @functools.cache
@@ -312,6 +322,7 @@ def c1_decode_topk(
         and indices.stride(0) % 8 == 0
         and block_cols % 8 == 0
         and block_cols <= 4096
+        and _use_tilelang_restore()
     ):
         from .dsv41_restore_candidate_indices import (
             restore_candidate_indices_inplace_tl,
