@@ -1,4 +1,4 @@
-"""Rotate normalized V4.1 rows and write the 288-byte FlashMLA cache."""
+"""Normalize V4.1 compressor rows, then rotate and pack the 288-byte FlashMLA cache."""
 
 import tile_kernels
 import tilelang
@@ -16,7 +16,7 @@ from .flashmla_kv_ops.cache_common import V41_FP4_FORMAT
         tilelang.PassConfigKey.TL_DISABLE_DATA_RACE_CHECK: True,
     },
 )
-def _writer(page_size: int, rotary_dim: int, position_dtype: str):
+def _writer(page_size: int, rotary_dim: int, position_dtype: str, epsilon: float):
     layout = V41_FP4_FORMAT
     dim = layout.num_elements
     n = T.dynamic("rows")
@@ -30,9 +30,56 @@ def _writer(page_size: int, rotary_dim: int, position_dtype: str):
         True, layout.elements_per_sf, layout.sf_format, True, packed_main=True
     )
 
+    @T.macro
+    def normalize_row(data, gamma):
+        with T.SimdVF():
+            squared = S.alloc_local((8,), T.float32)
+            for j in T.unroll(4, explicit=True):
+                packed = S.vld(data[j * 128])
+                a, b = S.vintlv(S.vcvt(packed, T.float32, part=0),
+                                S.vcvt(packed, T.float32, part=1))
+                squared[2*j] = S.vmul(a, a)
+                squared[2*j+1] = S.vmul(b, b)
+            # Each of the four vector sums folds columns 256 apart.
+            partial = S.alloc_local((4,), T.float32)
+            for j in T.unroll(4, explicit=True):
+                partial[j] = S.vcadd(S.vadd(squared[j], squared[j+4]))
+            # Match CANN's final four-element reduction in adjacent pairs.
+            total = S.vadd(S.vadd(partial[0], partial[1]), S.vadd(partial[2], partial[3]))
+            var = S.vadds(S.vmuls(total, 1. / dim), epsilon)
+            # The compensated reciprocal square root also matters at BF16 ties.
+            inv = S.alloc_var(T.float32)
+            inv = S.vdiv(S.vdup(1., T.float32), var)
+            y = S.vsqrt(inv)
+            correction = S.alloc_var(T.float32)
+            correction = S.vdup(1.5, T.float32)
+            S.vmula(correction, S.vmul(S.vmuls(var, -0.5), y), y)
+            rstd = S.alloc_var(T.float32)
+            rstd = S.vmul(y, correction)
+            residual = S.alloc_var(T.float32)
+            residual = S.vdup(1., T.float32)
+            S.vmula(residual, S.vneg(var), inv)
+            S.vmula(inv, S.vneg(rstd), rstd)
+            S.vmula(residual, var, inv)
+            S.vmula(rstd, S.vmul(residual, rstd), S.vdup(0.5, T.float32))
+            # A finite BF16 row can overflow when squared in FP32.
+            finite_rstd = S.vsel(S.vdup(0., T.float32), rstd, S.vcmps(var, float("inf"), op="eq"))
+            scale = S.vselr(finite_rstd, S.vdup(0, T.uint32))
+            all_bf16 = S.pset(16)
+            for j in T.unroll(4, explicit=True):
+                v = S.vld(data[j * 128])
+                w = S.vld(gamma[j * 128])
+                lo = S.vmul(S.vmul(S.vcvt(v, T.float32, part=0), scale), S.vcvt(w, T.float32, part=0))
+                hi = S.vmul(S.vmul(S.vcvt(v, T.float32, part=1), scale), S.vcvt(w, T.float32, part=1))
+                l = T.reinterpret(S.vcvt(lo, T.bfloat16, part=0), "uint16x128")
+                h = T.reinterpret(S.vcvt(hi, T.bfloat16, part=1), "uint16x128")
+                S.vsts(data[j * 128], T.reinterpret(S.vor(l, h), "bfloat16x128"), all_bf16)
+
     @T.prim_func
-    def dsv41_rotate_store_main_kv(
+    def dsv41_norm_rotate_store_main_kv(
         x: T.Tensor((n, dim), T.bfloat16),
+        weight: T.Tensor((dim,), T.bfloat16),
+        normalized: T.Tensor((n, dim), T.bfloat16),
         cos: T.Tensor((max_pos, rotary_dim), T.bfloat16),
         sin: T.Tensor((max_pos, rotary_dim), T.bfloat16),
         positions: T.Tensor((n,), position_dtype),
@@ -43,15 +90,19 @@ def _writer(page_size: int, rotary_dim: int, position_dtype: str):
         with T.Kernel(cores) as core:
             # A BF16 vector holds 128 values. Pad its tail for the 64-dim RoPE.
             data = T.alloc_shared((dim + 128 - rotary_dim,), T.bfloat16)
+            gamma = T.alloc_shared((dim,), T.bfloat16)
+            T.copy(weight[:], gamma[:])
             cos_row = T.alloc_shared((128,), T.bfloat16)
             sin_row = T.alloc_shared((128,), T.bfloat16)
             out = T.alloc_shared((2 * layout.bytes_per_token,), T.float4_e2m1fn)
             raw = T.view(out, (layout.bytes_per_token,), T.uint8)
             for row in T.Persistent([n], cores, core, group_size=1, num_stages=1):
+                T.copy(x[row, :], data[:dim])
+                normalize_row(data, gamma)
+                T.copy(data[:dim], normalized[row, :])
                 slot = slots[row]
                 if slot >= 0:
                     pos = positions[row]
-                    T.copy(x[row, :], data[:dim])
                     T.copy(cos[pos, :], cos_row[:rotary_dim])
                     T.copy(sin[pos, :], sin_row[:rotary_dim])
                     with T.SimdVF():
@@ -97,14 +148,16 @@ def _writer(page_size: int, rotary_dim: int, position_dtype: str):
                                scale_mask, dist="PK4_B32", extent=32)
                     T.copy(raw[:], cache[slot // page_size, slot % page_size, :])
 
-    return dsv41_rotate_store_main_kv
+    return dsv41_norm_rotate_store_main_kv
 
 
-def rotate_and_store_main_kv(latent, cos, sin, positions, slots, cache):
+def normalize_rotate_store_main_kv(latent, weight, epsilon, cos, sin, positions, slots, cache):
     """Preserve every pre-RoPE latent, including rows that skip the KV store."""
     values = latent.view(-1, latent.shape[-1])
     if values.shape[0] != slots.numel() or positions.numel() != slots.numel():
         raise ValueError("Each compressed KV row needs one position and one slot")
+    output = latent.new_empty(latent.shape)
     if slots.numel():
-        write = _writer(cache.shape[1], cos.shape[1], str(positions.dtype).removeprefix("torch."))
-        write(values, cos, sin, positions, slots, cache.squeeze(2))
+        write = _writer(cache.shape[1], cos.shape[1], str(positions.dtype).removeprefix("torch."), epsilon)
+        write(values, weight, output.view_as(values), cos, sin, positions, slots, cache.squeeze(2))
+    return output

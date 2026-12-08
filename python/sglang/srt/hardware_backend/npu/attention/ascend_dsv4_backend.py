@@ -1781,7 +1781,6 @@ class LowRatioCompressAscendBackendMixin:
                 state_block_table=fm.dsv4_cycle_state_block_table,
             )
         out_dim = kv.shape[-1]
-        kv = torch_npu.npu_rms_norm(kv, compressor.norm.weight, compressor.norm.eps)[0]
 
         from sglang.srt.hardware_backend.npu.dsv4.dsv4_rope import Dsv4NpuRoPE
 
@@ -1809,18 +1808,21 @@ class LowRatioCompressAscendBackendMixin:
                 and out_dim == 512
                 and rope_dim in (64, 128)
                 and kv.dtype == torch.bfloat16
+                and compressor.norm.weight.dtype == torch.bfloat16
             ):
                 from sglang.srt.hardware_backend.npu.dsv4.dsv41_decode_kv_store import (
-                    rotate_and_store_main_kv,
+                    normalize_rotate_store_main_kv,
                 )
 
-                # Index-K consumes the normalized, unrotated row. The fused
-                # store rotates in registers, so both consumers can share kv.
+                # The writer returns the normalized, pre-RoPE row for Index-K,
+                # including padded rows whose main-cache slot is negative.
                 cos, sin = table.ensure_tables(torch.bfloat16, allow_build=False)
                 cache = item.compress_kv_pool.kv_buffer[item.compress_layer_id]
-                rotate_and_store_main_kv(kv, cos, sin, positions, slot, cache)
-                return kv
+                return normalize_rotate_store_main_kv(
+                    kv, compressor.norm.weight, compressor.norm.eps, cos, sin, positions, slot, cache
+                )
 
+        kv = torch_npu.npu_rms_norm(kv, compressor.norm.weight, compressor.norm.eps)[0]
         latent = kv.clone()
         cos, sin = table.get_cos_sin(
             positions,
