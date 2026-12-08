@@ -2288,6 +2288,8 @@ class Envs:
     # Raise the per-rank prefill Indexer score tile limit to 2 GiB.
     SGLANG_OPT_DSV41_LARGE_PREFILL_SCORE_BUDGET = EnvBool(False)
     SGLANG_OPT_DSV41_VERIFY_INDEXER_BF16_K_REUSE = EnvBool(False)
+    # Keep native QLI block selection and share a paged sparse C1 KV plan.
+    SGLANG_NPU_DSV41_C1_DEEPGEMM_INDEXER = EnvBool(False)
     # Score C2 Decode/Verify with the DeepGEMM paged indexer on Ascend 950.
     SGLANG_NPU_DSV41_C2_DEEPGEMM_INDEXER = EnvBool(False)
     SGLANG_FP8_PAGED_MQA_LOGITS_TORCH = EnvBool(False)

@@ -2266,9 +2266,40 @@ class LowRatioCompressAscendBackendMixin:
                 "DeepSeek-V4.1 QSLI candidate blocks are stale: "
                 f"{candidate_indices.shape[0]} rows published, {t} needed."
             )
-        q_packed, descale_q, w = self._dsv41_index_q(
-            layer, x, q_lora, pos, index_q_b=index_q_b, forward_batch=forward_batch
+        packed = (
+            self.token_to_kv_pool.get_mqa_index_cache(layer.layer_id)
+            if self._dsv41_use_paged_mqa(forward_batch.forward_mode, ratio)
+            else None
         )
+        q_packed, descale_q, w = self._dsv41_index_q(
+            layer,
+            x,
+            q_lora,
+            pos,
+            index_q_b=index_q_b,
+            forward_batch=forward_batch,
+            native_weights=packed is not None,
+        )
+        if packed is not None:
+            from sglang.srt.hardware_backend.npu.dsv4.dsv41_c1_mqa import c1_decode_topk
+
+            # The verify metadata side stream can still be writing C1's page table.
+            join_index_metadata = getattr(self, "join_verify_index_metadata", None)
+            if join_index_metadata is not None:
+                join_index_metadata()
+            return c1_decode_topk(
+                fm,
+                q_packed,
+                descale_q,
+                w,
+                packed,
+                self.token_to_kv_pool.get_index_k_page_size(ratio),
+                self._dsv41_qli_kv_lens(forward_batch).to(torch.int32),
+                candidate_indices,
+                candidate_lengths,
+                indexer.candidate_block_size,
+                self._dsv4_index_topk,
+            )
         if not is_npu_arch35():
             indices, _ = _dsv41_a3_ops().sparse_indexer(
                 q_packed,
