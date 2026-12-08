@@ -2300,6 +2300,7 @@ class Envs:
     # decode/verify step; the fused kernel collapses them into two launches.
     # Falls back to the PyTorch path once if the kernel cannot run on this NPU.
     SGLANG_NPU_DSV41_FUSED_WINDOW_LAYOUT = EnvBool(True)
+    SGLANG_NPU_DSV41_DIRECT_SWA_RING = EnvBool(False)
     # DeepSeek-V4.1 NPU FlashMLA: fill the per-row window indices/lengths and
     # compressed top-k lengths with one Triton kernel each instead of the
     # maximum/arange/full/lt/where/copy chain rebuilt every decode/verify step.

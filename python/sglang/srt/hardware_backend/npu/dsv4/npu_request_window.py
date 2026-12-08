@@ -92,12 +92,15 @@ class NPUWindowLayout(WindowLayout, frozen=True, kw_only=True):
     group_pages: torch.Tensor
     group_pages_max: int
     has_history: bool = True
+    direct_ring: bool = False
 
     def copy_(self, other: "NPUWindowLayout") -> None:
         super().copy_(other)
         # base/group_pages stay fixed per graph bucket; commit_tags aliases
         # positions, which the base copy already refreshed.
-        names = ["kv_lens", "commit_src", "commit_dst"]
+        names = ["kv_lens", "commit_dst"]
+        if self.commit_src is not self.commit_dst:
+            names.append("commit_src")
         if self.commit_tags is not self.pos:
             names.append("commit_tags")
         for name in names:
@@ -356,6 +359,7 @@ class NPURequestWindow(RequestWindow):
         graph=False,
         cache_geometry=False,
         history_needed=True,
+        direct_ring=False,
     ) -> NPUWindowLayout:
         counts = torch.as_tensor(extend_lens_cpu, dtype=torch.int64, device="cpu")
         rows = positions.numel()
@@ -399,6 +403,7 @@ class NPURequestWindow(RequestWindow):
                 geometry.first_rows,
             ),
             emit_write_loc=not self.segmented,
+            direct_ring=direct_ring,
         )
         if live is not None:
             history_group = geometry.history_owner
@@ -407,11 +412,18 @@ class NPURequestWindow(RequestWindow):
                 shared,
                 req=row_req,
                 lengths=torch.where(live, shared.lengths, 0),
+                indices=(
+                    torch.where(live[:, None], shared.indices, -1)
+                    if direct_ring
+                    else shared.indices
+                ),
                 write_loc=(
                     shared.write_loc
                     if self.segmented
                     else torch.where(
-                        live, shared.write_loc, self.workspace.shape[0] - 1
+                        live,
+                        shared.write_loc,
+                        self.sink_row if direct_ring else self.workspace.shape[0] - 1,
                     )
                 ),
                 history_valid=history_valid,
@@ -460,7 +472,13 @@ class NPURequestWindow(RequestWindow):
                 )
                 kv_lens = torch.where(live_req, kv_lens, 0)
         keep = shared.commit_mask
-        if graph:
+        if direct_ring:
+            # The QKV writer already updates the ring payload at these slots.
+            # Commit only records the position tags for the same writes.
+            commit_dst = fields["write_loc"].to(torch.int64)
+            commit_src = commit_dst
+            commit_tags = pos
+        elif graph:
             commit_src = fields["write_loc"].to(torch.int64)
             commit_dst = torch.where(keep, self.row_loc(row_req, pos), self.sink_row)
             # commit_tags aliases positions on graph layouts; copy_ skips it.
@@ -489,6 +507,7 @@ class NPURequestWindow(RequestWindow):
             group_pages=geometry.pages,
             group_pages_max=geometry.max_pages,
             has_history=history_needed,
+            direct_ring=direct_ring,
         )
 
     def allocate_prefill_graph_layout(
@@ -551,9 +570,12 @@ class NPURequestWindow(RequestWindow):
 
     def _commit_rows(self, layer: int, layout: NPUWindowLayout, rows: slice) -> None:
         dst = layout.commit_dst[rows]
-        _row_view(self.state[layer]).index_copy_(
-            0, dst, _row_view(self.workspace).index_select(0, layout.commit_src[rows])
-        )
+        if not layout.direct_ring:
+            _row_view(self.state[layer]).index_copy_(
+                0,
+                dst,
+                _row_view(self.workspace).index_select(0, layout.commit_src[rows]),
+            )
         self.tags[layer].index_copy_(0, dst, layout.commit_tags[rows])
 
     def initialize_dummy_history(self) -> None:
@@ -566,7 +588,9 @@ class NPURequestWindow(RequestWindow):
         self.prepared = None
 
     def buffer(self, layer: int) -> torch.Tensor:
-        """Copy the layer's history rows into the workspace and return it."""
+        """Return the layer's ring or populate the staged workspace."""
+        if getattr(self.layout, "direct_ring", False):
+            return self.state[layer]
         if self.prepared != layer:
             layout = self.layout
             if layout is None:
@@ -620,6 +644,7 @@ class NPURequestWindowController:
         device: torch.device,
         graph_metadata,
         graph_tokens_per_req: int,
+        direct_ring: bool = False,
     ) -> None:
         self.window = window
         self.page_size = page_size
@@ -628,6 +653,14 @@ class NPURequestWindowController:
         # The backend rebinds graph_metadata when graph buffers are built.
         self.graph_metadata = graph_metadata
         self.graph_tokens_per_req = graph_tokens_per_req
+        # Every query may read the previous W-1 tokens. Verify writes its whole
+        # block before the first query reads history, even if it later rejects
+        # the suffix. Both ranges must fit in one ring without aliasing.
+        self.graph_direct_ring = (
+            direct_ring
+            and not window.segmented
+            and window.capacity >= sliding_window - 1 + max(1, graph_tokens_per_req)
+        )
         self._graph_page_tables: dict[tuple, torch.Tensor] = {}
 
     def _page_table(self, layout, width: int):
@@ -742,6 +775,7 @@ class NPURequestWindowController:
             window=self.sliding_window,
             live=live,
             graph=True,
+            direct_ring=self.graph_direct_ring,
         )
         window.activate(layout)
         metadata.request_window_layout = layout
@@ -790,6 +824,7 @@ class NPURequestWindowController:
                 window=self.sliding_window,
                 live=live,
                 graph=True,
+                direct_ring=layout.direct_ring,
             )
         )
 
