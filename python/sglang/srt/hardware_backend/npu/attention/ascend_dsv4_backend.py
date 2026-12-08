@@ -1864,6 +1864,10 @@ class LowRatioCompressAscendBackendMixin:
                 forward_batch=forward_batch,
                 native_weights=True,
             )
+            # The verify metadata side stream can still be writing C2's page table.
+            join_index_metadata = getattr(self, "join_verify_index_metadata", None)
+            if join_index_metadata is not None:
+                join_index_metadata()
             topk = c2_decode_topk(
                 forward_batch,
                 fm,

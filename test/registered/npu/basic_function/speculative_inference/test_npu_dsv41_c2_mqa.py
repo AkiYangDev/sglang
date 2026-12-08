@@ -3,6 +3,10 @@ from types import SimpleNamespace
 import pytest
 import torch
 
+from sglang.srt.hardware_backend.npu.attention.ascend_dsv4_backend import (
+    DeepseekV4AscendAttnBackend,
+)
+from sglang.srt.hardware_backend.npu.dsv4 import dsv41_c2_mqa
 from sglang.srt.hardware_backend.npu.dsv4.dsv41_c2_mqa import (
     c2_decode_topk,
     c2_mqa_ops,
@@ -14,6 +18,50 @@ from sglang.test.ci.ci_register import register_npu_ci
 
 
 register_npu_ci(est_time=10, suite="extra-a-test-npu")
+
+
+@pytest.mark.parametrize("side_metadata", [False, True])
+def test_c2_waits_for_verify_page_table_before_scoring(monkeypatch, side_metadata):
+    calls = []
+    metadata = SimpleNamespace()
+    page_cache = object()
+    topk = object()
+
+    def prepare_query(*args, **kwargs):
+        calls.append("query")
+        return None, None, None
+
+    def score(*args):
+        calls.append("score")
+        return topk
+
+    monkeypatch.setattr(dsv41_c2_mqa, "c2_decode_topk", score)
+    backend = SimpleNamespace(
+        forward_metadata=metadata,
+        token_to_kv_pool=SimpleNamespace(
+            get_c2_mqa_cache=lambda layer_id: page_cache,
+            get_index_k_page_size=lambda ratio: 64,
+        ),
+        _dsv41_use_c2_mqa=lambda mode: True,
+        _dsv41_index_q=prepare_query,
+        _dsv41_qli_kv_lens=lambda batch, dtype: None,
+        _dsv4_index_topk=4,
+        use_dsv41_flashmla=False,
+    )
+    if side_metadata:
+        backend.join_verify_index_metadata = lambda: calls.append("index_ready")
+    layer = SimpleNamespace(
+        indexer=SimpleNamespace(owns_k=False), compress_ratio=2, layer_id=2
+    )
+    batch = SimpleNamespace(forward_mode=None)
+
+    DeepseekV4AscendAttnBackend._low_ratio_index_topk(
+        backend, layer, None, None, None, None, batch
+    )
+
+    expected = ["query", "index_ready", "score"] if side_metadata else ["query", "score"]
+    assert calls == expected
+    assert metadata.c2_topk_indices is topk
 
 
 def test_c2_mqa_bounds_update_per_verify_row_on_graph_replay():
