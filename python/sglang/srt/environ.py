@@ -2316,6 +2316,8 @@ class Envs:
     SGLANG_NPU_DSV41_FUSED_COMMIT_KV_QUANT = EnvBool(True)
     # Build physical SWA slots directly in the A5 528B DSpark draft graph.
     SGLANG_NPU_DSV41_DRAFT_DIRECT_SWA_SLOTS = EnvBool(False)
+    # Share RoPE gathers across the three 528B draft context-KV writers.
+    SGLANG_NPU_DSV41_DRAFT_SHARE_COMMIT_ROPE = EnvBool(False)
     SGLANG_NPU_DSPARK_SWA_528B = EnvBool(False)
     # DeepSeek-V4.1 bounded-replay tail: the tail runs no compressor (the source
     # layer's compressed KV / index K is written before the tail starts), so the
