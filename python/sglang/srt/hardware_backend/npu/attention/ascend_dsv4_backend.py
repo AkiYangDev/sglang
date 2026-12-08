@@ -2232,7 +2232,7 @@ class LowRatioCompressAscendBackendMixin:
 
             return c1_decode_topk(
                 fm, q_packed, descale_q, w, packed, pool.get_index_k_page_size(ratio),
-                self._dsv41_qli_kv_lens(forward_batch, dtype=torch.int32),
+                self._dsv41_qli_kv_lens(forward_batch).to(torch.int32),
                 candidate_indices, candidate_lengths, indexer.candidate_block_size,
                 self._dsv4_index_topk,
             )
