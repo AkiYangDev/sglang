@@ -1325,6 +1325,7 @@ class Envs:
     # weights and 32-core budget all match. Set to 0 to keep the two-step path.
     SGLANG_NPU_V41F_WV_O_PROJ = EnvBool(True)
     # Draft-only BF16 transpose BMM. WoA keeps the original checkpoint load path.
+    SGLANG_NPU_DSPARK_FUSED_V41F = EnvBool(False)
     SGLANG_NPU_DSPARK_BF16_WO_A = EnvBool(False)
     # Fuse the V4.1-Flash decode QKV-LoRA chain (x->qkv_a, q_a norm, kv
     # norm+RoPE+cache write, q_b + q RMSNorm+RoPE) into the DeepGEMM
@@ -1334,6 +1335,7 @@ class Envs:
     SGLANG_NPU_V41F_QKV_LORA = EnvBool(True)
     SGLANG_NPU_DSV41_SPLIT_DSA_PROJECTION = EnvBool(False)
     SGLANG_NPU_DSV41_DECODE_FUSED_SINKHORN = EnvBool(False)
+    SGLANG_NPU_DSV41_DECODE_POSTOPS = EnvBool(False)
     SGLANG_NPU_USE_MULTI_STREAM = EnvBool(False)
     # Overlap A5 V4.1 DSpark verify metadata with the model prelude in the graph.
     SGLANG_NPU_DSV41_VERIFY_METADATA_MULTI_STREAM = EnvBool(False)
@@ -1742,6 +1744,7 @@ class Envs:
     SGLANG_OPT_DEEPGEMM_MEGA_MOE_RESERVED_SMS = EnvInt(2)
     SGLANG_OPT_DEEPGEMM_MEGA_GATE = EnvBool(False)
     SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT = EnvBool(False)
+    SGLANG_NPU_DSPARK_ENTRY_HC_PRE_IMPL = EnvStr("")
     SGLANG_OPT_DEEPGEMM_MEGA_MOE_LOCALIZE = EnvBool(False)
     # Ascend: let the Mega-mHC boundary kernel write the next sublayer's input a
     # second time as MXFP8, into the MegaMoE EP buffer rows or into a scratch
