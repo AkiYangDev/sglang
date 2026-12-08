@@ -1850,12 +1850,13 @@ class EngramEmbedding(nn.Module):
                 phase = "prefill" if forward_batch.is_extend_in_batch else "decode"
                 if phase in self._unlogged_column_exchange_phases:
                     logger.info(
-                        "Engram %s column exchange selected for %s (%d rows/rank)",
+                        "Engram %s column exchange selected for %s (%d rows/rank, %s columns)",
                         phase.capitalize(),
                         "a graph bucket"
                         if forward_batch.global_num_tokens_padded_cpu is None
                         else "an eager batch",
                         rows,
+                        "split" if self._cols_per_rank is None else "whole",
                     )
                     self._unlogged_column_exchange_phases.remove(phase)
             return out.view(*indices.shape, self.dim)

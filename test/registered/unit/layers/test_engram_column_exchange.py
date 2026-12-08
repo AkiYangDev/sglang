@@ -477,6 +477,7 @@ class TestEngramColumnExchange(unittest.TestCase):
         self.assertIn(
             "Decode column exchange selected for an eager batch", log.output[1]
         )
+        self.assertIn("whole columns", log.output[1])
 
     def test_eager_decode_uses_column_exchange_only_with_equal_live_rows(self):
         self.embed._column_exchange_phases = ("decode",)
