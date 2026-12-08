@@ -2288,12 +2288,16 @@ class Envs:
     # Raise the per-rank prefill Indexer score tile limit to 2 GiB.
     SGLANG_OPT_DSV41_LARGE_PREFILL_SCORE_BUDGET = EnvBool(False)
     SGLANG_OPT_DSV41_VERIFY_INDEXER_BF16_K_REUSE = EnvBool(False)
+    # Score C2 Decode/Verify with the DeepGEMM paged indexer on Ascend 950.
+    SGLANG_NPU_DSV41_C2_DEEPGEMM_INDEXER = EnvBool(False)
     SGLANG_FP8_PAGED_MQA_LOGITS_TORCH = EnvBool(False)
     SGLANG_OPT_FLASHMLA_SPARSE_PREFILL = EnvBool(True)
     # DeepSeek-V4.1 NPU: run the legacy A5 MQSMLA attention instead of the
     # FlashMLA prefill/decode kernels. Pure-prefill deployments set this to
     # keep the pre-cutover operator and skip the request-window contract.
     SGLANG_NPU_DSV41_MQSMLA = EnvBool(False)
+    # Keep native QLI block selection and share a paged sparse C1 KV plan.
+    SGLANG_NPU_DSV41_C1_DEEPGEMM_INDEXER = EnvBool(False)
     # DeepSeek-V4.1 NPU: build the request-window layout with the fused Triton
     # kernel instead of the per-row PyTorch fallback chain. The fallback issues
     # dozens of host ops (where/repeat_interleave/scatter/arange/cumsum) per
