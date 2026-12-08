@@ -2039,7 +2039,7 @@ class EngramEmbedding(nn.Module):
 
 
 def _engram_gate_fused_supported(forward_batch, x: torch.Tensor) -> bool:
-    """Decode and target verify have the same gate layout on both worker types."""
+    """Decode and Verify share a layout across workers. The row limit is for extend."""
     mode = forward_batch.forward_mode
     role = get_disagg().disaggregation_mode
     if mode.is_decode() or mode.is_target_verify():

@@ -12,21 +12,25 @@ register_cpu_ci(est_time=2, suite="base-a-test-cpu")
 
 
 class TestEngramGateDispatch(unittest.TestCase):
-    def test_worker_roles_and_prefill_limit(self):
-        with patch.dict("os.environ", SGLANG_NPU_ENGRAM_GATE_FUSED_MAX_TOKENS="16"):
+    @patch.dict("os.environ", SGLANG_NPU_ENGRAM_GATE_FUSED_MAX_TOKENS="16")
+    @patch("sglang.srt.layers.engram.get_disagg")
+    def test_worker_roles_and_prefill_limit(self, get_disagg):
+        for mode, rows, enabled_roles in (
+            (ForwardMode.DECODE, 32, ("null", "decode")),
+            (ForwardMode.TARGET_VERIFY, 32, ("null", "decode")),
+            (ForwardMode.EXTEND, 16, ("null",)),
+            (ForwardMode.EXTEND, 17, ()),
+            (ForwardMode.IDLE, 32, ()),
+        ):
+            batch = SimpleNamespace(forward_mode=mode)
+            x = torch.empty((rows, 4, 5120), device="meta")
             for role in ("null", "decode", "prefill"):
-                with patch("sglang.srt.layers.engram.get_disagg") as get_disagg:
+                with self.subTest(role=role, mode=mode, rows=rows):
                     get_disagg.return_value.disaggregation_mode = role
-                    for mode, rows, expected in (
-                        (ForwardMode.DECODE, 32, role in ("null", "decode")),
-                        (ForwardMode.TARGET_VERIFY, 32, role in ("null", "decode")),
-                        (ForwardMode.EXTEND, 16, role == "null"),
-                        (ForwardMode.EXTEND, 17, False),
-                        (ForwardMode.IDLE, 32, False),
-                    ):
-                        with self.subTest(role=role, mode=mode, rows=rows):
-                            batch = SimpleNamespace(forward_mode=mode)
-                            x = torch.empty((rows, 4, 5120), device="meta")
-                            self.assertEqual(
-                                _engram_gate_fused_supported(batch, x), expected
-                            )
+                    self.assertEqual(
+                        _engram_gate_fused_supported(batch, x), role in enabled_roles
+                    )
+
+
+if __name__ == "__main__":
+    unittest.main()
