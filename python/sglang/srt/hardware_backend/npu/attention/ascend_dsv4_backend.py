@@ -4172,6 +4172,7 @@ class DeepseekV4AscendAttnBackend(
         self._draft_uses_528b = False
         if getattr(model_runner, "is_draft_worker", False):
             self._validate_draft_window_rows()
+        self._draft_direct_swa_ring_size = self._resolve_direct_draft_swa_ring()
         self._dsv4_graph_tokens_per_req = int(model_runner.decode_num_tokens_per_req())
         # Draft workers run their own extend path; only the target trims late layers.
         self.enable_decoder_swa_bounded_replay: bool = (
@@ -4514,6 +4515,8 @@ class DeepseekV4AscendAttnBackend(
         seq_lens: torch.Tensor,
         req_pool_indices: torch.Tensor,
         draft_width: int,
+        *,
+        ring_size: int = 0,
     ) -> None:
         from sglang.srt.hardware_backend.npu.dsv4.draft_swa_indices import (
             build_draft_swa_slots,
@@ -4531,11 +4534,24 @@ class DeepseekV4AscendAttnBackend(
             window=self._dsv4_sliding_window_size,
             draft_width=draft_width,
             page_size=self.page_size,
+            ring_size=ring_size,
         )
 
     @property
     def _draft_swa_ring_size(self) -> Optional[int]:
         return getattr(self.token_to_kv_pool, "swa_req_ring_size", None)
+
+    def _resolve_direct_draft_swa_ring(self) -> int:
+        # The pool layout and ring capacity are fixed for the graph's lifetime.
+        ring = self._draft_swa_ring_size
+        if (
+            self._draft_uses_528b
+            and ring
+            and ring % self.page_size == 0
+            and envs.SGLANG_NPU_DSV41_DRAFT_DIRECT_SWA_SLOTS.get()
+        ):
+            return ring
+        return 0
 
     def _seed_draft_graph_page_table(self, bs, tokens_per_req) -> None:
         if not self._is_dspark_draft_worker:
@@ -5797,7 +5813,8 @@ class DeepseekV4AscendAttnBackend(
 
         seq_lens = ctx.live_seq_lens[: ctx.raw_bs]
         req_pool_indices = ctx.forward_batch.req_pool_indices[: ctx.raw_bs]
-        if self._draft_swa_ring_size is not None:
+        ring_size = self._draft_direct_swa_ring_size
+        if not ring_size and self._draft_swa_ring_size is not None:
             # The metadata graph has no CPU length mirror. Use its captured
             # table width so page planning stays on device.
             logical_pages = (
@@ -5817,7 +5834,11 @@ class DeepseekV4AscendAttnBackend(
 
         if self._draft_uses_528b:
             self._build_draft_flashmla_slots(
-                ctx.fm, seq_lens, req_pool_indices, ctx.tokens_per_bs
+                ctx.fm,
+                seq_lens,
+                req_pool_indices,
+                ctx.tokens_per_bs,
+                ring_size=ring_size,
             )
             return
 
@@ -5884,6 +5905,15 @@ class DeepseekV4AscendAttnBackend(
         req_pool_indices = forward_batch.req_pool_indices
         forward_mode = forward_batch.forward_mode
         spec_info = forward_batch.spec_info
+
+        # The direct 528B draft reader consumes explicit SWA slots. Skip the
+        # generic logical page-table refresh when this graph builds its slots.
+        if (
+            not in_capture
+            and forward_mode.is_target_verify()
+            and self._draft_direct_swa_ring_size
+        ):
+            return metadata
 
         # Host-free replay path (NPU A5 DSV4.1): the metadata glue graph
         # captures this prep, so no per-replay host max_len may be read.  Copy
