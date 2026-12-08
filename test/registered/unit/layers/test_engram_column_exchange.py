@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import torch
 
+from sglang.srt.arg_groups import deepseek_v4_hook
 from sglang.srt.hardware_backend.npu import utils as npu_utils
 from sglang.srt.layers import engram
 from sglang.srt.model_executor.forward_mode import ForwardMode
@@ -237,6 +238,35 @@ class TestEngramColumnExchange(unittest.TestCase):
             self.assertEqual(self.embed._dp_column_exchange_rows(self.batch), 0)
         with patch.object(engram, "world_dp_gather_enabled", return_value=True):
             self.assertEqual(self.embed._dp_column_exchange_rows(self.batch), 0)
+
+    def test_npu_placement_uses_device_resident_decode_exchange(self):
+        raw = {"placement": "npu", "lookup": self.config.lookup}
+        cfg = SimpleNamespace(device="npu", engram_config=raw)
+        model = SimpleNamespace(hf_config=SimpleNamespace(model_type="deepseek_v41"))
+        with (
+            patch.object(deepseek_v4_hook, "resolving_view", return_value=cfg),
+            patch.object(deepseek_v4_hook, "model_config_of", return_value=model),
+            patch.object(deepseek_v4_hook, "declare_resolution") as declare,
+        ):
+            deepseek_v4_hook._resolve_engram_config(object())
+            resolved = declare.call_args.kwargs["engram_config"]
+            self.assertEqual(resolved, self.config)
+            self.assertEqual(raw["placement"], "npu")
+
+            cfg.device = "cuda"
+            with self.assertRaisesRegex(ValueError, "requires --device npu"):
+                deepseek_v4_hook._resolve_engram_config(object())
+
+        self.parallel.nnodes = 4
+        self.parallel.tp_size = self.parallel.attn_dp_size = 32
+        self.disagg.disaggregation_mode = "decode"
+        with (
+            engram.envs.SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE.override(False),
+            engram.envs.SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE.override(True),
+        ):
+            self.assertEqual(
+                engram._engram_column_exchange_phases(resolved, None), ("decode",)
+            )
 
     def test_startup_configuration(self):
         phases = engram._engram_column_exchange_phases
