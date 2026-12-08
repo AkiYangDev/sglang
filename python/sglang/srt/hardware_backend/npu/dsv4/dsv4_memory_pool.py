@@ -755,20 +755,26 @@ class DSV4NPUTokenToKVPool(DeepSeekV4TokenToKVPool):
                 "force_fp4 indexer pools on NPU are the DeepSeek-V4.1 low-ratio "
                 f"pools, but compression_ratios={list(self.compression_ratios)}"
             )
+            c1_flag = getattr(envs, "SGLANG_NPU_DSV41_C1_DEEPGEMM_INDEXER", None)
+            c2_flag = getattr(envs, "SGLANG_NPU_DSV41_C2_DEEPGEMM_INDEXER", None)
+            use_c1 = compress_ratio == 1 and c1_flag is not None and c1_flag.get()
+            use_c2 = compress_ratio == 2 and c2_flag is not None and c2_flag.get()
             packed_pages = (
-                compress_ratio == 2
-                and envs.SGLANG_NPU_DSV41_C2_DEEPGEMM_INDEXER.get()
+                (use_c1 or use_c2)
                 and is_npu_arch35()
                 and page_size in (64, 128)
                 and get_parallel().attn_cp_size == 1
                 and get_disagg().disaggregation_mode == "null"
             )
             if packed_pages:
-                from sglang.srt.hardware_backend.npu.dsv4.dsv41_c2_mqa import (
-                    c2_mqa_ops,
-                )
+                if use_c1:
+                    from sglang.srt.hardware_backend.npu.dsv4.dsv41_c1_mqa import c1_mqa_ops
 
-                packed_pages = c2_mqa_ops() is not None
+                    packed_pages = c1_mqa_ops() is not None
+                else:
+                    from sglang.srt.hardware_backend.npu.dsv4.dsv41_c2_mqa import c2_mqa_ops
+
+                    packed_pages = c2_mqa_ops() is not None
             pool = DSV41NPUIndexerPool(
                 size,
                 page_size,
@@ -993,20 +999,20 @@ class DSV4NPUTokenToKVPool(DeepSeekV4TokenToKVPool):
             item.compress_layer_id
         )
 
-    def has_c2_mqa_cache(self) -> bool:
-        """Whether the C2 pool selected the block-wide DeepGEMM layout."""
-        pool = self.index_pools.get(2)
+    def has_mqa_index_cache(self, ratio: int) -> bool:
+        """Whether this ratio selected the packed DeepGEMM index layout."""
+        if ratio not in (1, 2):
+            return False
+        pool = self.index_pools.get(ratio)
         return pool is not None and pool.packed_pages
 
-    def get_c2_mqa_cache(self, layer_id: int) -> Optional[torch.Tensor]:
-        """Return the block-wide key and scale bytes for a C2 source layer."""
+    def get_mqa_index_cache(self, layer_id: int) -> Optional[torch.Tensor]:
+        """Return the shared page of key and scale bytes for this layer."""
         item = self.layer_mapping[layer_id]
-        if item.compress_ratio != 2:
-            return None
-        index_pool = self._indexer_pool(2)
-        if not index_pool.packed_pages:
+        if not self.has_mqa_index_cache(item.compress_ratio):
             return None
         self.wait_layer_transfer(layer_id)
+        index_pool = self._indexer_pool(item.compress_ratio)
         return index_pool.packed_index_k[item.compress_layer_id]
 
     def get_index_scale(self, layer_id: int) -> torch.Tensor:

@@ -39,12 +39,12 @@ def test_c2_waits_for_verify_page_table_before_scoring(monkeypatch, side_metadat
     backend = SimpleNamespace(
         forward_metadata=metadata,
         token_to_kv_pool=SimpleNamespace(
-            get_c2_mqa_cache=lambda layer_id: page_cache,
+            get_mqa_index_cache=lambda layer_id: page_cache,
             get_index_k_page_size=lambda ratio: 64,
         ),
-        _dsv41_use_c2_mqa=lambda mode: True,
+        _dsv41_use_paged_mqa=lambda mode, ratio: True,
         _dsv41_index_q=prepare_query,
-        _dsv41_qli_kv_lens=lambda batch, dtype: None,
+        _dsv41_qli_kv_lens=lambda batch: torch.tensor([128]),
         _dsv4_index_topk=4,
         use_dsv41_flashmla=False,
     )
