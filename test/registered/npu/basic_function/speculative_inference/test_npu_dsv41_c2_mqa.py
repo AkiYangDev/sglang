@@ -26,6 +26,7 @@ def test_c2_waits_for_verify_page_table_before_scoring(monkeypatch, side_metadat
     metadata = SimpleNamespace()
     page_cache = object()
     topk = object()
+    final_lens = torch.tensor([128], dtype=torch.int32)
 
     def prepare_query(*args, **kwargs):
         calls.append("query")
@@ -33,7 +34,12 @@ def test_c2_waits_for_verify_page_table_before_scoring(monkeypatch, side_metadat
 
     def score(*args):
         calls.append("score")
+        assert args[7] is final_lens
         return topk
+
+    def read_lengths(batch, *, dtype):
+        assert dtype is None
+        return final_lens
 
     monkeypatch.setattr(dsv41_c2_mqa, "c2_decode_topk", score)
     backend = SimpleNamespace(
@@ -44,7 +50,7 @@ def test_c2_waits_for_verify_page_table_before_scoring(monkeypatch, side_metadat
         ),
         _dsv41_use_paged_mqa=lambda mode, ratio: True,
         _dsv41_index_q=prepare_query,
-        _dsv41_qli_kv_lens=lambda batch: torch.tensor([128]),
+        _dsv41_qli_kv_lens=read_lengths,
         _dsv4_index_topk=4,
         use_dsv41_flashmla=False,
     )

@@ -19,6 +19,7 @@ register_npu_ci(est_time=10, suite="extra-a-test-npu")
 def test_c1_waits_for_verify_pages_before_scoring(monkeypatch):
     calls = []
     topk = object()
+    final_lens = torch.tensor([128], dtype=torch.int32)
 
     def query(*args, **kwargs):
         calls.append("query")
@@ -26,7 +27,12 @@ def test_c1_waits_for_verify_pages_before_scoring(monkeypatch):
 
     def score(*args):
         calls.append("score")
+        assert args[6] is final_lens
         return topk
+
+    def read_lengths(batch, *, dtype):
+        assert dtype is None
+        return final_lens
 
     monkeypatch.setattr(dsv41_c1_mqa, "c1_decode_topk", score)
     table = SimpleNamespace(
@@ -40,7 +46,7 @@ def test_c1_waits_for_verify_pages_before_scoring(monkeypatch):
         token_to_kv_pool=table,
         _dsv41_use_paged_mqa=lambda mode, ratio: True,
         _dsv41_index_q=query,
-        _dsv41_qli_kv_lens=lambda batch: torch.tensor([128]),
+        _dsv41_qli_kv_lens=read_lengths,
         _dsv4_index_topk=4,
         join_verify_index_metadata=lambda: calls.append("index_ready"),
     )
@@ -64,22 +70,25 @@ def test_c1_mqa_reloads_shared_keys_on_each_graph_replay():
     q = torch.full((rows, heads, 64), 0x22, dtype=torch.uint8, device="npu")
     scales = torch.full((rows, heads, 2, 2), 127, dtype=torch.uint8, device="npu")
     weights = torch.ones((rows, heads), dtype=torch.bfloat16, device="npu")
-    packed = torch.full((1, page_size * 68), 127, dtype=torch.uint8, device="npu")
-    keys = packed[:, :page_size * 64].view(page_size, 64)
+    packed = torch.full((2, page_size * 68), 127, dtype=torch.uint8, device="npu")
+    keys = packed[:, :page_size * 64].view(2, page_size, 64)
 
     def set_peaks(first):
         # FP4 1.0 in every lane, or 6.0 for the four winning tokens.
         keys.fill_(0x22)
-        keys[first:first + 4].fill_(0x77)
+        page, offset = divmod(first, page_size)
+        keys[page, offset:offset + 4].fill_(0x77)
 
     metadata = SimpleNamespace(
         actual_seq_lengths_q_pa=torch.tensor([0, rows], dtype=torch.int32, device="npu"),
-        c1_index_page_table=torch.zeros((1, 1), dtype=torch.int32, device="npu"),
+        c1_index_page_table=torch.tensor(
+            [[0, 0, 1, 0]], dtype=torch.int32, device="npu"
+        )[:, ::2],
     )
-    final = torch.tensor([page_size], dtype=torch.int32, device="npu")
+    final = torch.tensor([2 * page_size], dtype=torch.int64, device="npu")
     # QLI's candidate order can differ from logical order.
-    blocks = torch.arange(15, -1, -1, dtype=torch.int32, device="npu").repeat(rows, 1, 1)
-    counts = torch.full((rows, 1), 16, dtype=torch.int32, device="npu")
+    blocks = torch.arange(31, -1, -1, dtype=torch.int32, device="npu").repeat(rows, 1, 1)
+    counts = torch.full((rows, 1), 32, dtype=torch.int32, device="npu")
 
     def run():
         outputs = []
@@ -98,7 +107,7 @@ def test_c1_mqa_reloads_shared_keys_on_each_graph_replay():
     with torch.npu.graph(graph):
         outputs = run()
 
-    for first in (8, 40, 8):
+    for first in (8, 168, 8):
         set_peaks(first)
         graph.replay()
         expected = torch.arange(first, first + 4, dtype=torch.int32).repeat(rows, 1)

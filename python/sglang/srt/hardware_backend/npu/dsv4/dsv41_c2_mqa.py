@@ -8,6 +8,10 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.srt.hardware_backend.npu.dsv4.dsv41_paged_mqa_metadata import (
+    expand_index_page_row,
+    query_owner_and_length,
+)
 from sglang.srt.model_executor.forward_context import get_forward_context
 
 
@@ -43,33 +47,19 @@ def _prepare_c2_rows(
     page_col_stride,
 ):
     row = tl.program_id(0)
-    request_tile: tl.constexpr = 32
-    page_tile: tl.constexpr = 256
-    owner = 0
-    for tile in range(tl.cdiv(requests, request_tile)):
-        request_ids = tile * request_tile + tl.arange(0, request_tile)
-        valid = request_ids < requests
-        ends = tl.load(cu_query_lens + request_ids + 1, valid, 0)
-        owner += tl.sum(((row >= ends) & valid).to(tl.int32), 0)
-    live = owner < requests
-    end = tl.load(cu_query_lens + owner + 1, live, 0)
-    final_len = tl.load(final_lens + owner, live, 0)
+    owner, live, visible = query_owner_and_length(
+        row, final_lens, cu_query_lens, requests
+    )
     # Verify appends several queries from the same request. A row can only
     # see C2 pairs completed by its own position, including that position.
-    visible = tl.where(live, tl.maximum(final_len - (end - row - 1), 0), 0)
     tl.store(row_lens + row, visible // 2)
     # Padding has its own request ID. DeepGEMM groups adjacent equal IDs
     # and takes the last row's length, so padding cannot share ID 0.
     tl.store(row_requests + row, owner)
 
-    for tile in range(tl.cdiv(page_cols, page_tile)):
-        col = tile * page_tile + tl.arange(0, page_tile)
-        page = tl.load(
-            pages + owner * page_stride + col * page_col_stride,
-            live & (col < page_cols),
-            0,
-        )
-        tl.store(row_pages + row * page_cols + col, page, col < page_cols)
+    expand_index_page_row(
+        pages, row_pages, row, owner, live, page_cols, page_stride, page_col_stride
+    )
 
 
 class _C2Plan(NamedTuple):
@@ -77,6 +67,12 @@ class _C2Plan(NamedTuple):
     requests: torch.Tensor
     page_table: torch.Tensor
     schedule: torch.Tensor
+
+
+class _C2PlanState(NamedTuple):
+    forward: object
+    metadata: object
+    plan: _C2Plan
 
 
 def prepare_c2_rows(
@@ -127,7 +123,7 @@ def c2_decode_topk(
     state = getattr(forward_batch, "dsv41_c2_mqa_plan", None)
     # Graph warmup and capture share ForwardBatch and metadata, but each runs
     # in a fresh ForwardContext. Allocate the plan inside the captured forward.
-    if state is None or state[0] is not scope or state[1] is not metadata:
+    if state is None or state.forward is not scope or state.metadata is not metadata:
         lengths, requests, pages = prepare_c2_rows(
             final_lens,
             metadata.actual_seq_lengths_q_pa,
@@ -136,9 +132,9 @@ def c2_decode_topk(
         )
         schedule = make_schedule(lengths, heads, requests)
         plan = _C2Plan(lengths, requests, pages, schedule)
-        forward_batch.dsv41_c2_mqa_plan = (scope, metadata, plan)
+        forward_batch.dsv41_c2_mqa_plan = _C2PlanState(scope, metadata, plan)
     else:
-        plan = state[2]
+        plan = state.plan
     q_data = q.view(torch.int8).unsqueeze(1)
     q_scales = scales.view(rows, 1, heads, 4).view(torch.int16)
     # DeepGEMM's tensor shape describes the bytes per entry. The actual page

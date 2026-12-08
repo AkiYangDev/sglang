@@ -8,6 +8,10 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.srt.hardware_backend.npu.dsv4.dsv41_paged_mqa_metadata import (
+    expand_index_page_row,
+    query_owner_and_length,
+)
 from sglang.srt.model_executor.forward_context import get_forward_context
 
 
@@ -29,7 +33,11 @@ def c1_mqa_ops():
     return fp8_fp4_paged_sparse_mqa_logits, get_paged_sparse_mqa_logits_metadata, topk
 
 
-@triton.jit(do_not_specialize=["requests", "page_cols", "page_stride", "block_cols"])
+@triton.jit(
+    do_not_specialize=[
+        "requests", "page_cols", "page_stride", "page_col_stride", "block_cols"
+    ]
+)
 def _prepare_c1_rows(
     final_lens,
     cu_query_lens,
@@ -43,21 +51,14 @@ def _prepare_c1_rows(
     requests,
     page_cols,
     page_stride,
+    page_col_stride,
     block_cols,
     BLOCK: tl.constexpr,
 ):
     row = tl.program_id(0)
-    req_tile: tl.constexpr = 32
-    page_tile: tl.constexpr = 256
-    owner = 0
-    for tile in range(tl.cdiv(requests, req_tile)):
-        idx = tile * req_tile + tl.arange(0, req_tile)
-        end = tl.load(cu_query_lens + idx + 1, idx < requests, 0)
-        owner += tl.sum(((idx < requests) & (row >= end)).to(tl.int32), 0)
-    live = owner < requests
-    end = tl.load(cu_query_lens + owner + 1, live, 0)
-    final = tl.load(final_lens + owner, live, 0)
-    length = tl.where(live, tl.maximum(final - (end - row - 1), 0), 0)
+    owner, live, length = query_owner_and_length(
+        row, final_lens, cu_query_lens, requests
+    )
     tl.store(owners + row, owner)
     tl.store(causal_lens + row, length)
 
@@ -70,10 +71,9 @@ def _prepare_c1_rows(
     compact = count * BLOCK - tl.where(tail, missing, 0)
     tl.store(compact_lens + row, tl.where(live, compact, 0))
 
-    for tile in range(tl.cdiv(page_cols, page_tile)):
-        col = tile * page_tile + tl.arange(0, page_tile)
-        page = tl.load(pages + owner * page_stride + col, live & (col < page_cols), 0)
-        tl.store(row_pages + row * page_cols + col, page, col < page_cols)
+    expand_index_page_row(
+        pages, row_pages, row, owner, live, page_cols, page_stride, page_col_stride
+    )
 
 
 @triton.jit(do_not_specialize=["block_cols", "k", "row_stride"])
@@ -96,6 +96,13 @@ class _C1Plan(NamedTuple):
     schedule: torch.Tensor
 
 
+class _C1PlanState(NamedTuple):
+    forward: object
+    candidates: torch.Tensor
+    packed_cache: torch.Tensor
+    plan: _C1Plan
+
+
 def _prepare_plan(
     make_schedule, final_lens, cu_query_lens, page_table,
     candidate_indices, candidate_lengths, page_size, block_size,
@@ -109,14 +116,15 @@ def _prepare_plan(
     padded_blocks = blocks.masked_fill(slots >= counts, torch.iinfo(torch.int32).max)
     sorted_blocks = padded_blocks.sort(dim=1).values
     page_cols = page_table.shape[1]
-    causal_lens = final_lens.new_empty(rows)
-    owners = final_lens.new_empty(rows)
+    causal_lens = final_lens.new_empty(rows, dtype=torch.int32)
+    owners = final_lens.new_empty(rows, dtype=torch.int32)
     row_pages = page_table.new_empty((rows, page_cols))
-    compact_lens = final_lens.new_empty(rows)
+    compact_lens = final_lens.new_empty(rows, dtype=torch.int32)
     _prepare_c1_rows[(rows,)](
         final_lens, cu_query_lens, page_table, sorted_blocks, counts,
         causal_lens, owners, row_pages, compact_lens,
-        final_lens.numel(), page_cols, page_table.stride(0), block_cols, block_size,
+        final_lens.numel(), page_cols, page_table.stride(0), page_table.stride(1),
+        block_cols, block_size,
         num_warps=1,
     )
     schedule = make_schedule(
@@ -140,18 +148,20 @@ def c1_decode_topk(
     # requires the same source cache and candidate set within one forward.
     if (
         state is None
-        or state[0] is not scope
-        or state[1] is not candidate_indices
-        or state[2] is not packed_cache
+        or state.forward is not scope
+        or state.candidates is not candidate_indices
+        or state.packed_cache is not packed_cache
     ):
         plan = _prepare_plan(
             make_schedule, final_lens, metadata.actual_seq_lengths_q_pa,
             metadata.c1_index_page_table, candidate_indices, candidate_lengths,
             page_size, block_size,
         )
-        metadata.dsv41_c1_mqa_plan = (scope, candidate_indices, packed_cache, plan)
+        metadata.dsv41_c1_mqa_plan = _C1PlanState(
+            scope, candidate_indices, packed_cache, plan
+        )
     else:
-        plan = state[3]
+        plan = state.plan
     q_packed = q.view(torch.int8).unsqueeze(1)
     q_scales = scales.view(rows, 1, heads, -1).view(torch.int16)
     block_cols = plan.blocks.shape[1]

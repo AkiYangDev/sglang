@@ -755,13 +755,16 @@ class DSV4NPUTokenToKVPool(DeepSeekV4TokenToKVPool):
                 "force_fp4 indexer pools on NPU are the DeepSeek-V4.1 low-ratio "
                 f"pools, but compression_ratios={list(self.compression_ratios)}"
             )
-            c1_flag = getattr(envs, "SGLANG_NPU_DSV41_C1_DEEPGEMM_INDEXER", None)
-            c2_flag = getattr(envs, "SGLANG_NPU_DSV41_C2_DEEPGEMM_INDEXER", None)
-            use_c1 = compress_ratio == 1 and c1_flag is not None and c1_flag.get()
-            use_c2 = compress_ratio == 2 and c2_flag is not None and c2_flag.get()
+            use_c1 = (
+                compress_ratio == 1 and envs.SGLANG_NPU_DSV41_C1_DEEPGEMM_INDEXER.get()
+            )
+            use_c2 = (
+                compress_ratio == 2 and envs.SGLANG_NPU_DSV41_C2_DEEPGEMM_INDEXER.get()
+            )
+            arch35 = is_npu_arch35()
             packed_pages = (
                 (use_c1 or use_c2)
-                and is_npu_arch35()
+                and arch35
                 and page_size in (64, 128)
                 and get_parallel().attn_cp_size == 1
                 and get_disagg().disaggregation_mode == "null"
@@ -785,12 +788,12 @@ class DSV4NPUTokenToKVPool(DeepSeekV4TokenToKVPool):
                 enable_memory_saver,
                 kernel_page_size=page_size,
                 packed_pages=packed_pages,
-                use_fp4_indexer=is_npu_arch35(),
+                use_fp4_indexer=arch35,
                 global_page_size=global_page_size,
             )
             # Same fp4 reference-rounding marker the base sets for `force_fp4`
             # pools; index_k_page8 is CUDA/AITER-only and stays False here.
-            pool.index_k_rne = is_npu_arch35()
+            pool.index_k_rne = arch35
             return pool
         # Indexer shares C4 addresses and therefore uses the same native page.
         return NPUDeepSeekV4IndexerPool(

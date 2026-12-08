@@ -1876,7 +1876,7 @@ class LowRatioCompressAscendBackendMixin:
                 weights,
                 packed_c2,
                 self.token_to_kv_pool.get_index_k_page_size(2),
-                self._dsv41_qli_kv_lens(forward_batch).to(torch.int32),
+                self._dsv41_qli_kv_lens(forward_batch, dtype=None),
                 self._dsv4_index_topk,
             )
         elif indexer.is_candidate_source:
@@ -2294,7 +2294,7 @@ class LowRatioCompressAscendBackendMixin:
                 w,
                 packed,
                 self.token_to_kv_pool.get_index_k_page_size(ratio),
-                self._dsv41_qli_kv_lens(forward_batch).to(torch.int32),
+                self._dsv41_qli_kv_lens(forward_batch, dtype=None),
                 candidate_indices,
                 candidate_lengths,
                 indexer.candidate_block_size,
@@ -2357,33 +2357,30 @@ class LowRatioCompressAscendBackendMixin:
         scored = indices.view(t, topk).to(torch.int32)
         return scored
 
-    def _dsv41_qli_kv_lens(self, forward_batch: ForwardBatch) -> torch.Tensor:
-        """Per-request FINAL KV length for the QLI/QSLI ``seqused_k`` bound.
+    def _dsv41_qli_kv_lens(
+        self,
+        forward_batch: ForwardBatch,
+        *,
+        dtype: Optional[torch.dtype] = torch.int64,
+    ) -> torch.Tensor:
+        """Read uncompressed final KV lengths from the graph-visible buffers.
 
-        The compressed K length is ``final_len // ratio`` where final_len
-        counts every KV row this forward can see. Decode satisfies that with
-        device ``seq_lens``; a verify window does not (device seq_lens stays at
-        the prefix length), so it reads ``actual_seq_lengths_kv``, which the
-        seq refresh writes with the final lengths on both the eager path and
-        graph replay. This runs inside graph capture too, so it may only touch
-        device tensors whose addresses replay refreshes (the captured
-        ``actual_seq_lengths_kv`` buffer / the ``seq_lens`` graph input) —
-        never a host mirror.
+        Native callers use int64 for length arithmetic. The paged row planners
+        pass dtype=None and convert each length as they load it on device.
         """
-        local_lens = getattr(self.forward_metadata, "dsv41_cp_kv_lens", None)
-        if local_lens is not None:
-            return local_lens.to(torch.int64)
-        mode = getattr(forward_batch, "forward_mode", None)
-        if mode is None or not mode.is_target_verify():
-            return forward_batch.seq_lens.to(torch.int64)
-        bs = int(forward_batch.batch_size)
-        # Graph-refreshed device inputs only: the seq refresh writes the final
-        # lengths into the captured buffer (replay: _refresh_graph_seq_metadata;
-        # eager: init_forward_metadata) before the layers run.
-        final = getattr(self.forward_metadata, "actual_seq_lengths_kv", None)
-        if final is not None and 0 < bs <= int(final.numel()):
-            return final[:bs].to(torch.int64)
-        return forward_batch.seq_lens.to(torch.int64)
+        lengths = getattr(self.forward_metadata, "dsv41_cp_kv_lens", None)
+        if lengths is None:
+            mode = getattr(forward_batch, "forward_mode", None)
+            if mode is not None and mode.is_target_verify():
+                # Verify's seq_lens still describes the prefix. Metadata refresh
+                # writes the final length including the entire query window.
+                final = getattr(self.forward_metadata, "actual_seq_lengths_kv", None)
+                bs = int(forward_batch.batch_size)
+                if final is not None and 0 < bs <= final.numel():
+                    lengths = final[:bs]
+        if lengths is None:
+            lengths = forward_batch.seq_lens
+        return lengths if dtype is None else lengths.to(dtype)
 
     def _dsv41_actual_seq_lens_kv(self, forward_batch: ForwardBatch) -> torch.Tensor:
         """Eager final KV lengths, device-only (the AICPU metadata chain must
