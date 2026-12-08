@@ -113,3 +113,40 @@ def test_c1_mqa_reloads_shared_keys_on_each_graph_replay():
         expected = torch.arange(first, first + 4, dtype=torch.int32).repeat(rows, 1)
         for output in outputs:
             torch.testing.assert_close(output.cpu(), expected, rtol=0, atol=0)
+
+
+def test_c1_plan_ignores_padding_and_tracks_a_selected_partial_block():
+    if not is_npu_arch35():
+        pytest.skip("requires Ascend 950")
+
+    candidates = torch.tensor(
+        [[2, 0, 0, 0, 99, 0], [0, 0, 1, 0, 2, 0], [99, 0, 99, 0, 99, 0]],
+        dtype=torch.int32,
+        device="npu",
+    )[:, None, ::2]
+    counts = torch.tensor([2, 2, 0], dtype=torch.int32, device="npu")
+    final = torch.tensor([19], dtype=torch.int32, device="npu")
+    cu_query = torch.tensor([0, 2], dtype=torch.int32, device="npu")
+    pages = torch.tensor([[0]], dtype=torch.int32, device="npu")
+    pad = torch.iinfo(torch.int32).max
+
+    def prepare():
+        return dsv41_c1_mqa._prepare_plan(
+            lambda *args: args[0], final, cu_query, pages, candidates, counts, 128, 8
+        )
+
+    prepare()
+    torch.npu.synchronize()
+    graph = torch.npu.NPUGraph()
+    with torch.npu.graph(graph):
+        plan = prepare()
+
+    graph.replay()
+    assert plan.blocks.cpu().tolist() == [[0, 2, pad], [0, 1, pad], [pad] * 3]
+    assert plan.compact_lens.cpu().tolist() == [10, 16, 0]
+
+    final.fill_(22)
+    counts[1] = 3
+    graph.replay()
+    assert plan.blocks.cpu().tolist() == [[0, 2, pad], [0, 1, 2], [pad] * 3]
+    assert plan.compact_lens.cpu().tolist() == [13, 22, 0]

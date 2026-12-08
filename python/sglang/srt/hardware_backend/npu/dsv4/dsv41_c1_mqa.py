@@ -35,7 +35,8 @@ def c1_mqa_ops():
 
 @triton.jit(
     do_not_specialize=[
-        "requests", "page_cols", "page_stride", "page_col_stride", "block_cols"
+        "requests", "page_cols", "page_stride", "page_col_stride", "block_cols",
+        "candidate_row_stride", "candidate_col_stride", "count_stride",
     ]
 )
 def _prepare_c1_rows(
@@ -44,6 +45,7 @@ def _prepare_c1_rows(
     pages,
     candidates,
     counts,
+    padded_candidates,
     causal_lens,
     owners,
     row_pages,
@@ -53,7 +55,11 @@ def _prepare_c1_rows(
     page_stride,
     page_col_stride,
     block_cols,
+    candidate_row_stride,
+    candidate_col_stride,
+    count_stride,
     BLOCK: tl.constexpr,
+    CANDIDATE_TILE: tl.constexpr,
 ):
     row = tl.program_id(0)
     owner, live, length = query_owner_and_length(
@@ -62,10 +68,22 @@ def _prepare_c1_rows(
     tl.store(owners + row, owner)
     tl.store(causal_lens + row, length)
 
-    count = tl.load(counts + row)
-    last = tl.load(candidates + row * block_cols + count - 1, count > 0, -1)
-    # Only the newest logical block can be incomplete. For QLI candidates it
-    # can also be absent. Sorting places a selected partial block at the end.
+    count = tl.load(counts + row * count_stride)
+    cols = tl.arange(0, CANDIDATE_TILE)
+    active = (cols < block_cols) & (cols < count)
+    blocks = tl.load(
+        candidates + row * candidate_row_stride + cols * candidate_col_stride,
+        active,
+        -1,
+    )
+    tl.store(
+        padded_candidates + row * block_cols + cols,
+        tl.where(active, blocks, 2147483647),
+        cols < block_cols,
+    )
+    # Only the newest logical block can be incomplete. If selected, it
+    # must be the maximum active ID even before sorting.
+    last = tl.max(blocks, axis=0)
     tail = (count > 0) & (last == (length - 1) // BLOCK)
     missing = (BLOCK - length % BLOCK) % BLOCK
     compact = count * BLOCK - tl.where(tail, missing, 0)
@@ -110,23 +128,23 @@ def _prepare_plan(
     blocks = candidate_indices.squeeze(1)
     rows, block_cols = blocks.shape
     counts = candidate_lengths.reshape(rows, 1)
-    slots = torch.arange(block_cols, device=blocks.device, dtype=torch.int32)
-    # Native QLI returns candidate IDs in score order. DeepGEMM expects the
-    # active prefix in logical order, with any padding outside that prefix.
-    padded_blocks = blocks.masked_fill(slots >= counts, torch.iinfo(torch.int32).max)
-    sorted_blocks = padded_blocks.sort(dim=1).values
+    padded_blocks = blocks.new_empty((rows, block_cols))
     page_cols = page_table.shape[1]
     causal_lens = final_lens.new_empty(rows, dtype=torch.int32)
     owners = final_lens.new_empty(rows, dtype=torch.int32)
     row_pages = page_table.new_empty((rows, page_cols))
     compact_lens = final_lens.new_empty(rows, dtype=torch.int32)
     _prepare_c1_rows[(rows,)](
-        final_lens, cu_query_lens, page_table, sorted_blocks, counts,
+        final_lens, cu_query_lens, page_table, blocks, counts, padded_blocks,
         causal_lens, owners, row_pages, compact_lens,
         final_lens.numel(), page_cols, page_table.stride(0), page_table.stride(1),
-        block_cols, block_size,
+        block_cols, blocks.stride(0), blocks.stride(1), counts.stride(0),
+        block_size, triton.next_power_of_2(block_cols),
         num_warps=1,
     )
+    # QLI chooses candidates by score. DeepGEMM merges sorted logical
+    # block lists and uses only each row's valid prefix.
+    sorted_blocks = padded_blocks.sort(dim=1).values
     schedule = make_schedule(
         causal_lens, row_pages, owners, page_size, sorted_blocks, torch.int8, block_size
     )
