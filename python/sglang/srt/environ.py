@@ -1332,6 +1332,8 @@ class Envs:
     # row and a full 32-core Ascend 950; layers that own an indexer keep the
     # two-step path.
     SGLANG_NPU_V41F_QKV_LORA = EnvBool(True)
+    SGLANG_NPU_DSV41_SPLIT_DSA_PROJECTION = EnvBool(False)
+    SGLANG_NPU_DSV41_DECODE_FUSED_SINKHORN = EnvBool(False)
     SGLANG_NPU_USE_MULTI_STREAM = EnvBool(False)
     # Largest prefill chunk whose Engram gate may use the fused tile kernel; the
     # kernel was validated on decode/verify shapes and tiles rows, so a prefill

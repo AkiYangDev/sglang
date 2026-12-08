@@ -25,7 +25,8 @@ def test_c1_waits_for_verify_pages_before_scoring(monkeypatch):
         calls.append("query")
         return None, None, None
 
-    def score(*args, source_rows):
+    def score(*args, source_rows, split_dsa):
+        assert not split_dsa
         calls.append("score")
         assert args[6] is final_lens
         assert source_rows is None

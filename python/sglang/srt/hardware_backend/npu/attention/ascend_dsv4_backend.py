@@ -28,6 +28,7 @@ from sglang.srt.hardware_backend.npu.attention.dsv4_prefill_graph import (
     Dsv4PrefillGraphMetadata,
     Dsv41PrefillGraphMetadata,
 )
+from sglang.srt.hardware_backend.npu.dsv4.dsv41_dsa_projection import PreparedIndexQ
 from sglang.srt.hardware_backend.npu.dsv4.dsv4_rope import Dsv4NpuRoPE, rope_cos_sin
 from sglang.srt.hardware_backend.npu.dsv4.npu_request_window import (
     NPURequestWindowController,
@@ -1626,7 +1627,7 @@ class LowRatioCompressAscendBackendMixin:
         forward_batch,
         run_compressor: bool = True,
         run_indexer: bool = True,
-        index_q_b: Optional[torch.Tensor] = None,
+        index_q_b: Optional[torch.Tensor | PreparedIndexQ] = None,
     ) -> None:
         """Runs on every ratio 1/2 layer before its attention."""
         if forward_batch.forward_mode.is_idle():
@@ -1655,7 +1656,10 @@ class LowRatioCompressAscendBackendMixin:
             # compressor, indexer Q and candidate rows on the same TND geometry.
             x = x[:query_tokens]
             q_lora = None if q_lora is None else q_lora[:query_tokens]
-            index_q_b = None if index_q_b is None else index_q_b[:query_tokens]
+            if isinstance(index_q_b, PreparedIndexQ):
+                index_q_b = index_q_b.first_rows(query_tokens)
+            elif index_q_b is not None:
+                index_q_b = index_q_b[:query_tokens]
             positions = positions[:query_tokens]
         pos = positions
         latent = None
@@ -2116,6 +2120,10 @@ class LowRatioCompressAscendBackendMixin:
         indexers (QLI and QSLI share the same Q side).
         """
 
+        if isinstance(index_q_b, PreparedIndexQ):
+            packed, scales, weights = index_q_b
+            return packed, scales, weights if native_weights else weights.float()
+
         indexer = layer.indexer
         if index_q_b is not None:
             # The fused v41f kernel already projected the indexer Q (the
@@ -2177,7 +2185,8 @@ class LowRatioCompressAscendBackendMixin:
         ratio = layer.compress_ratio
         fm = self.forward_metadata
         pool = self.token_to_kv_pool
-        t = (index_q_b if index_q_b is not None else q_lora).shape[0]
+        query = index_q_b.packed if isinstance(index_q_b, PreparedIndexQ) else index_q_b
+        t = (query if query is not None else q_lora).shape[0]
         packed_dim = indexer.index_head_dim // 2
         q_packed, descale_q, w = self._dsv41_index_q(
             layer, x, q_lora, pos, index_q_b=index_q_b, forward_batch=forward_batch
@@ -2294,7 +2303,8 @@ class LowRatioCompressAscendBackendMixin:
         indexer = layer.indexer
         ratio = layer.compress_ratio
         fm = self.forward_metadata
-        t = (index_q_b if index_q_b is not None else q_lora).shape[0]
+        query = index_q_b.packed if isinstance(index_q_b, PreparedIndexQ) else index_q_b
+        t = (query if query is not None else q_lora).shape[0]
         blocks = getattr(fm, "dsv41_candidate_blocks", None)
         if blocks is None:
             raise RuntimeError(
@@ -2342,6 +2352,7 @@ class LowRatioCompressAscendBackendMixin:
                 indexer.candidate_block_size,
                 self._dsv4_index_topk,
                 source_rows=getattr(fm, "dsv41_c1_source_rows", None),
+                split_dsa=isinstance(index_q_b, PreparedIndexQ),
             )
         if not is_npu_arch35():
             indices, _ = _dsv41_a3_ops().sparse_indexer(

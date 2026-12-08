@@ -232,6 +232,7 @@ def c1_decode_topk(
     k,
     *,
     source_rows: PagedMqaRows | None = None,
+    split_dsa: bool = False,
 ):
     """Gather candidate KV once and score it with each consumer layer's own Q."""
     score, make_schedule, select = c1_mqa_ops()
@@ -275,8 +276,16 @@ def c1_decode_topk(
         logits, k, end=plan.compact_lens, indices_type=torch.int32,
         sorted_index=True, idx_oob_fill_value=-1, return_value=False,
     )
-    _restore_logical_ids[(rows,)](
-        indices, plan.blocks, block_cols, k, indices.stride(0), block_size,
-        triton.next_power_of_2(k), num_warps=1,
-    )
+    # The Ascend restore kernel copies 32-byte aligned int32 rows into UB.
+    if split_dsa and indices.stride(0) % 8 == 0 and block_cols % 8 == 0 and block_cols <= 4096:
+        from .dsv41_restore_candidate_indices import restore_candidate_indices_inplace_tl
+
+        restore = restore_candidate_indices_inplace_tl(k, block_cols, block_size, False)
+        # The no-offset specialization does not read the last argument.
+        restore(indices, plan.blocks, plan.compact_lens)
+    else:
+        _restore_logical_ids[(rows,)](
+            indices, plan.blocks, block_cols, k, indices.stride(0), block_size,
+            triton.next_power_of_2(k), num_warps=1,
+        )
     return indices
