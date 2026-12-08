@@ -2294,6 +2294,8 @@ class Envs:
     # FlashMLA prefill/decode kernels. Pure-prefill deployments set this to
     # keep the pre-cutover operator and skip the request-window contract.
     SGLANG_NPU_DSV41_MQSMLA = EnvBool(False)
+    # Keep native QLI block selection and share a paged sparse C1 KV plan.
+    SGLANG_NPU_DSV41_C1_DEEPGEMM_INDEXER = EnvBool(False)
     # DeepSeek-V4.1 NPU: build the request-window layout with the fused Triton
     # kernel instead of the per-row PyTorch fallback chain. The fallback issues
     # dozens of host ops (where/repeat_interleave/scatter/arange/cumsum) per

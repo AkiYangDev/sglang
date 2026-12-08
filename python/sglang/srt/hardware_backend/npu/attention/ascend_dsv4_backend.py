@@ -1993,6 +1993,15 @@ class LowRatioCompressAscendBackendMixin:
         ds41 = _ds41_ops()
         # Keep the NZ cast inside the traced region: hoisting it into a cached
         # attribute makes aclgraph clone an NZ graph input back to ND.
+        packed = pool.get_c1_mqa_cache(layer.layer_id)
+        if packed is None:
+            k_cache = pool.get_index_k(layer.layer_id)
+            k_scale_cache = pool.get_index_scale(layer.layer_id)
+            storage = {"storage_mode": 0}
+        else:
+            k_cache = packed[:, None, None, :]
+            k_scale_cache = None
+            storage = {"storage_mode": 1, "combined_block_size": pool.get_index_k_page_size(ratio)}
         ds41.indexer_prologue_k_dsl(
             latent=latent.reshape(-1, latent.shape[-1]),
             wk=torch_npu.npu_format_cast(
@@ -2003,13 +2012,13 @@ class LowRatioCompressAscendBackendMixin:
             rope_cos=cos,
             cache_index=cache_index.to(torch.int64),
             norm_eps=indexer.k_norm.eps,
-            k_cache=pool.get_index_k(layer.layer_id),
-            k_scale_cache=pool.get_index_scale(layer.layer_id),
-            storage_mode=0,
+            k_cache=k_cache,
+            k_scale_cache=k_scale_cache,
+            **storage,
         )
 
     def _dsv41_index_q(
-        self, layer, x, q_lora, pos, index_q_b=None, forward_batch=None
+        self, layer, x, q_lora, pos, index_q_b=None, forward_batch=None, *, native_weights=False
     ):
         """Packed MXFP4 Q, its E8M0 scales and the head weights, for both
         indexers (QLI and QSLI share the same Q side).
@@ -2053,8 +2062,8 @@ class LowRatioCompressAscendBackendMixin:
         q_packed = q_packed.view(torch.uint8).view(t, indexer.n_heads, packed_dim)
         # QLI wants the E8M0 scales observed as [..., 2, 2]; pure reshape.
         descale_q = q_scale.view(torch.uint8).view(t, indexer.n_heads, 2, 2)
-        w = indexer.head_weights(x).view(-1, indexer.n_heads).float()
-        return q_packed, descale_q, w
+        w = indexer.head_weights(x).view(-1, indexer.n_heads)
+        return q_packed, descale_q, w if native_weights else w.float()
 
     def _dsv41_index_full_topk(
         self,
@@ -2207,9 +2216,26 @@ class LowRatioCompressAscendBackendMixin:
                 "DeepSeek-V4.1 QSLI candidate blocks are stale: "
                 f"{candidate_indices.shape[0]} rows published, {t} needed."
             )
-        q_packed, descale_q, w = self._dsv41_index_q(
-            layer, x, q_lora, pos, index_q_b=index_q_b, forward_batch=forward_batch
+        pool = self.token_to_kv_pool
+        mode = forward_batch.forward_mode
+        packed = (
+            pool.get_c1_mqa_cache(layer.layer_id)
+            if mode.is_decode() or mode.is_target_verify()
+            else None
         )
+        q_packed, descale_q, w = self._dsv41_index_q(
+            layer, x, q_lora, pos, index_q_b=index_q_b, forward_batch=forward_batch,
+            native_weights=packed is not None,
+        )
+        if packed is not None:
+            from sglang.srt.hardware_backend.npu.dsv4.dsv41_c1_mqa import c1_decode_topk
+
+            return c1_decode_topk(
+                fm, q_packed, descale_q, w, packed, pool.get_index_k_page_size(ratio),
+                self._dsv41_qli_kv_lens(forward_batch, dtype=torch.int32),
+                candidate_indices, candidate_lengths, indexer.candidate_block_size,
+                self._dsv4_index_topk,
+            )
         if not is_npu_arch35():
             indices, _ = _dsv41_a3_ops().sparse_indexer(
                 q_packed,
@@ -2235,7 +2261,6 @@ class LowRatioCompressAscendBackendMixin:
                 "before the index layers."
             )
         topk = self._dsv4_index_topk
-        pool = self.token_to_kv_pool
         indices, _ = _ds41_ops().quant_sparse_lightning_indexer_dsl(
             q=q_packed,
             k=pool.get_index_k(layer.layer_id),
