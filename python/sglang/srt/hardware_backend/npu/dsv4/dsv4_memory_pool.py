@@ -17,8 +17,9 @@ the cycle request-bank ABI instead. There is no paged state allocator or
 
 from __future__ import annotations
 
+import collections.abc
 import logging
-from typing import Iterable, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 import torch
 import torch_npu
@@ -1311,9 +1312,24 @@ class DSV4NPUTokenToKVPool(DeepSeekV4TokenToKVPool):
         positions: torch.Tensor,
     ) -> None:
         kv_out = torch_npu.npu_rms_norm(kv, kv_weight, eps)[0]
+
         rope_dim = freqs_cis.shape[-1] * 2
-        _apply_swa_rope(
-            kv_out, rope_dim, *_gather_swa_rope(freqs_cis, positions, kv_out.dtype)
+
+        from sglang.srt.hardware_backend.npu.dsv4.dsv4_rope import Dsv4NpuRoPE
+
+        cos, sin = Dsv4NpuRoPE.for_freqs(freqs_cis).get_cos_sin(
+            positions,
+            kv_out.dtype,
+            view_4d=True,
+            allow_build=True,
+            cache_dtype=torch.float32,
+        )
+        Dsv4NpuRoPE.apply_rotary_mul_inplace(
+            kv_out.reshape(kv_out.shape[0], -1, kv_out.shape[-1]),
+            None,
+            cos,
+            sin,
+            qk_nope_dim=kv_out.shape[-1] - rope_dim,
         )
 
         # Window and draft-ring stores resolve dead rows to their own sinks.
@@ -1328,7 +1344,7 @@ class DSV4NPUTokenToKVPool(DeepSeekV4TokenToKVPool):
     def _store_528b_draft_commit(
         self,
         pool: DSV41NPUSingleKVPool,
-        stages: Iterable[tuple[int, torch.Tensor, torch.Tensor, float, torch.Tensor]],
+        stages: collections.abc.Iterable[tuple[int, torch.Tensor, torch.Tensor, float, torch.Tensor]],
         swa_loc: torch.Tensor,
         positions: torch.Tensor,
     ) -> None:
@@ -1406,6 +1422,8 @@ class DSV4NPUTokenToKVPool(DeepSeekV4TokenToKVPool):
         if rows == 0:
             return decide(True, "empty batch")
         if pool.layout is NPUDSV4KVLayout.V41_SWA_FP8:
+            if not envs.SGLANG_NPU_DSV41_DRAFT_SHARE_COMMIT_ROPE.get():
+                return decide(False, "528B shared commit RoPE disabled")
             stages = zip(layer_ids, kvs, kv_weights, eps_list, freqs_cis_list)
             self._store_528b_draft_commit(pool, stages, swa_loc, positions)
             return decide(True, "3-stage 528B ring with shared RoPE gathers")
