@@ -188,7 +188,14 @@ class Dsv4NpuRoPE:
 _ROPE_MEMO_ATTR = "_dsv4_npu_rope_memo"
 
 
-def prime_rope_cos_sin(attn_modules, forward_batch, positions) -> None:
+def prime_rope_cos_sin(
+    attn_modules,
+    forward_batch,
+    positions,
+    *,
+    cache_dtype: torch.dtype = torch.bfloat16,
+    allow_build: bool = False,
+) -> None:
     memo: dict = {}
     for attn in attn_modules:
         freqs_cis = attn.freqs_cis
@@ -202,12 +209,31 @@ def prime_rope_cos_sin(attn_modules, forward_batch, positions) -> None:
             torch.bfloat16,
             view_4d=True,
             inverse=False,
-            allow_build=False,
-            cache_dtype=torch.bfloat16,
+            allow_build=allow_build,
+            cache_dtype=cache_dtype,
         )
         memo[fwd_key] = (positions, cos, sin)
         memo[(id(freqs_cis), torch.bfloat16, True)] = (positions, cos, -sin)
     setattr(forward_batch, _ROPE_MEMO_ATTR, memo)
+
+
+def clear_rope_cos_sin(forward_batch) -> None:
+    forward_batch.__dict__.pop(_ROPE_MEMO_ATTR, None)
+
+
+def cached_rope_cos_sin(
+    freqs_cis: torch.Tensor,
+    forward_batch,
+    positions: torch.Tensor,
+    dtype: torch.dtype,
+    *,
+    inverse: bool = False,
+) -> Optional[tuple[torch.Tensor, torch.Tensor]]:
+    memo = getattr(forward_batch, _ROPE_MEMO_ATTR, None)
+    entry = memo.get((id(freqs_cis), dtype, inverse)) if memo is not None else None
+    if entry is not None and entry[0] is positions:
+        return entry[1], entry[2]
+    return None
 
 
 def rope_cos_sin(
@@ -219,10 +245,11 @@ def rope_cos_sin(
     *,
     inverse: bool = False,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    memo = getattr(forward_batch, _ROPE_MEMO_ATTR, None)
-    entry = memo.get((id(freqs_cis), dtype, inverse)) if memo is not None else None
-    if entry is not None and entry[0] is positions:
-        return entry[1], entry[2]
+    cached = cached_rope_cos_sin(
+        freqs_cis, forward_batch, positions, dtype, inverse=inverse
+    )
+    if cached is not None:
+        return cached
     # bf16 tables are ensured at layer init; gathering in the activation dtype
     # skips the fp32-gather + cast pair. Bit-identical values: rounding the
     # table once equals rounding each gathered element.
