@@ -1505,6 +1505,30 @@ class MqaAttentionBase(nn.Module):
                 yield
 
 
+class _V41fQKVIndexCache:
+    """Int32 inputs shared by V4.1 QKV and FlashMLA within one forward."""
+
+    __slots__ = ("positions", "positions_i32", "slots", "slots_i32")
+
+    def __init__(self) -> None:
+        self.positions: Optional[torch.Tensor] = None
+        self.slots: Optional[torch.Tensor] = None
+        self.positions_i32: torch.Tensor
+        self.slots_i32: torch.Tensor
+
+    def prepare(
+        self, positions: torch.Tensor, slots: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        # A metadata change can replace one input without replacing the other.
+        if self.positions is not positions:
+            self.positions_i32 = positions.to(torch.int32)
+            self.positions = positions
+        if self.slots is not slots:
+            self.slots_i32 = slots.to(torch.int32)
+            self.slots = slots
+        return self.positions_i32, self.slots_i32
+
+
 class MQALayer(MqaAttentionBase):
     is_dsv41: bool = False
 
@@ -2061,12 +2085,20 @@ class MQALayer(MqaAttentionBase):
             x_sf = x_sf.permute(1, 0).contiguous().permute(1, 0)
         pool = get_token_to_kv_pool()
         cache = pool.get_swa_buffer(self.layer_id).view(torch.uint8)
-        slots = attn_backend.get_swa_out_cache_loc(forward_batch).to(torch.int32)
+        slots = attn_backend.get_swa_out_cache_loc(forward_batch)
+        indices = getattr(forward_batch, "_v41f_qkv_index_cache", None)
+        if indices is None:
+            positions_i32, slots_i32 = positions.to(torch.int32), slots.to(torch.int32)
+        else:
+            positions_i32, slots_i32 = indices.prepare(positions, slots)
+        fused_flashmla = getattr(self.attn_mqa, "_v41f_fused_flashmla_call", False)
+        if fused_flashmla:
+            self.attn_mqa._v41f_positions = positions_i32
         if self._use_split_dsa:
             from sglang.srt.hardware_backend.npu.dsv4.dsv41_dsa_projection import split_dsa_projection
 
             q, index_q_b = split_dsa_projection(
-                self, x, (x_fp8, x_sf), positions, slots, cache
+                self, x, (x_fp8, x_sf), positions_i32, slots_i32, cache
             )
         else:
             q_dim = self.n_local_heads * self.head_dim
@@ -2080,18 +2112,27 @@ class MQALayer(MqaAttentionBase):
                 self._v41f_qb_w,
                 self.q_norm.weight,
                 self.kv_norm.weight,
-                positions.to(torch.int32),
+                positions_i32,
                 self._v41f_cos_sin,
-                slots,
+                slots_i32,
                 q,
                 cache,
                 self.q_norm.variance_epsilon,
             )
             index_q_b = None
             if self._v41f_index_q_dim:
-                q_b, index_q_b = q.split(
-                    [q_dim, self._v41f_index_q_dim], dim=-1
-                )
+                if envs.SGLANG_NPU_DSV41_FUSED_DECODE_INDEX_Q.get() and (
+                    forward_batch.forward_mode.is_decode()
+                    or forward_batch.forward_mode.is_target_verify()
+                ):
+                    # Keep the preprojected Index Q strided for the fused epilogue.
+                    rows, stride, offset = q.shape[0], q.stride(), q.storage_offset()
+                    q_b = q.as_strided((rows, q_dim), stride, offset)
+                    index_q_b = q.as_strided(
+                        (rows, self._v41f_index_q_dim), stride, offset + q_dim
+                    )
+                else:
+                    q_b, index_q_b = q.split([q_dim, self._v41f_index_q_dim], dim=-1)
                 q = q_b.contiguous().view(-1, self.n_local_heads, self.head_dim)
             else:
                 q = q.view(-1, self.n_local_heads, self.head_dim)
@@ -2101,7 +2142,7 @@ class MQALayer(MqaAttentionBase):
         # or the already packed index Q produced by the split DSA path.
         if self.q_head_norm:
             q = torch_npu.npu_rms_norm(q, self.q_rms_norm_ones, self.eps)[0]
-        if not getattr(self.attn_mqa, "_v41f_fused_flashmla_call", False):
+        if not fused_flashmla:
             cos4_q, sin4_q = self._get_npu_rope_position_cache(
                 forward_batch, positions, q.dtype, inverse=False
             )
@@ -5501,12 +5542,31 @@ class DeepseekV4Model(nn.Module):
             )
         from sglang.srt.layers.moe.mega_gate import mega_gate_forward_scope
 
+        reuse_qkv_indices = _is_npu and (
+            forward_batch.forward_mode.is_decode()
+            or forward_batch.forward_mode.is_target_verify()
+        )
+        if reuse_qkv_indices:
+            # A new forward captures conversions from live graph input buffers.
+            forward_batch._v41f_qkv_index_cache = _V41fQKVIndexCache()
         try:
             with mega_gate_forward_scope(forward_batch):
                 return self._forward_impl(
                     input_ids, positions, forward_batch, input_embeds, pp_proxy_tensors
                 )
+        except Exception:
+            if _is_npu and forward_batch.forward_mode.is_target_verify():
+                attn_backend = get_attn_backend()
+                if getattr(
+                    getattr(attn_backend, "forward_metadata", None),
+                    "dsv41_verify_metadata_multi_stream",
+                    False,
+                ):
+                    attn_backend.discard_verify_metadata_events()
+            raise
         finally:
+            if reuse_qkv_indices:
+                del forward_batch._v41f_qkv_index_cache
             residual_batch.clear(forward_batch)
 
     @torch.no_grad()
@@ -5709,6 +5769,11 @@ class DeepseekV4Model(nn.Module):
                 hidden_states = last_layer.hc_post(
                     hidden_states, prev_residual, prev_post, prev_comb
                 )
+
+        if _is_npu and getattr(
+            attn_backend.forward_metadata, "dsv41_verify_metadata_multi_stream", False
+        ):
+            attn_backend.join_verify_index_metadata()
 
         if not self.pp_group.is_last_rank:
             # Flatten 3D mHC tensor for PP IPC.
