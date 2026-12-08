@@ -34,7 +34,9 @@ def test_decode_write_replay(rotary_dim):
     cache = storage[:, :page]
 
     def write():
-        return normalize_rotate_store_main_kv(x, weight, 1e-6, cos, sin, pos, slots, cache)
+        return normalize_rotate_store_main_kv(
+            x, weight, 1e-6, cos, sin, pos, slots, cache
+        )
 
     write()
     torch.npu.synchronize()
@@ -42,7 +44,11 @@ def test_decode_write_replay(rotary_dim):
     with torch.npu.graph(graph):
         normalized = write()
 
-    for mapping in ([0, -1, 127, 128, 254, 255, 383], [-1] * rows, [383, 254, -1, 0, 128, 256, 1]):
+    for mapping in (
+        [0, -1, 127, 128, 254, 255, 383],
+        [-1] * rows,
+        [383, 254, -1, 0, 128, 256, 1],
+    ):
         storage.fill_(165)
         expected.fill_(165)
         x.copy_(torch.randn_like(x))
@@ -56,8 +62,12 @@ def test_decode_write_replay(rotary_dim):
         expected_latent = torch_npu.npu_rms_norm(x, weight, 1e-6)[0]
         assert expected_latent[0, 1].item() == 1.3671875
         rotated = expected_latent.clone()
-        c, s = table.get_cos_sin(pos, x.dtype, view_4d=True, allow_build=False, cache_dtype=torch.float32)
-        Dsv4NpuRoPE.apply_rotary_mul_inplace(rotated.view(rows, 1, 512), None, c, s, 512 - rotary_dim)
+        c, s = table.get_cos_sin(
+            pos, x.dtype, view_4d=True, allow_build=False, cache_dtype=torch.float32
+        )
+        Dsv4NpuRoPE.apply_rotary_mul_inplace(
+            rotated.view(rows, 1, 512), None, c, s, 512 - rotary_dim
+        )
         store_flashmla_kv(rotated, expected[:, :page], slots)
         graph.replay()
         torch.npu.synchronize()

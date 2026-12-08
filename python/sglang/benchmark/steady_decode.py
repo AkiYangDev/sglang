@@ -134,7 +134,9 @@ async def workload(engine, args, dp, nextn, vocabulary):
         args.warmup_steps + args.measure_steps + args.bench_profile_steps
         + args.bench_extra_decode_steps
     ) * (1 + nextn)
-    sampling = dict(temperature=0.3, top_p=0.95, top_k=1024, ignore_eos=True)
+    sampling = dict(temperature=0, top_k=1, ignore_eos=True)
+    if args.bench_sampling == "deepinfer":
+        sampling.update(temperature=0.3, top_k=1024, top_p=0.95)
 
     async def seed_rank(rank):
         rng = random.Random(args.bench_seed + rank)
@@ -187,6 +189,10 @@ def main(argv=None):
              "to allow DP ranks to reach full batch at different times (default: 8).",
     )
     parser.add_argument("--assumed-acceptance", type=float, default=0.75)
+    parser.add_argument(
+        "--bench-sampling", choices=("greedy", "deepinfer"), default="greedy",
+        help="Use greedy target sampling (default) or DeepInfer's temperature=0.3, top_k=1024, top_p=0.95.",
+    )
     parser.add_argument("--bench-seed", type=int, default=42)
     parser.add_argument("--run-dir", type=Path, required=True, help="Fresh shared directory per launch")
     args = parser.parse_args(argv)
@@ -242,7 +248,7 @@ def main(argv=None):
                          args.decode_batch_size_per_dp, nextn, args.assumed_acceptance)
         data.update(input_len=args.input_len, suffix_len=args.suffix_len, dp=dp,
                     batch_per_dp=args.decode_batch_size_per_dp, nextn=nextn,
-                    assumed_acceptance=args.assumed_acceptance,
+                    assumed_acceptance=args.assumed_acceptance, bench_sampling=args.bench_sampling,
                     bench_extra_decode_steps=args.bench_extra_decode_steps)
         output = json.dumps(data, indent=2)
         (folder / "result.json").write_text(output)

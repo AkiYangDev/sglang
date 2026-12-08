@@ -1333,6 +1333,8 @@ class Envs:
     # two-step path.
     SGLANG_NPU_V41F_QKV_LORA = EnvBool(True)
     SGLANG_NPU_USE_MULTI_STREAM = EnvBool(False)
+    # Overlap A5 V4.1 DSpark verify metadata with the model prelude in the graph.
+    SGLANG_NPU_DSV41_VERIFY_METADATA_MULTI_STREAM = EnvBool(False)
     # Largest prefill chunk whose Engram gate may use the fused tile kernel; the
     # kernel was validated on decode/verify shapes and tiles rows, so a prefill
     # chunk up to this many tokens runs it too. Larger chunks keep the unfused
@@ -2294,7 +2296,8 @@ class Envs:
     # FlashMLA prefill/decode kernels. Pure-prefill deployments set this to
     # keep the pre-cutover operator and skip the request-window contract.
     SGLANG_NPU_DSV41_MQSMLA = EnvBool(False)
-    # Fuse RoPE and the 288-byte main KV write on Decode and target verify.
+    # Ascend 950 V4.1 FlashMLA: fuse RMSNorm, RoPE and the FP4 main KV write
+    # during Decode and Target Verify. Read once when the backend starts.
     SGLANG_NPU_DSV41_FUSED_DECODE_CMP_KV = EnvBool(False)
     # DeepSeek-V4.1 NPU: build the request-window layout with the fused Triton
     # kernel instead of the per-row PyTorch fallback chain. The fallback issues
@@ -2314,6 +2317,7 @@ class Envs:
     # the three per-stage kv_compress_epilog launches. Falls back to the
     # validated epilog when the kernel cannot match the row layout.
     SGLANG_NPU_DSV41_FUSED_COMMIT_KV_QUANT = EnvBool(True)
+    SGLANG_NPU_DSPARK_SWA_528B = EnvBool(False)
     # DeepSeek-V4.1 bounded-replay tail: the tail runs no compressor (the source
     # layer's compressed KV / index K is written before the tail starts), so the
     # ratio row compaction that only feeds the compress kernels is dead work.
