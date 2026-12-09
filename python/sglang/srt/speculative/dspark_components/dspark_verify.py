@@ -610,8 +610,10 @@ class DsparkVerifyEpilogue:
         accept_tail_max_bs: int = 0,
         deferred_draft_kv: Optional[DeferredDraftKVStore] = None,
         post_fold: bool = False,
+        logprob_top_k: int = -1,
     ) -> None:
         self.max_bs = int(max_bs)
+        self.logprob_top_k = logprob_top_k
         # SGLANG_OPT_DSV41_DSPARK_POST_FOLD: static graphs also scatter new seq lens
         # and the bonus into the FutureMap's slots; built at the first warmup.
         self._post_fold = bool(post_fold)
@@ -698,7 +700,11 @@ class DsparkVerifyEpilogue:
         ):
             return
         if not runner.ragged_verify_mode:
-            self._static_epilogue(out, forward_batch)
+            self._static_epilogue(
+                out,
+                forward_batch,
+                capturing=runner.device_module.is_current_stream_capturing(),
+            )
             return
         self(
             compact_logits=out.next_token_logits,
@@ -740,7 +746,7 @@ class DsparkVerifyEpilogue:
         self._sim_greedy_bs = None
         self.sim_temperatures_buf[:bs].copy_(temperatures.view(-1))
 
-    def _static_epilogue(self, out, forward_batch) -> None:
+    def _static_epilogue(self, out, forward_batch, *, capturing: bool = False) -> None:
         bs = forward_batch.batch_size
         io = StaticVerifyIO(
             candidates=forward_batch.input_ids.view(bs, self.stride),
@@ -751,9 +757,6 @@ class DsparkVerifyEpilogue:
             out_cache_loc=forward_batch.out_cache_loc,
             positions=forward_batch.positions,
         )
-        capturing = (
-            torch.cuda.is_available() and torch.cuda.is_current_stream_capturing()
-        )
         if capturing:
             self.static_io[bs] = io
         committed_engram = self.run_static(
@@ -761,6 +764,23 @@ class DsparkVerifyEpilogue:
         )
         if committed_engram and capturing:
             self.folds_engram_commit = True
+        if (
+            0 <= self.logprob_top_k <= io.logits.shape[-1]
+            and io.logits.shape[0] == bs * self.stride
+            and out.next_token_logits_vocab_shard is None
+        ):
+            logprobs = torch.nn.functional.log_softmax(io.logits, dim=-1)
+            logprobs.clamp_(min=torch.finfo(logprobs.dtype).min)
+            tokens = self.out_tokens_buf[:bs].reshape(-1, 1)
+            selected = logprobs.gather(1, tokens).view(bs, self.stride)
+            top = None
+            if self.logprob_top_k == 5:
+                from sglang.kernels.ops.sampling.topk import radix_topk
+
+                top = radix_topk(logprobs, self.logprob_top_k)
+            elif self.logprob_top_k > 0:
+                top = torch.topk(logprobs, self.logprob_top_k)
+            out.verify_graph_logprobs = (selected, top)
 
     def run_static(
         self, io: StaticVerifyIO, *, accept, gate: torch.Tensor, kv_projected=False

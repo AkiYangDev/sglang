@@ -1348,6 +1348,14 @@ class Envs:
     # beside the draft graph. The in-graph fork
     # (SGLANG_NPU_DSV41_VERIFY_METADATA_MULTI_STREAM) is unused under this flag.
     SGLANG_NPU_DSV41_VERIFY_METADATA_OUT_OF_GRAPH = EnvBool(False)
+    # A5 V4.1 DSpark static verify: fold the accepted tokens' log_softmax +
+    # gather + top-k into the captured verify graph, so the eager
+    # compute_spec_logprobs pass leaves the host path. The verify graph is
+    # captured at startup, before any request has told us its top-k, so the
+    # tail is captured once for this k; a step asking for a different k (or a
+    # non-greedy / logit-adjusted / watermarked batch) stays on the eager path.
+    # Set to a negative value to keep the tail completely out of the graph.
+    SGLANG_NPU_DSV41_VERIFY_LOGPROB_GRAPH = EnvInt(5)
     # Largest prefill chunk whose Engram gate may use the fused tile kernel; the
     # kernel was validated on decode/verify shapes and tiles rows, so a prefill
     # chunk up to this many tokens runs it too. Larger chunks keep the unfused
@@ -2368,6 +2376,8 @@ class Envs:
     # Off by default: the Triton launch must be validated inside aclgraph
     # capture on the target NPU before it replaces the recordable PyTorch chain.
     SGLANG_NPU_DSV41_DRAFT_META_GLUE_FUSED = EnvBool(False)
+    # Keep fused metadata kernels when running Draft prep outside its own graph.
+    SGLANG_NPU_DSV41_DRAFT_METADATA_GLUE_GRAPH = EnvBool(True)
     # DSpark draft replay: fold the five core input-slot copies into the draft
     # metadata glue graph (stable sources staged eagerly, copies + metadata
     # captured). NPU A5 DSV4.1 draft only; falls back to eager on capture failure.
@@ -2389,6 +2399,7 @@ class Envs:
     SGLANG_NPU_DSV41_DRAFT_DIRECT_SWA_SLOTS = EnvBool(False)
     # Share RoPE gathers across the three 528B draft context-KV writers.
     SGLANG_NPU_DSV41_DRAFT_SHARE_COMMIT_ROPE = EnvBool(False)
+    SGLANG_NPU_DSV41_DRAFT_FUSED_COMMIT_WRITER = EnvBool(False)
     SGLANG_NPU_DSPARK_SWA_528B = EnvBool(False)
     # DeepSeek-V4.1 bounded-replay tail: the tail runs no compressor (the source
     # layer's compressed KV / index K is written before the tail starts), so the

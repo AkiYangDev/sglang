@@ -8,13 +8,14 @@ from functools import wraps
 
 
 class HostTiming:
-    def __init__(self, scheduler, target):
+    def __init__(self, scheduler, target, tree_cache):
         self.target = target
         self.steps = {}
         self.profile_steps = {}
         self.host = socket.gethostname()
         self.clock_offset = time.time_ns() - time.monotonic_ns()
-        self._install(scheduler)
+        self.allocator_name = type(tree_cache.token_to_kv_pool_allocator).__name__
+        self._install(scheduler, tree_cache)
 
     def write(self, folder, rank):
         path = folder / f"host-timing-dp{rank}.csv"
@@ -25,17 +26,19 @@ class HostTiming:
                 "host", "dp_rank", "forward_iter", "batch_size", "event",
                 "monotonic_ns", "approx_unix_ns", "kv_requested_tokens",
                 "kv_growing_requests", "thread_cpu_ns", "profile_step",
+                "kv_requested_full_pages", "kv_allocator",
             ))
             for iteration, events in self.steps.items():
-                for event, ts, cpu, tokens, growing in events:
+                for event, ts, cpu, tokens, growing, pages in events:
                     writer.writerow((
                         self.host, rank, iteration, self.target, event, ts,
                         ts + self.clock_offset, tokens, growing, cpu,
                         self.profile_steps.get(iteration),
+                        pages, self.allocator_name if pages is not None else None,
                     ))
         tmp.replace(path)
 
-    def _install(self, scheduler):
+    def _install(self, scheduler, tree_cache):
         import torch.distributed as dist
 
         from sglang.srt.managers.overlap_utils import FutureMap
@@ -52,8 +55,10 @@ class HostTiming:
         pending = None
         before_select = None
 
-        def mark(events, name, tokens=None, growing=None):
-            events.append((name, time.monotonic_ns(), time.thread_time_ns(), tokens, growing))
+        def mark(events, name, tokens=None, growing=None, pages=None):
+            events.append((
+                name, time.monotonic_ns(), time.thread_time_ns(), tokens, growing, pages,
+            ))
 
         def wrap(owner, name, label=None, *, within=None):
             # These functions also run outside the benchmark batch and some are
@@ -77,6 +82,7 @@ class HostTiming:
 
             setattr(owner, name, timed)
 
+        allocator = tree_cache.token_to_kv_pool_allocator
         allocate = dflash_info_v2.alloc_for_spec_decode
 
         @wraps(allocate)
@@ -86,14 +92,18 @@ class HostTiming:
                 return allocate(*args, num_needed_tokens=num_needed_tokens, **kwargs)
             # Only touch existing CPU mirrors. Take the timer after extracting
             # the counts so that this bookkeeping is outside the allocator span.
-            growing = 0
+            growing = pages = 0
             if num_needed_tokens:
                 cur = kwargs["cur_kv_lens_cpu"].tolist()
                 nxt = kwargs["nxt_kv_lens_cpu"].tolist()
-                growing = sum(n > c for c, n in zip(cur, nxt, strict=True))
+                page_size = allocator.page_size
+                for before, after in zip(cur, nxt, strict=True):
+                    growing += after > before
+                    pages_before = (before + page_size - 1) // page_size
+                    pages += (after + page_size - 1) // page_size - pages_before
             previous = thread.scope
             thread.scope = "spec_alloc"
-            mark(events, "alloc_for_spec_decode_enter", num_needed_tokens, growing)
+            mark(events, "alloc_for_spec_decode_enter", num_needed_tokens, growing, pages)
             try:
                 return allocate(*args, num_needed_tokens=num_needed_tokens, **kwargs)
             finally:
@@ -190,10 +200,12 @@ class HostTiming:
         wrap(FutureMap, "resolve_seq_lens_cpu")
 
         if is_npu():
+            from sglang.srt.hardware_backend.npu import allocator_npu
             from sglang.srt.hardware_backend.npu.dsv4 import dsv4_allocator
             from sglang.srt.hardware_backend.npu.graph_runner.npu_cudagraph_backend import (
                 NPUCudaGraphBackend,
             )
+            from sglang.srt.mem_cache.allocator import swa
             from sglang.srt.model_executor.runner.metadata_glue_graph import MetadataGlueGraph
             from sglang.srt.speculative.dspark_components import dspark_worker_v2
             from sglang.srt.speculative.dspark_components.dspark_draft import DraftBlockProposer
@@ -210,6 +222,33 @@ class HostTiming:
 
             for name in ("alloc_paged_token_slots_extend", "maybe_write_dsv4_extend"):
                 wrap(dsv4_allocator, name, within="spec_alloc")
+
+            # take_extend calls these on the live allocator. V4.1 can use a
+            # plain paged pool or a full/SWA pair without a C128 sidecar.
+            extend = "alloc_paged_token_slots_extend"
+            wrap(allocator, "get_extend_allocation_demand", "kv_extend_demand", within=extend)
+            wrap(allocation, "evict_from_tree_cache", "kv_make_room", within=extend)
+            wrap(
+                tree_cache, "evict_for_alloc", "kv_evict_for_alloc",
+                within="evict_from_tree_cache",
+            )
+            wrap(allocator, "alloc_extend", "kv_allocator_extend", within=extend)
+            if hasattr(allocator, "c128_attn_allocator"):
+                wrap(allocator, "c128_num_pages_needed", "kv_c128_page_count", within=extend)
+                wrap(allocator, "ensure_c128_capacity", "kv_c128_capacity", within=extend)
+            if isinstance(allocator, swa.SWATokenToKVPoolAllocator) and allocator.page_size > 1:
+                wrap(swa, "get_num_new_pages", "kv_swa_page_count", within="alloc_extend")
+                wrap(allocator, "new_pages_available", "kv_pages_available", within="alloc_extend")
+                wrap(
+                    allocator.full_attn_allocator, "alloc_extend", "kv_full_extend",
+                    within="alloc_extend",
+                )
+                wrap(
+                    allocator.swa_attn_allocator, "alloc_extend", "kv_swa_extend",
+                    within="alloc_extend",
+                )
+            wrap(allocator_npu, "get_num_new_pages", "kv_npu_page_count", within="alloc_extend")
+
             wrap(dspark_worker_v2, "alloc_verify_window")
             wrap(DraftBlockProposer, "propose", "draft_propose")
             wrap(dspark_worker_v2.DSparkWorkerV2, "_stage_target_verify_metadata")

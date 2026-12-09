@@ -101,11 +101,11 @@ class TargetVerify(msgspec.Struct, frozen=True):
         *,
         logits_output: LogitsProcessorOutput,
         accept: VerifyAccept,
+        logprobs_folded: bool = False,
     ) -> None:
-        """Commit ``accept`` to the per-request sampling state, then compute the
-        logprobs of its tokens when the batch returns them."""
+        """Commit the accepted tokens and fill any logprobs still owed."""
         commit_verify_accept(batch.sampling_info, accept, watermark=self.watermark)
-        if not batch.return_logprob or batch.forward_mode.is_idle():
+        if logprobs_folded or not batch.return_logprob or batch.forward_mode.is_idle():
             return
         if accept.accept_index is not None:
             compute_spec_logprobs(
