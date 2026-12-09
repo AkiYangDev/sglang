@@ -22,7 +22,7 @@ bash scripts/sglang_cann93_benchmark/run_ep32_decode.sh 8 c1-on
 | c1-score | 开 | 关 | 开 |
 | c1-off | 关 | 关 | 开 |
 
-用相同 BS 测三种模式。模式分别建目录，同一模式重跑要换 RUN_ID。默认 50 步预热、60 步正式窗、随后采 DP0 五步 profiling。仅测吞吐时可用 PROFILE_STEPS=0。保留依赖版本、模型、绑核、路由设置和采样方式，按实际部署的 BS 各自选最快的配置。
+用相同 BS 测三种模式。模式分别建目录，同一模式重跑要换 RUN_ID。默认 50 步预热、60 步正式窗，测速关闭 profiler。选好配置后换 RUN_ID，设 PROFILE_STEPS=5 再采 DP0。程序核对首次同步前已完成的迭代，若与正式窗重叠会报错。保留依赖版本、模型、绑核、路由设置和采样方式，按实际部署的 BS 各自选最快的配置。
 
 result.json 中 steady_step_ms 按最慢 rank 的正式窗时长计算。steady_actual_output_tps 是全机实发 token 总数除以该时长。steady_accepted_drafts、steady_actual_proposals 是正式窗的接受数和实测提议数；无法观测分母时 steady_strict_ar 为 null。plot_tokens_per_s_per_device 沿用 DeepInfer 作图口径，按 75% 假定接受率换算。各 rank 的计时在本地相减，允许四个主机时钟有固定偏移。
 

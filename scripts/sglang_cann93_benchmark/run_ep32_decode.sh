@@ -81,4 +81,4 @@ exec python3 -m sglang.benchmark.offline_throughput steady-decode \
   --engram-config '{"placement":"cpu"}' \
   --bench-extra-decode-steps 64 \
   --enable-encoder-swa-bounded-replay \
-  --bench-profile-dp-rank 0 --bench-profile-steps "${PROFILE_STEPS:-5}"
+  --bench-profile-dp-rank 0 --bench-profile-steps "${PROFILE_STEPS:-0}"

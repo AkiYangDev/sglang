@@ -9,6 +9,10 @@ import time
 from pathlib import Path
 
 
+# Leave pending result callbacks time to retire before profiling the next launches.
+PROFILE_DRAIN_STEPS = 5
+
+
 def measured_scheduler(*args, **kwargs):
     """Install the observer inside benchmark worker processes only."""
     from sglang.srt.managers.scheduler import Scheduler, run_scheduler_process
@@ -61,6 +65,9 @@ def measured_scheduler(*args, **kwargs):
             return run_batch(self, batch, *args, **kwargs)
         import torch_npu
         if profiler is None:
+            # run_batch can be ahead of result processing under overlap scheduling.
+            # Record the last observed completion before the first profiler sync.
+            (folder / "profile-after-iteration").write_text(str(samples[-1][0] if samples else -1))
             output = folder / "profile" / f"dp{profile_rank}"
             output.mkdir(parents=True, exist_ok=True)
             torch_npu.npu.synchronize()
@@ -175,6 +182,7 @@ async def workload(engine, args, dp, nextn, vocabulary):
     limit = (
         args.warmup_steps + args.measure_steps + args.bench_profile_steps
         + args.bench_extra_decode_steps
+        + (PROFILE_DRAIN_STEPS if args.bench_profile_steps else 0)
     ) * (1 + nextn)
     sampling = dict(temperature=0, top_k=1, ignore_eos=True)
     if args.bench_sampling == "deepinfer":
@@ -265,7 +273,9 @@ def main(argv=None):
     os.environ["DSV41_DECODE_BATCH"] = str(args.decode_batch_size_per_dp)
     os.environ["DSV41_BENCH_PROFILE_STEPS"] = str(args.bench_profile_steps)
     os.environ["DSV41_BENCH_PROFILE_RANK"] = str(args.bench_profile_dp_rank)
-    os.environ["DSV41_BENCH_PROFILE_SKIP"] = str(args.warmup_steps + args.measure_steps + 1)
+    os.environ["DSV41_BENCH_PROFILE_SKIP"] = str(
+        args.warmup_steps + args.measure_steps + 1 + PROFILE_DRAIN_STEPS
+    )
     os.environ["SGLANG_BLOCK_NONZERO_RANK_CHILDREN"] = "0"
     Engine.run_scheduler_process_func = staticmethod(measured_scheduler)
     engine = Engine(server_args=server)
@@ -289,6 +299,14 @@ def main(argv=None):
         traces = [json.loads(path.read_text()) for path in paths]
         data = summarize(traces, args.warmup_steps, args.measure_steps,
                          args.decode_batch_size_per_dp, nextn, args.assumed_acceptance)
+        if args.bench_profile_steps:
+            last_unprofiled = int((folder / "profile-after-iteration").read_text())
+            if last_unprofiled < data["last_iter"]:
+                raise RuntimeError(
+                    f"Profiler started after iteration {last_unprofiled}, inside the "
+                    f"timed window ending at {data['last_iter']}. Repeat timing with "
+                    "--bench-profile-steps 0 and collect profiling separately."
+                )
         data.update(input_len=args.input_len, suffix_len=args.suffix_len, dp=dp,
                     batch_per_dp=args.decode_batch_size_per_dp, nextn=nextn,
                     assumed_acceptance=args.assumed_acceptance, bench_sampling=args.bench_sampling,
