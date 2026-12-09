@@ -1339,6 +1339,13 @@ class Envs:
     SGLANG_NPU_USE_MULTI_STREAM = EnvBool(False)
     # Overlap A5 V4.1 DSpark verify metadata with the model prelude in the graph.
     SGLANG_NPU_DSV41_VERIFY_METADATA_MULTI_STREAM = EnvBool(False)
+    # Refresh A5 V4.1 DSpark verify metadata (request window + kernel dispatch
+    # tables) through the out-of-graph replay pipeline instead of inside the
+    # captured verify graph: the glue graph captures the refresh, and the early
+    # stage (SGLANG_OPT_DSV41_TARGET_METADATA_EARLY) runs it on a side stream
+    # beside the draft graph. The in-graph fork
+    # (SGLANG_NPU_DSV41_VERIFY_METADATA_MULTI_STREAM) is unused under this flag.
+    SGLANG_NPU_DSV41_VERIFY_METADATA_OUT_OF_GRAPH = EnvBool(False)
     # Largest prefill chunk whose Engram gate may use the fused tile kernel; the
     # kernel was validated on decode/verify shapes and tiles rows, so a prefill
     # chunk up to this many tokens runs it too. Larger chunks keep the unfused
@@ -2352,6 +2359,18 @@ class Envs:
     # compressed top-k lengths with one Triton kernel each instead of the
     # maximum/arange/full/lt/where/copy chain rebuilt every decode/verify step.
     SGLANG_NPU_DSV41_FUSED_ATTN_META = EnvBool(True)
+    # DeepSeek-V4.1 DSpark draft metadata glue: build the whole draft replay
+    # metadata (window indices/lengths, compressed top-k lengths, draft sparse
+    # positions, ring slots, page-table seed and shared seq scalars) with one
+    # fused, graph-capturable Triton launch instead of the per-replay aten chain.
+    # Off by default: the Triton launch must be validated inside aclgraph
+    # capture on the target NPU before it replaces the recordable PyTorch chain.
+    SGLANG_NPU_DSV41_DRAFT_META_GLUE_FUSED = EnvBool(False)
+    # DeepSeek-V4.1 DSpark commit inject (SWA ring): build the per-request ring
+    # rows and positions with one Triton launch instead of the
+    # arange/broadcast/where/mul/mod/add chain rebuilt every verify step.
+    # Off by default until validated on the target NPU.
+    SGLANG_NPU_DSV41_FUSED_RING_COMMIT_INJECT = EnvBool(False)
     # DeepSeek-V4.1 DSpark commit: fuse the three draft stages' RMSNorm + RoPE +
     # dead-row sink into one Triton kernel before the per-layer V4 FP8 store.
     # The eager path launches norm/rope/sink for each stage every verify step.
