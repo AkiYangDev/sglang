@@ -106,7 +106,7 @@ def measured_scheduler(*args, **kwargs):
         def timed_event_loop(self):
             nonlocal host_timing, run_batch
             # Backend imports and hooks belong after rank/device init and graph capture.
-            host_timing = HostTiming(Scheduler, target)
+            host_timing = HostTiming(Scheduler, target, self.tree_cache)
             run_batch = Scheduler.run_batch
             if profile_steps:
                 Scheduler.run_batch = profile_batch
