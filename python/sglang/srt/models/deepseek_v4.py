@@ -2018,12 +2018,6 @@ class MQALayer(MqaAttentionBase):
         self._v41f_cos_sin = precompute_cos_sin_table(**self.rope_kwargs).to(
             qkv_w.device
         )
-        if self._use_split_dsa:
-            # DeepGEMM consumes the BF16 head projection directly. Folding the
-            # power-of-two attention scale avoids a scalar multiply per replay.
-            self._dsa_head_weight = (
-                self.indexer.weights_proj.weight.detach() * self.indexer.head_weight_scale
-            ).contiguous()
         self.use_v41f_qkv_lora = True
         # A5 FlashMLA decode can take the raw q_b and fuse Q-RoPE + attention +
         # O-RoPE + the output FP8 cast. It only pays off when the fused WV+O
@@ -2036,6 +2030,12 @@ class MQALayer(MqaAttentionBase):
             and self.head_dim == 512
             and self.n_local_groups == 8
         )
+        if self._use_split_dsa:
+            # DeepGEMM consumes the BF16 head projection directly. Folding the
+            # power-of-two attention scale avoids a scalar multiply per replay.
+            self._dsa_head_weight = (
+                self.indexer.weights_proj.weight.detach() * self.indexer.head_weight_scale
+            ).contiguous()
         self.attn_mqa._v41f_fused_flashmla = fused_flashmla
         self.attn_mqa._v41f_cos_sin = self._v41f_cos_sin
         self.attn_mqa._v41f_n_wv_group = self.n_local_groups
