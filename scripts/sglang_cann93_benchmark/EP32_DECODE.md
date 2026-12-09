@@ -9,6 +9,23 @@
 
 在四台机器上使用相同提交、权重和 CANN/torch_npu、DeepGEMM、DeepSelect、FlashMLA 依赖。沿用本机原有的 CANN 初始化、外部算子路径和集合通信网卡设置。脚本把当前检出的 SGLang 放在 PYTHONPATH 首位。RESULT_ROOT 必须是四台可读写的同一共享目录。
 
+### CPU Engram 的 MemFabric 依赖
+
+四机脚本使用 `--engram-config '{"placement":"cpu"}'`。Python 绑定需要提供 `Offload.join` 和 `Offload.synchronize`，CANN 侧也需要匹配的 AccOffload 算子。在 23 的隔离目录已验证 CPython 3.12 / aarch64 的 `memfabric_hybrid 1.5.0.dev20261204` 提供这两个接口。下面命令在实际启动 worker 的环境执行，先加载目标 CANN，再检查安装目标。四台都应使用匹配的部署环境；共享只读 CANN 目录由镜像维护者安装。
+
+```bash
+: "${MF_WHEEL:?Set MF_WHEEL to the full wheel filename}"
+python3 -m pip install --no-deps "$MF_WHEEL"
+python3 -c 'from memfabric_hybrid import offload; from importlib.metadata import version; print(version("memfabric-hybrid"), offload.__file__); assert all(hasattr(offload.Offload, k) for k in ("join", "synchronize"))'
+mfcli kernel info
+# 确认上一条指向本次 worker 的 CANN 安装目录，再安装相匹配的设备算子。
+mfcli kernel install
+mfcli kernel version
+mfcli kernel info
+```
+
+确认最后一次 info 里的 AccOffload 安装状态。八卡对照使用设备驻留 Engram，四机 CPU offload 的吞吐需在四机单独测量。
+
 每台执行下列命令，将节点序号、主节点地址、权重、结果路径和绑核列表换成本机实际值。每轮实验使用相同的 RUN_ID 和模式，四台同时启动。绑核列表按本机 NPU 0 到 7 顺序填写八组核。
 
 ```bash
@@ -18,7 +35,7 @@ export MASTER_ADDR='rank0-address'
 export NODE_RANK=0  # 四台依次取 0、1、2、3
 export P8_CPU_LAYOUT='<cpu-set0>;<cpu-set1>;<cpu-set2>;<cpu-set3>;<cpu-set4>;<cpu-set5>;<cpu-set6>;<cpu-set7>'
 export RUN_ID=ep32-bs8-round1
-bash scripts/sglang_cann93_benchmark/run_ep32_decode.sh 8 c1-on
+bash scripts/sglang_cann93_benchmark/run_ep32_decode.sh 8 c1-off
 ```
 
 | 模式 | C1 DeepGEMM / DeepSelect | C1 按页候选 | C2 DeepGEMM |
@@ -35,6 +52,20 @@ result.json 中 steady_step_ms 按最慢 rank 的正式窗时长计算。steady_
 
 这套脚本保留 CPU Engram offload 预取；设备驻留的八卡列交换不适用。网络接口与机房地址均由部署环境提供。脚本只启动本轮 benchmark。
 
+## 4K 后缀、BS8 的反序复测
+
+两轮均关闭 profiler，第一轮按 score、off、on 顺序执行，第二轮按 on、off、score 顺序执行。每个配置共 120 个满批步。合并吞吐用两轮实际发出 token 总数除以两轮实测总时长。
+
+| C1 配置 | 第一轮 tokens/s | 第二轮 tokens/s | 合并 tokens/s（八卡） | 平均 ms/步 | 两轮实际接受 / 提议 |
+|---|---:|---:|---:|---:|---:|
+| c1-off | 14,904.79 | 15,339.38 | 15,119.37 | 15.743 | 20,883 / 23,040 |
+| c1-score | 15,249.45 | 14,678.88 | 14,961.05 | 15.844 | 20,766 / 23,040 |
+| c1-on | 14,698.54 | 14,938.06 | 14,818.25 | 15.966 | 20,710 / 23,040 |
+
+本机这两轮合并吞吐最高的是 **c1-off**。三档之间的差距与重复运行波动接近，四机 CPU Engram、32 冗余专家、模拟轮转路由仍需独立对照。
+
+第一轮独立复核的 c1-score 在 DP0 三步采样中有 3 次 `_build_draft_swa_slots`、12 次 `_restore_candidate_indices_inplace_kernel`、0 次独立 `_ring_commit_inject_layout_kernel`。八个 rank 都记录了 Target 元数据在侧流提前准备。
+
 ## 单机八卡验证（2026-12-09）
 
 以下结果取自同一台 8×950DT 的原生 steady-decode。TP8/DP8/EP8、BS8/rank、输入 131072、真实缓存前缀 126976、后缀 4096，每轮 64 个请求，50 步预热后取 60 个共同的满批步。使用 GPU/NPU 驻留 Engram、真实路由、0 冗余专家，未模拟接受率。四机脚本使用 CPU Engram、轮转路由、32 冗余专家，EP32 应用相同方法单独选配置。
@@ -46,4 +77,4 @@ result.json 中 steady_step_ms 按最慢 rank 的正式窗时长计算。steady_
 | c1-on | 15.973 | 14,698.54 | 3.668 | 10,247 / 11,520 |
 | c1-score（独立复核） | 15.895 | 14,648.59 | 3.638 | 10,130 / 11,520 |
 
-前三行在关闭 profiler 的条件下各跑一轮，按实发吞吐排序，本机优先 c1-score。相对 c1-off，实发吞吐增加 2.31%，步时缩短 1.68%。严格接受率也有波动，数字包含两方面影响。复核轮正式窗末步为 273，profiler 首次同步前最近完成步为 277，随后采了三步。两项回归覆盖首次抓图页表和纯 528B Draft 物理槽回放，pytest 输出为 `5 passed, 20 warnings in 10.37s`。
+前三行是第一轮关闭 profiler 的对照，单轮最高为 c1-score。两轮选型见上表。相对 c1-off，实发吞吐增加 2.31%，步时缩短 1.68%。严格接受率也有波动，数字包含两方面影响。复核轮正式窗末步为 273，profiler 首次同步前最近完成步为 277，随后采了三步。两项回归覆盖首次抓图页表和纯 528B Draft 物理槽回放，pytest 输出为 `5 passed, 20 warnings in 10.37s`。
