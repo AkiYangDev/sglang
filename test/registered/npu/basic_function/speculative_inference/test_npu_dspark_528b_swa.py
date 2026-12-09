@@ -1,7 +1,10 @@
 import pytest
 import torch
 
-from sglang.srt.hardware_backend.npu.dsv4.draft_swa_indices import build_draft_swa_slots
+from sglang.srt.hardware_backend.npu.dsv4.draft_swa_indices import (
+    DraftSWAReplay,
+    build_draft_swa_slots,
+)
 from sglang.srt.hardware_backend.npu.utils import is_ascend_950
 from sglang.test.ci.ci_register import register_npu_ci
 
@@ -185,3 +188,58 @@ def test_528b_commit_matches_per_layer_writer_on_replay(monkeypatch):
         graph.replay()
         for a, b in zip(ref.swa_kv_pool.kv_buffer, opt.swa_kv_pool.kv_buffer):
             torch.testing.assert_close(a, b, rtol=0, atol=0)
+
+
+def test_swa_only_draft_replay_refreshes_slots_lengths_and_cycle_bank():
+    if not is_ascend_950():
+        pytest.skip("requires Ascend 950")
+
+    device = "npu"
+    width, ring, page = 3, 256, 128
+    req = torch.tensor([6, 3, 7], device=device, dtype=torch.int64)
+    live = torch.tensor([257, 0, 0], device=device, dtype=torch.int32)
+    final = torch.tensor([260, 3, 3], device=device, dtype=torch.int32)
+    positions = torch.tensor([257, 258, 259, 0, 1, 2, 0, 1, 2], device=device)
+    floor = torch.zeros(8, device=device, dtype=torch.int64)
+    floor[6] = 255
+    page_ids = torch.arange(8, dtype=torch.int32, device=device) % (ring // page)
+    table = torch.empty((3, 8), device=device, dtype=torch.int32)
+    slots = torch.empty((9, 1, 256), device=device, dtype=torch.int32)
+    lengths = torch.empty((9, 1), device=device, dtype=torch.int32)
+    actual_kv = torch.empty_like(live)
+    write_loc = torch.empty_like(positions)
+    cycle = torch.empty_like(live)
+    old_slots, old_lens = torch.empty_like(slots), torch.empty_like(lengths)
+
+    def fused():
+        build_draft_swa_slots(
+            live, req, floor, table, slots, lengths,
+            window=128, draft_width=width, page_size=page, ring_size=ring,
+            replay=DraftSWAReplay(positions, final, actual_kv, write_loc, cycle, 2),
+        )
+
+    def check():
+        table.copy_(req[:, None] * (ring // page) + page_ids)
+        build_draft_swa_slots(
+            live[:2], req[:2], floor, table, old_slots, old_lens,
+            window=128, draft_width=width, page_size=page,
+        )
+        torch.testing.assert_close(slots, old_slots, atol=0, rtol=0)
+        torch.testing.assert_close(lengths, old_lens, atol=0, rtol=0)
+        torch.testing.assert_close(actual_kv, torch.where(live > 0, final, live).clamp(min=1), atol=0, rtol=0)
+        torch.testing.assert_close(write_loc, req.repeat_interleave(width)*ring+positions.remainder(ring), atol=0, rtol=0)
+        torch.testing.assert_close(cycle, req.to(torch.int32), atol=0, rtol=0)
+
+    fused()
+    torch.npu.synchronize()
+    g = torch.npu.NPUGraph()
+    with torch.npu.graph(g):
+        fused()
+    g.replay()
+    check()
+    live[1] = 383
+    final[1] = 386
+    req[0] = 1
+    positions[3:6] = torch.tensor([383, 384, 385], device=device)
+    g.replay()
+    check()

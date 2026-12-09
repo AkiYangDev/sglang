@@ -6336,6 +6336,18 @@ class DeepseekV4AscendAttnBackend(
         metadata.block_tables[:bs, max_seq_pages:].fill_(0)
         return metadata
 
+    def enable_early_verify_metadata(self) -> None:
+        """Called by the target verify runner whose own predicate stages the
+        metadata early (stage on a side stream beside the draft graph, take at
+        the verify replay). The NPU verify bucket's window refresh already runs
+        in the metadata glue body (``fm.window_in_graph=False``) and the
+        runner's staged take reuses the same glue key, so capture and replay
+        agree on which metadata object the graph reads without any NPU
+        capture-time change; the flag records the mode for parity with the
+        CUDA backend."""
+        self.builds_verify_metadata_early = True
+        logger.info("Target verify metadata staged outside the verify graph.")
+
     def _draft_metadata_glue_enabled(self, ctx) -> bool:
         """Whether this replay can use the fused draft metadata launch.
 
@@ -6363,11 +6375,50 @@ class DeepseekV4AscendAttnBackend(
             ctx.tokens_per_bs
         ):
             return False
+        if self._draft_uses_528b and not self._dsv4_has_low_ratio:
+            # The SWA-only draft has no compression window or live-mask
+            # buffers. Its fused replay writes the physical ring directly.
+            return (
+                ctx.v4 is None
+                and not fm.dsv4_explicit_state_block_tables
+                and self._draft_swa_ring_size % self.page_size == 0
+                and fm.ori_sparse_indices is not None
+                and fm.ori_topk_length is not None
+            )
         return (
             getattr(fm, "ori_sparse_indices", None) is not None
             and getattr(fm, "ori_topk_length", None) is not None
             and getattr(fm, "dsv41_win_sparse_indices", None) is not None
             and getattr(fm, "dsv41_live_mask_buf", None) is not None
+        )
+
+    def _refresh_swa_only_draft_metadata(self, ctx) -> None:
+        from sglang.srt.hardware_backend.npu.dsv4.draft_swa_indices import (
+            DraftSWAReplay,
+            build_draft_swa_slots,
+        )
+
+        fm = ctx.fm
+        batch = ctx.forward_batch
+        build_draft_swa_slots(
+            ctx.live_seq_lens,
+            batch.req_pool_indices,
+            getattr(self.token_to_kv_pool, "swa_valid_from", None),
+            fm.swa_page_table,
+            fm.ori_sparse_indices,
+            fm.ori_topk_length,
+            window=self._dsv4_sliding_window_size,
+            draft_width=ctx.tokens_per_bs,
+            page_size=self.page_size,
+            ring_size=self._draft_swa_ring_size,
+            replay=DraftSWAReplay(
+                positions=batch.positions,
+                final_seq_lens=ctx.final_seq_lens,
+                actual_seq_lengths_kv=fm.actual_seq_lengths_kv,
+                swa_loc=fm.swa_loc,
+                cycle_state=fm.dsv4_cycle_state_block_table,
+                live_requests=ctx.raw_bs,
+            ),
         )
 
     def _refresh_draft_metadata_glue(self, ctx) -> bool:
@@ -6381,6 +6432,32 @@ class DeepseekV4AscendAttnBackend(
         kernel is unavailable so the caller can run the eager chain instead; a
         failure during capture propagates rather than half-capturing a graph.
         """
+        swa_only = self._draft_uses_528b and not self._dsv4_has_low_ratio
+        try:
+            if swa_only:
+                self._refresh_swa_only_draft_metadata(ctx)
+            else:
+                self._refresh_draft_compressed_metadata(ctx)
+        except Exception:
+            if _dsv41_is_capturing():
+                raise
+            self._draft_glue_failed = True
+            logger.warning(
+                "DSV4.1 fused draft metadata glue is unavailable on this NPU; "
+                "falling back to the PyTorch chain for the rest of the process.",
+                exc_info=True,
+            )
+            return False
+        if not swa_only:
+            ctx.fm.dsv41_draft_glue_filled = True
+            if self._dsv4_has_low_ratio:
+                self._refresh_graph_dsv41_index_page_tables(ctx.fm)
+            self._refresh_graph_explicit_state_block_tables(ctx)
+        self._refresh_graph_kernel_metadata(ctx)
+        self.forward_metadata = ctx.fm
+        return True
+
+    def _refresh_draft_compressed_metadata(self, ctx) -> None:
         from sglang.kernels.ops.speculative.dspark.draft_metadata_glue import (
             build_draft_metadata,
         )
@@ -6408,82 +6485,51 @@ class DeepseekV4AscendAttnBackend(
             )
             for ratio in ratios
         ]
-        try:
-            build_draft_metadata(
-                positions=positions,
-                seq_lens=ctx.live_seq_lens,
-                final_lens=ctx.final_seq_lens,
-                req_pool=ctx.forward_batch.req_pool_indices.reshape(-1),
-                valid_from=getattr(self.token_to_kv_pool, "swa_valid_from", None),
-                floor=floor,
-                cycle_state=getattr(fm, "dsv4_cycle_state_block_table", None),
-                start_pos=fm.start_pos,
-                seqused=fm.seqused,
-                actual_kv=fm.actual_seq_lengths_kv,
-                live_mask=fm.dsv41_live_mask_buf,
-                win_indices=fm.dsv41_win_sparse_indices,
-                win_lengths=fm.dsv41_win_topk_length,
-                cmp_lengths=[
-                    getattr(fm, f"dsv41_cmp_topk_length_c{ratio}") for ratio in ratios
-                ],
-                ratios=ratios,
-                sparse_indices=fm.ori_sparse_indices,
-                sparse_lengths=fm.ori_topk_length,
-                swa_loc=fm.swa_loc,
-                page_table=self.graph_metadata["swa_page_table"],
-                raw_rows=raw_bs * w,
-                raw_req=raw_bs,
-                window=int(self._dsv4_sliding_window_size),
-                draft_width=w,
-                index_topk=int(self._dsv4_index_topk),
-                ring=ring,
-                ring_pages=ring // int(self.page_size),
-                page_size=int(self.page_size),
-                raw_out_loc=raw_out_loc,
-                out_loc_count=out_loc_count,
-                ratio_rows=ratio_rows,
-                sparse_physical=self._draft_uses_528b,
+        build_draft_metadata(
+            positions=positions,
+            seq_lens=ctx.live_seq_lens,
+            final_lens=ctx.final_seq_lens,
+            req_pool=ctx.forward_batch.req_pool_indices.reshape(-1),
+            valid_from=getattr(self.token_to_kv_pool, "swa_valid_from", None),
+            floor=floor,
+            cycle_state=getattr(fm, "dsv4_cycle_state_block_table", None),
+            start_pos=fm.start_pos,
+            seqused=fm.seqused,
+            actual_kv=fm.actual_seq_lengths_kv,
+            live_mask=fm.dsv41_live_mask_buf,
+            win_indices=fm.dsv41_win_sparse_indices,
+            win_lengths=fm.dsv41_win_topk_length,
+            cmp_lengths=[
+                getattr(fm, f"dsv41_cmp_topk_length_c{ratio}") for ratio in ratios
+            ],
+            ratios=ratios,
+            sparse_indices=fm.ori_sparse_indices,
+            sparse_lengths=fm.ori_topk_length,
+            swa_loc=fm.swa_loc,
+            page_table=self.graph_metadata["swa_page_table"],
+            raw_rows=raw_bs * w,
+            raw_req=raw_bs,
+            window=int(self._dsv4_sliding_window_size),
+            draft_width=w,
+            index_topk=int(self._dsv4_index_topk),
+            ring=ring,
+            ring_pages=ring // int(self.page_size),
+            page_size=int(self.page_size),
+            raw_out_loc=raw_out_loc,
+            out_loc_count=out_loc_count,
+            ratio_rows=ratio_rows,
+            sparse_physical=self._draft_uses_528b,
+        )
+        if self._draft_uses_528b:
+            # The 528B layout stores physical slots; resolve them through
+            # the page table this launch just seeded.  A separate launch
+            # keeps the seed -> gather ordering the single kernel cannot.
+            self._build_draft_flashmla_slots(
+                fm,
+                ctx.live_seq_lens[:raw_bs],
+                ctx.forward_batch.req_pool_indices[:raw_bs],
+                w,
             )
-            if self._draft_uses_528b:
-                # The 528B layout stores physical slots; resolve them through
-                # the page table this launch just seeded.  A separate launch
-                # keeps the seed -> gather ordering the single kernel cannot.
-                self._build_draft_flashmla_slots(
-                    fm,
-                    ctx.live_seq_lens[:raw_bs],
-                    ctx.forward_batch.req_pool_indices[:raw_bs],
-                    w,
-                )
-        except Exception:
-            if _dsv41_is_capturing():
-                raise
-            self._draft_glue_failed = True
-            logger.warning(
-                "DSV4.1 fused draft metadata glue is unavailable on this NPU; "
-                "falling back to the PyTorch chain for the rest of the process.",
-                exc_info=True,
-            )
-            return False
-        fm.dsv41_draft_glue_filled = True
-
-        if self._dsv4_has_low_ratio:
-            self._refresh_graph_dsv41_index_page_tables(fm)
-        self._refresh_graph_explicit_state_block_tables(ctx)
-        self._refresh_graph_kernel_metadata(ctx)
-        self.forward_metadata = fm
-        return True
-
-    def enable_early_verify_metadata(self) -> None:
-        """Called by the target verify runner whose own predicate stages the
-        metadata early (stage on a side stream beside the draft graph, take at
-        the verify replay). The NPU verify bucket's window refresh already runs
-        in the metadata glue body (``fm.window_in_graph=False``) and the
-        runner's staged take reuses the same glue key, so capture and replay
-        agree on which metadata object the graph reads without any NPU
-        capture-time change; the flag records the mode for parity with the
-        CUDA backend."""
-        self.builds_verify_metadata_early = True
-        logger.info("Target verify metadata staged outside the verify graph.")
 
     def _refresh_dsv4_graph_replay(self, ctx) -> None:
         """Replay refresh pipeline in dependency order: shared request bank
@@ -6552,7 +6598,12 @@ class DeepseekV4AscendAttnBackend(
             metadata_key, forward_batch, in_capture
         )
         self.graph_mode = True
-        if in_capture:
+        # Out-of-graph Verify has no in-graph producer. Seed the same buffers
+        # as replay before the very first warmup: paged MQA already reads the
+        # Index-K tables then, and their allocation is filled with -1.
+        if in_capture and not getattr(
+            self.forward_metadata, "dsv41_verify_metadata_out_of_graph", False
+        ):
             return
         ctx = self._build_dsv4_graph_replay_ctx(forward_batch)
         self._refresh_dsv4_graph_replay(ctx)
