@@ -103,6 +103,7 @@ from sglang.srt.model_executor.runner.flashinfer_autotune import (
     maybe_flashinfer_autotune_speculative_draft,
 )
 from sglang.srt.model_executor.runner.metadata_glue_graph import MetadataGlueGraph
+from sglang.srt.model_executor.runner.replay_prep_stage import ReplayPrepStage
 from sglang.srt.model_executor.runner.shape_key import ShapeKey
 from sglang.srt.model_executor.runner_backend.base_breakable_graph_backend import (
     BaseBreakableGraphBackend,
@@ -663,14 +664,39 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
                 self.device, strict=envs.SGLANG_IS_IN_CI.get()
             )
         self._skip_glued_replay_view = envs.SGLANG_OPT_SKIP_GLUED_REPLAY_VIEW.get()
+        # SGLANG_NPU_DSV41_DRAFT_REPLAY_PREP_GRAPH: give the draft replay's five
+        # core input slots stable source buffers and fold their copies plus the
+        # metadata prep into the glue graph. The draft batch is hand-built and
+        # always takes the normal (fill_from) replay path, never the pre-planned
+        # one, so the stage owns exactly those slots there.
+        self._draft_prep_stage: Optional[ReplayPrepStage] = None
+        if (
+            self._draft_metadata_glue
+            and torch.device(self.device).type == "npu"
+            and envs.SGLANG_NPU_DSV41_DRAFT_REPLAY_PREP_GRAPH.get()
+        ):
+            self._draft_prep_stage = ReplayPrepStage(
+                input_ids=self.buffers.input_ids,
+                positions=self.buffers.positions,
+                out_cache_loc=self.buffers.out_cache_loc,
+                req_pool_indices=self.buffers.req_pool_indices,
+                seq_lens=self.buffers.seq_lens,
+                seq_len_fill_value=self.seq_len_fill_value,
+            )
+            logger.info(
+                "Draft replay prep graph: input staging folded into the metadata "
+                "glue graph (%s).",
+                ", ".join(sorted(ReplayPrepStage.SLOTS)),
+            )
         self._padded_glue = (
             self._draft_metadata_glue or self._target_metadata_glue
         ) and not self.ragged_verify_mode
         # SGLANG_OPT_DSV41_TARGET_METADATA_EARLY: the verify's inputs and metadata glue
         # graph run on a side stream beside the draft graph (stage_verify_metadata_early).
+        _early_blocker = self._early_verify_metadata_blocker()
         self._early_verify_metadata: Optional[EarlyVerifyMetadata] = (
             EarlyVerifyMetadata(device=self.device, log_every=10000)
-            if self._wants_early_verify_metadata()
+            if _early_blocker is None
             and self._target_metadata_glue
             and self.model_runner.lora_manager is None
             else None
@@ -681,6 +707,14 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
                 "Target verify metadata staged on a side stream beside the draft graph "
                 "for variants %s.",
                 sorted(DSV41_EARLY_VERIFY_VARIANTS),
+            )
+        elif (
+            _early_blocker is not None
+            and _early_blocker != "flag-off"
+            and self._target_metadata_glue
+        ):
+            logger.info(
+                "Early verify metadata staging off: %s.", _early_blocker
             )
 
         # --- capture --------------------------------------------------
@@ -1737,6 +1771,18 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
         early_staged = self._take_early_verify_metadata(
             forward_batch, raw_bs=raw_bs, bs=bs, is_ragged=is_ragged, key=glue_key
         )
+        skip_slots = STAGED_SLOTS if early_staged else frozenset()
+        if self._draft_prep_stage is not None:
+            # Stage the step into the stable sources; the prep graph copies them
+            # into the graph buffers together with the metadata prep below.
+            self._draft_prep_stage.stage(
+                forward_batch,
+                raw_bs=raw_bs,
+                raw_num_token=raw_num_token,
+                padded_bs=bs,
+                padded_num_tokens=padded_num_tokens,
+            )
+            skip_slots = skip_slots | ReplayPrepStage.SLOTS
         self.buffer_registry.fill_from(
             forward_batch,
             raw_bs=raw_bs,
@@ -1744,7 +1790,7 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
             raw_num_tokens=raw_num_token,
             padded_num_tokens=padded_num_tokens,
             pp_proxy_tensors=pp_proxy_tensors,
-            skip_slots=STAGED_SLOTS if early_staged else frozenset(),
+            skip_slots=skip_slots,
         )
         if self._restage_skip and not early_staged:
             self._staged_inputs = self._staged_signature(forward_batch)
@@ -1939,13 +1985,24 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
             and forward_batch.mamba_track_indices is not None
         ):
             fb_view.mamba_track_indices = self._verify_checkpoint_ids[:bs]
+        prep = (
+            self._draft_prep_stage.prep(
+                padded_bs=bs, padded_num_tokens=num_tokens
+            )
+            if self._draft_prep_stage is not None
+            else None
+        )
         if glue_key is not None:
             self._glue_draft_inputs(fb_view, num_tokens)
             with self._prep_attention_variant(attention_variant):
-                self._metadata_glue.run(attn_backend, fb_view, glue_key)
+                self._metadata_glue.run(attn_backend, fb_view, glue_key, prep=prep)
         else:
             if self._metadata_glue is not None:
                 self._metadata_glue.note_not_routed()
+            # Not routed through the glue graph: the staging must still run, or
+            # the model graph would read last step's buffers.
+            if prep is not None:
+                prep()
             with self._prep_attention_variant(attention_variant):
                 attn_backend.init_forward_metadata_out_graph(fb_view)
 
@@ -1965,20 +2022,45 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
         if n < bs:
             self._verify_checkpoint_ids[n:bs].zero_()
 
+    def _early_verify_metadata_blocker(self) -> Optional[str]:
+        """First reason the early verify metadata cannot stage, or None if all
+        gates pass. Only meaningful for a non-draft target-verify runner; the
+        construction site logs the blocker so gate skips are visible in the
+        server log instead of a silent no-op."""
+        device_type = torch.device(self.model_runner.device).type
+        if not envs.SGLANG_OPT_DSV41_TARGET_METADATA_EARLY.get():
+            return "flag-off"
+        if self.capture_forward_mode != ForwardMode.TARGET_VERIFY:
+            return "capture-mode"
+        if self.model_runner.is_draft_worker:
+            return "draft-worker"
+        if not self.model_runner.spec_algorithm.is_dspark():
+            return "spec-algorithm"
+        if self.ragged_verify_mode:
+            return "ragged-verify"
+        if device_type not in ("cuda", "npu"):
+            return "device"
+        # Upstream (CUDA) excludes attn-dp and gathered buffers: their
+        # interactions are untested there. On NPU both exclusions are lifted:
+        # the staging closure {req_pool_indices, positions, out_cache_loc} is
+        # dp-local scheduler output -- the gathered buffer gathers tokens for
+        # the dense-MLP TP gather and never touches the attention-metadata
+        # path -- and the DSV4.1 box recipe requires dp attention with DeepEP,
+        # so keeping either exclusion would make this port dead code on the
+        # target hardware. The metadata glue graph already runs under this
+        # recipe (all DP ranks), and the staging closure is per-rank.
+        if device_type != "npu" and get_parallel().attn_dp_enabled:
+            return "attn-dp"
+        if device_type != "npu" and self.require_gathered_buffer:
+            return "gathered-buffer"
+        if self.enable_two_batch_overlap:
+            return "two-batch-overlap"
+        return None
+
     def _wants_early_verify_metadata(self) -> bool:
         """SGLANG_OPT_DSV41_TARGET_METADATA_EARLY, from facts fixed before the buffers
         are shared."""
-        return (
-            envs.SGLANG_OPT_DSV41_TARGET_METADATA_EARLY.get()
-            and self.capture_forward_mode == ForwardMode.TARGET_VERIFY
-            and not self.model_runner.is_draft_worker
-            and self.model_runner.spec_algorithm.is_dspark()
-            and not self.ragged_verify_mode
-            and torch.device(self.model_runner.device).type == "cuda"
-            and not get_parallel().attn_dp_enabled
-            and not self.require_gathered_buffer
-            and not self.enable_two_batch_overlap
-        )
+        return self._early_verify_metadata_blocker() is None
 
     def _glue_key(self, bs: int, actual_mode: str, attention_variant) -> tuple:
         # actual_forward_mode belongs in the key even though the captured graph always
@@ -2016,7 +2098,7 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
         out_cache_loc: Optional[torch.Tensor],
         positions: torch.Tensor,
         max_seq_len: Optional[int],
-        after: torch.cuda.Event,
+        after,
     ) -> bool:
         """After the draft launch, stage the verify inputs and glue replay on a side
         stream waiting on ``after``; False when this batch cannot be staged."""
@@ -2026,10 +2108,18 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
         bs = seq_lens.shape[0]
         num_tokens = bs * self.captured_req_width
         variant = self._early_variant_for(max_seq_len)
+        # With no attention variant machinery (e.g. the NPU A5 backend) every
+        # glue key carries variant None and the prep has no variant context, so
+        # the early stage shares the replay's glue key. With variants, only the
+        # candidate-filtered family stages early.
+        if self.attention_graph_variants is not None and (
+            variant not in DSV41_EARLY_VERIFY_VARIANTS
+        ):
+            early.discard()
+            return False
         key = self._glue_key(bs, str(ForwardMode.TARGET_VERIFY), variant)
         if (
             bs not in self.capture_bs
-            or variant not in DSV41_EARLY_VERIFY_VARIANTS
             or positions.shape[0] != num_tokens
             or out_cache_loc is None
             or out_cache_loc.shape[0] != num_tokens
