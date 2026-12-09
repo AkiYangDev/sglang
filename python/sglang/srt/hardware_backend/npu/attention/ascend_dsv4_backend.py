@@ -31,6 +31,9 @@ from sglang.srt.hardware_backend.npu.attention.dsv4_prefill_graph import (
     Dsv4PrefillGraphMetadata,
     Dsv41PrefillGraphMetadata,
 )
+from sglang.srt.hardware_backend.npu.dsv4.draft_metadata import (
+    refresh_direct_draft_metadata,
+)
 from sglang.srt.hardware_backend.npu.dsv4.dsv41_dsa_projection import PreparedIndexQ
 from sglang.srt.hardware_backend.npu.dsv4.dsv4_rope import Dsv4NpuRoPE, rope_cos_sin
 from sglang.srt.hardware_backend.npu.dsv4.npu_request_window import (
@@ -4818,7 +4821,7 @@ class DeepseekV4AscendAttnBackend(
         *,
         ring_size: int = 0,
     ) -> None:
-        from sglang.srt.hardware_backend.npu.dsv4.draft_swa_indices import (
+        from sglang.kernels.ops.attention.dsv4.draft_swa_indices import (
             build_draft_swa_slots,
         )
 
@@ -6603,6 +6606,24 @@ class DeepseekV4AscendAttnBackend(
             self.forward_metadata, "dsv41_verify_metadata_out_of_graph", False
         ):
             return
+        try:
+            if refresh_direct_draft_metadata(self, forward_batch):
+                if not getattr(self, "_direct_draft_glue_logged", False):
+                    logger.info(
+                        "DSV4.1 direct-ring Draft metadata fusion enabled "
+                        "(lengths, write locations and 528B read slots)."
+                    )
+                    self._direct_draft_glue_logged = True
+                return
+        except Exception:
+            if _dsv41_is_capturing():
+                raise
+            self._draft_glue_failed = True
+            logger.warning(
+                "DSV4.1 direct-ring Draft metadata fusion failed; "
+                "using the generic refresh pipeline.",
+                exc_info=True,
+            )
         ctx = self._build_dsv4_graph_replay_ctx(forward_batch)
         self._refresh_dsv4_graph_replay(ctx)
 

@@ -128,6 +128,40 @@ def _runner(*, draft=True, backend=None):
 
 
 class TestRunnerGluesTheDraft(CustomTestCase):
+    def test_npu_draft_glue_distinguishes_live_counts_within_bucket(self):
+        """A captured padding mask must not discard a newly live request row."""
+        runner = _runner()
+        runner.device = "npu:0"
+        runner.capture_forward_mode = mod.ForwardMode.TARGET_VERIFY
+        runner._draft_metadata_glue = True
+        runner._early_verify_metadata = None
+        mode = str(mod.ForwardMode.TARGET_VERIFY)
+        # All three batches use one forward graph bucket, but their metadata
+        # graphs capture different host-scalar raw batch sizes.
+        keys = [runner._glue_key(4, mode, None, raw_bs=raw_bs) for raw_bs in (2, 3, 4)]
+        self.assertEqual(len(set(keys)), 3)
+        self.assertEqual(keys[-1], runner._glue_key(4, mode, None))
+        self.assertEqual(keys[0], runner._glue_key(4, mode, None, raw_bs=2))
+
+    def test_other_glue_paths_keep_their_existing_keys(self):
+        """Draft padding keys must not split CUDA or early target variants."""
+        for device, draft in (("cuda:0", True), ("npu:0", False)):
+            with self.subTest(device=device, draft=draft):
+                runner = _runner(draft=draft)
+                runner.device = device
+                runner.capture_forward_mode = mod.ForwardMode.TARGET_VERIFY
+                runner._draft_metadata_glue = draft
+                runner._early_verify_metadata = None if draft else object()
+                mode = str(mod.ForwardMode.TARGET_VERIFY)
+                variant = next(iter(mod.DSV41_EARLY_VERIFY_VARIANTS))
+                full = runner._glue_key(4, mode, variant)
+                self.assertEqual(full, runner._glue_key(4, mode, variant, raw_bs=2))
+                self.assertEqual(full, runner._glue_key(4, mode, variant, raw_bs=4))
+                if not draft:
+                    self.assertEqual(full[-1], "early")
+                    for sibling in mod.DSV41_EARLY_VERIFY_VARIANTS:
+                        self.assertEqual(full, runner._glue_key(4, mode, sibling))
+
     def test_the_glue_reads_the_registry_slot(self):
         runner = _runner()
         runner.buffers = SimpleNamespace(out_cache_loc=torch.arange(16))
