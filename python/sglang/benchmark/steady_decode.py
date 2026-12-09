@@ -16,6 +16,22 @@ def measured_scheduler(*args, **kwargs):
 
     folder = Path(os.environ["DSV41_DECODE_RUN_DIR"])
     target = int(os.environ["DSV41_DECODE_BATCH"])
+    # Count the proposed tokens from the draft block itself, including when a
+    # particular step proposes fewer tokens than its configured maximum.
+    proposals = {}
+    if os.environ.get("DSV41_BENCH_COUNT_DRAFT") == "1":
+        from sglang.srt.speculative.dspark_components.dspark_draft import DraftBlockProposer
+
+        propose = DraftBlockProposer.propose
+
+        def observe_proposal(proposer, *, batch, **kwargs):
+            result = propose(proposer, batch=batch, **kwargs)
+            if batch.reqs and batch.reqs[0].rid.startswith("bench-"):
+                proposals[batch.forward_iter] = result.draft_block.draft_tokens.numel()
+            return result
+
+        DraftBlockProposer.propose = observe_proposal
+
     original = Scheduler._on_step_processed
     samples = []
     finished_ids = set()
@@ -74,12 +90,18 @@ def measured_scheduler(*args, **kwargs):
         size = len(batch.reqs)
         batch_histogram[size] = batch_histogram.get(size, 0) + 1
         finishing = [req.rid for req in batch.reqs if req.finished()]
+        proposed = proposals.pop(batch.forward_iter, None)
         if finishing:
             finished_ids.update(finishing)
         elif size == target:
             now = time.perf_counter()
             lengths = [len(req.origin_input_ids) + len(req.output_ids) for req in batch.reqs]
-            samples.append((batch.forward_iter, now, min(lengths), max(lengths)))
+            samples.append((
+                batch.forward_iter, now, min(lengths), max(lengths),
+                sum(len(req.output_ids) for req in batch.reqs),
+                sum(req.spec_num_correct_drafts for req in batch.reqs),
+                sum(req.spec_verify_ct for req in batch.reqs), proposed,
+            ))
         if finishing and len(finished_ids) >= target:
             path = folder / f"rank-{rank}.json"
             pending = path.with_suffix(".partial")
@@ -117,8 +139,28 @@ def summarize(traces, warmup, steps, batch, nextn, acceptance):
     if min(seconds) <= 0:
         raise ValueError("Non-increasing completion timestamps")
     sps = steps / seconds[0]  # DeepInfer reports DP rank 0 normalized by CP (here CP=1).
+    # Compare elapsed durations measured on each rank. Absolute perf_counter
+    # values from different hosts do not share a clock origin.
+    window = max(seconds)
+    measured = {}
+    if all(len(rank[iteration]) >= 7 and len(rank[start]) >= 7 for rank in ranks):
+        emitted, accepted, verified = (
+            sum(rank[iteration][col] - rank[start][col] for rank in ranks)
+            for col in (3, 4, 5)
+        )
+        counts = [rank[i][6] for rank in ranks for i in range(start + 1, iteration + 1)]
+        proposed = sum(counts) if all(n is not None for n in counts) else None
+        measured = dict(
+            steady_emitted_tokens=emitted, steady_accepted_drafts=accepted,
+            steady_actual_proposals=proposed, steady_verify_calls=verified,
+            steady_actual_output_tps=emitted / window,
+            steady_al_with_bonus=emitted / verified if verified else None,
+            steady_strict_ar=accepted / proposed if proposed else None,
+        )
     tau = 1 + nextn * acceptance
     return dict(
+        **measured,
+        steady_seconds=window, steady_step_ms=1000 * window / steps,
         first_iter=start, last_iter=iteration, decode_window_steps=steps,
         window_seconds_per_rank=seconds, decode_avg_sps=sps,
         start_context_range=[min(r[start][1] for r in ranks), max(r[start][2] for r in ranks)],
@@ -215,6 +257,7 @@ def main(argv=None):
     if cfg.max_running_requests and cfg.max_running_requests < dp * args.decode_batch_size_per_dp:
         parser.error("--max-running-requests must cover the requested batch across all DP ranks")
     nextn = cfg.speculative_num_draft_tokens - 1 if cfg.speculative_algorithm else 0
+    os.environ["DSV41_BENCH_COUNT_DRAFT"] = "1" if cfg.speculative_algorithm == "DSPARK" else "0"
     folder = args.run_dir.resolve()
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"launch-node-{cfg.node_rank}").touch(exist_ok=False)
