@@ -5,8 +5,7 @@ The verify inputs the metadata reads (positions, write locations, seq lens and
 req pool indices) are final once the decode head has run. ``stage``, which the host
 issues right after it launches the draft graph, copies them into the verify graph's
 buffers and replays the runner's captured metadata glue graph on a side stream that
-waits for the head (and draft metadata when sharing its stream), so the GPU
-runs it beside the draft forward; the verify replay
+waits only for the head, so the GPU runs it beside the draft; the verify replay
 orders itself after that stream (``take``). Issued after the draft launch, the stage
 replaces the fill and glue replay the host would otherwise run before the verify,
 instead of adding host time before the draft.
@@ -66,11 +65,9 @@ class _StagedVerifyInputs(msgspec.Struct, frozen=True):
 
 
 class EarlyVerifyMetadata:
-    def __init__(self, *, device, log_every: int, stream=None) -> None:
+    def __init__(self, *, device, log_every: int) -> None:
         self._device = torch.device(device)
-        self._stream = (
-            stream if stream is not None else create_device_stream(self._device)
-        )
+        self._stream = create_device_stream(self._device)
         self._done = create_device_event(self._device)
         self._staged: Optional[_StagedVerifyInputs] = None
         self._log_every = log_every
@@ -88,14 +85,9 @@ class EarlyVerifyMetadata:
         registry: CudaGraphBufferRegistry,
         sources: VerifyInputSources,
         after,
-        after_draft_metadata=None,
     ) -> None:
         self.discard()
         self._stream.wait_event(after)
-        if after_draft_metadata is not None:
-            # The draft glue shares this FIFO. Do not let target metadata run
-            # ahead of it, or turn this into a wait for the entire draft graph.
-            self._stream.wait_event(after_draft_metadata)
         slot_sources = msgspec.structs.asdict(sources)
         with device_stream_context(self._stream):
             registry.copy_slots(slot_sources)

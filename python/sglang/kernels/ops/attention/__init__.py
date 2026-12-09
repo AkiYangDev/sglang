@@ -77,15 +77,6 @@ del _mod, _fn
 
 register_kernel(
     KernelSpec(
-        op="attention.build_draft_swa_slots",
-        backend=KernelBackend.TRITON,
-        target="sglang.kernels.ops.attention.dsv4.draft_swa_indices:build_draft_swa_slots",
-        capabilities=frozenset({CapabilityRequirement.NPU}),
-    )
-)
-
-register_kernel(
-    KernelSpec(
         op="attention.qk_norm_rope",
         backend=KernelBackend.JIT,
         target="sglang.kernels.ops.attention.qk_norm_rope:qk_norm_rope",

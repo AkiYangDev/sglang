@@ -284,7 +284,7 @@ class TestDraftMetadataGlue(unittest.TestCase):
         from sglang.kernels.ops.speculative.dspark.draft_metadata_glue import (
             build_draft_metadata,
         )
-        from sglang.kernels.ops.attention.dsv4.draft_swa_indices import (
+        from sglang.srt.hardware_backend.npu.dsv4.draft_swa_indices import (
             build_draft_swa_slots,
         )
 

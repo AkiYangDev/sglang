@@ -673,23 +673,10 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
         )
         self._draft_glue_logged = 0
         self._skips_prefilled_inputs = self._resolve_skips_prefilled_inputs()
-        metadata_stream = None
         if self._draft_metadata_glue or self._target_metadata_glue:
-            if (
-                torch.device(self.device).type == "npu"
-                and envs.SGLANG_OPT_NPU_DSV41_SHARE_AUX_STREAM.get()
-            ):
-                from sglang.srt.hardware_backend.npu.dsv4.aux_stream import (
-                    get_dsv41_aux_stream,
-                )
-
-                metadata_stream = get_dsv41_aux_stream(self.device)
             # The backend declared its prep capturable: in CI a failed capture fails.
             self._metadata_glue = MetadataGlueGraph(
-                self.device,
-                strict=envs.SGLANG_IS_IN_CI.get(),
-                capture_stream=metadata_stream,
-                publish_ready=metadata_stream is not None and self._draft_metadata_glue,
+                self.device, strict=envs.SGLANG_IS_IN_CI.get()
             )
         self._skip_glued_replay_view = envs.SGLANG_OPT_SKIP_GLUED_REPLAY_VIEW.get()
         # SGLANG_NPU_DSV41_DRAFT_REPLAY_PREP_GRAPH: give the draft replay's five
@@ -723,9 +710,7 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
         # graph run on a side stream beside the draft graph (stage_verify_metadata_early).
         _early_blocker = self._early_verify_metadata_blocker()
         self._early_verify_metadata: Optional[EarlyVerifyMetadata] = (
-            EarlyVerifyMetadata(
-                device=self.device, log_every=10000, stream=metadata_stream
-            )
+            EarlyVerifyMetadata(device=self.device, log_every=10000)
             if _early_blocker is None
             and self._target_metadata_glue
             and self.model_runner.lora_manager is None
@@ -1796,7 +1781,7 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
 
         attention_variant = self._resolve_attention_variant(forward_batch, bs)
         glue_key = self._glue_key(
-            bs, str(forward_batch.forward_mode), attention_variant, raw_bs=raw_bs
+            bs, str(forward_batch.forward_mode), attention_variant
         )
         early_staged = self._take_early_verify_metadata(
             forward_batch, raw_bs=raw_bs, bs=bs, is_ragged=is_ragged, key=glue_key
@@ -2092,9 +2077,7 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
         are shared."""
         return self._early_verify_metadata_blocker() is None
 
-    def _glue_key(
-        self, bs: int, actual_mode: str, attention_variant, *, raw_bs: Optional[int] = None
-    ) -> tuple:
+    def _glue_key(self, bs: int, actual_mode: str, attention_variant) -> tuple:
         # actual_forward_mode belongs in the key even though the captured graph always
         # targets capture_forward_mode: DSV4's replay prep substitutes seq_lens /
         # seq_lens_cpu / seq_lens_sum / req_pool_indices / out_cache_loc when the
@@ -2103,16 +2086,6 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
         # picks the prep's branch too; every early variant installs the same metadata,
         # so they share one glue graph.
         key = (bs, str(self.capture_forward_mode), actual_mode)
-        if (
-            self._draft_metadata_glue
-            and str(self.device).split(":", 1)[0] == "npu"
-            and raw_bs is not None
-            and raw_bs != bs
-        ):
-            # NPU Draft metadata captures raw_bs as a host scalar (or a fixed
-            # slice in the unfused path). A different live count in the same
-            # bucket needs its own graph so padding never masks a live row.
-            key += ("raw_bs", raw_bs)
         if self._early_verify_metadata is None:
             return key
         if attention_variant in DSV41_EARLY_VERIFY_VARIANTS:
@@ -2141,7 +2114,6 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
         positions: torch.Tensor,
         max_seq_len: Optional[int],
         after,
-        after_draft_metadata=None,
     ) -> bool:
         """After the draft launch, stage the verify inputs and glue replay on a side
         stream waiting on ``after``; False when this batch cannot be staged."""
@@ -2181,7 +2153,6 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
                 seq_lens=seq_lens,
             ),
             after=after,
-            after_draft_metadata=after_draft_metadata,
         )
         return True
 

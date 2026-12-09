@@ -41,17 +41,13 @@ from typing import Any, Dict, List
 
 import torch
 
-from sglang.srt.utils.device import create_device_event
-
 logger = logging.getLogger(__name__)
 
 
 class MetadataGlueGraph:
     NUM_WARMUP = 2
 
-    def __init__(
-        self, device, strict: bool = False, *, capture_stream=None, publish_ready=False
-    ):
+    def __init__(self, device, strict: bool = False):
         self.device = device
         self.strict = strict
         self.disabled = False
@@ -60,23 +56,12 @@ class MetadataGlueGraph:
         self.replays = 0
         self.eager = 0
         self._states: Dict[Any, dict] = {}
-        self._capture_stream = capture_stream
-        # Shared NPU metadata streams need a fence before target metadata can
-        # occupy the FIFO. Record it on the caller after the draft glue, before
-        # the draft forward: waiting for the whole forward loses the overlap.
-        self._ready_event = create_device_event(device) if publish_ready else None
-        self.ready_event = None
+        self._capture_stream = None
 
     def reset(self):
         """Drop captured graphs (call when the runner recaptures its graphs —
         static buffers and backend state may have been rebuilt)."""
         self._states.clear()
-        self.ready_event = None
-
-    def _record_ready(self) -> None:
-        if self._ready_event is not None:
-            self._ready_event.record()
-            self.ready_event = self._ready_event
 
     def note_not_routed(self) -> None:
         """A replay the caller prepared eagerly without calling ``run`` (padding,
@@ -105,17 +90,9 @@ class MetadataGlueGraph:
         included); the caller reinstalls its metadata before the forward."""
         self.reinstall(key)
         self._states[key]["graph"].replay()
-        self._record_ready()
         self.replays += 1
 
     def run(self, attn_backend, fb_view, key, prep=None) -> None:
-        """Prepare metadata and publish completion before the model forward."""
-        self._run(attn_backend, fb_view, key, prep)
-        # Includes eager warm-up and a successful eager fallback after capture
-        # failure; never publish completion when preparation raises.
-        self._record_ready()
-
-    def _run(self, attn_backend, fb_view, key, prep=None) -> None:
         """Run ``init_forward_metadata_out_graph`` for this replay, through the
         captured glue graph once it is ready.
 
@@ -158,7 +135,9 @@ class MetadataGlueGraph:
 
         is_npu = torch.device(self.device).type == "npu"
         if self._capture_stream is None:
-            self._capture_stream = torch.npu.Stream() if is_npu else torch.cuda.Stream()
+            self._capture_stream = (
+                torch.npu.Stream() if is_npu else torch.cuda.Stream()
+            )
         graph = torch.npu.NPUGraph() if is_npu else torch.cuda.CUDAGraph()
         try:
             # captured while serving: other threads may use the device meanwhile
@@ -167,9 +146,7 @@ class MetadataGlueGraph:
                     body()
             else:
                 with torch.cuda.graph(
-                    graph,
-                    stream=self._capture_stream,
-                    capture_error_mode="thread_local",
+                    graph, stream=self._capture_stream, capture_error_mode="thread_local"
                 ):
                     body()
         except Exception:

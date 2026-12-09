@@ -2342,10 +2342,6 @@ class Envs:
     SGLANG_NPU_DSV41_C1_REUSE_MQA_PLAN = EnvBool(True)
     SGLANG_NPU_DSV41_C2_REUSE_MQA_PLAN = EnvBool(True)
     SGLANG_NPU_DSV41_DSA_KV_SIDE_STREAM = EnvBool(True)
-    # Share one DSV4.1 side stream for draft/target metadata glue capture,
-    # early target staging, Engram prefetch and KV stores, in dependency order.
-    # Set before warm-up/capture; graph replay keeps the captured stream topology.
-    SGLANG_OPT_NPU_DSV41_SHARE_AUX_STREAM = EnvBool(False)
     SGLANG_NPU_DSV41_FUSED_COMPRESSED_INDEX_ROPE = EnvBool(True)
     SGLANG_NPU_DSV41_DECODE_FUSED_PREMIX = EnvBool(True)
     SGLANG_NPU_DSPARK_FUSED_SWA_ATTENTION = EnvBool(True)

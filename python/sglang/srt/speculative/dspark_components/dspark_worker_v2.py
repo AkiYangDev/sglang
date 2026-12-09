@@ -1063,13 +1063,10 @@ class DSparkWorkerV2(BaseSpecWorker):
         self, *, batch: ScheduleBatch, verify_window, seq_lens_cpu
     ) -> None:
         """Right after the draft graph's launch; the sources are the tensors the verify
-        batch uses. Shared-stream staging also waits for draft metadata, never
-        for the draft forward itself."""
+        batch uses, and the side stream waits only for the head (_verify_inputs_ready)."""
         target_runner = self.target_worker.model_runner.decode_cuda_graph_runner
         if target_runner is None:
             return
-        draft_runner = self.draft_model_runner.decode_cuda_graph_runner
-        draft_glue = getattr(draft_runner, "_metadata_glue", None)
         target_runner.stage_verify_metadata_early(
             seq_lens=batch.seq_lens,
             req_pool_indices=batch.req_pool_indices,
@@ -1081,7 +1078,6 @@ class DSparkWorkerV2(BaseSpecWorker):
                 else None
             ),
             after=self._verify_inputs_ready,
-            after_draft_metadata=getattr(draft_glue, "ready_event", None),
         )
 
     def _forward_decode(
