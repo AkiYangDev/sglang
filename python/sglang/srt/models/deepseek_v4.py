@@ -2067,6 +2067,7 @@ class MQALayer(MqaAttentionBase):
         import deep_gemm
 
         from sglang.srt.hardware_backend.npu.dsv4.mxfp8_handoff import (
+            SCALE_ALG_CEIL,
             fallback_scale_alg,
             take,
         )
@@ -2076,6 +2077,25 @@ class MQALayer(MqaAttentionBase):
         staged = take(x, routed=False)
         if staged is not None:
             x_fp8, x_sf = staged.x_fp8, staged.sf
+        elif (
+            envs.SGLANG_NPU_DSV41_QKV_PACK_MXFP8.get()
+            and fallback_scale_alg() == SCALE_ALG_CEIL
+            and x.dtype == torch.bfloat16
+            and x.is_contiguous()
+            and x.shape[0] > 0
+        ):
+            from tile_kernels.quant import per_token_cast
+
+            # Keep the existing BF16 RMSNorm. Write the same block-32 FP8
+            # values straight into the projection's column-major scale layout.
+            x_fp8, x_sf = per_token_cast(
+                x,
+                fmt="e4m3",
+                num_per_channels=32,
+                round_sf=True,
+                use_packed_ue8m0=True,
+                use_tma_aligned_col_major_sf=True,
+            )
         else:
             x_fp8, x_scale = torch_npu.npu_dynamic_mx_quant(
                 x, dst_type=torch.float8_e4m3fn, scale_alg=fallback_scale_alg()
