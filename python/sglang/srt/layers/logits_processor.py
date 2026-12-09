@@ -311,6 +311,11 @@ class LogitsProcessorOutput:
     # Scheduler-local output copied alongside the ordinary generation result.
     auxiliary_device_output: Optional[DeviceAuxiliaryOutput] = None
 
+    # Borrowed from the specific DSpark verify graph that was replayed.
+    verify_graph_logprobs: Optional[
+        tuple[torch.Tensor, Optional[tuple[torch.Tensor, torch.Tensor]]]
+    ] = None
+
     def own_customized_info(self) -> None:
         """Copy this forward's typed customized_info rows to the host.
 

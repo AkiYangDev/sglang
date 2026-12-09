@@ -185,6 +185,7 @@ class DSparkWorkerV2(BaseSpecWorker):
     _prepare_inputs_once = False
     num_folded_verify_ids_steps = 0
     num_relayed_in_graph_steps = 0
+    _logged_verify_graph_logprobs = False
     _verify_inputs_ready = None
 
     def weight_update_runners(self) -> list[tuple[str, "ModelRunner"]]:
@@ -564,6 +565,11 @@ class DSparkWorkerV2(BaseSpecWorker):
                 accept_tail_min_bs=envs.SGLANG_DSPARK_ACCEPT_TAIL_MIN_BS.get(),
                 accept_tail_max_bs=envs.SGLANG_DSPARK_ACCEPT_TAIL_MAX_BS.get(),
                 deferred_draft_kv=self._deferred_draft_kv,
+                logprob_top_k=(
+                    envs.SGLANG_NPU_DSV41_VERIFY_LOGPROB_GRAPH.get()
+                    if _is_npu and dsv41_static
+                    else -1
+                ),
                 post_fold=(
                     static_epilogue_supported
                     and envs.SGLANG_OPT_DSV41_DSPARK_POST_FOLD.get()
@@ -1374,12 +1380,38 @@ class DSparkWorkerV2(BaseSpecWorker):
                 draft_tokens=draft_tokens,
                 simulate_bonus_sampling_info=simulate_bonus_sampling_info,
             )
+        logprobs_folded = False
+        if (
+            logits_output.verify_graph_logprobs is not None
+            and can_run_cuda_graph
+            and batch.return_logprob
+            and sampling_info is not None
+            and sampling_info.is_all_greedy
+            and verify.watermark is None
+            and verify_logits_adjustments_are_noop(
+                sampling_info, has_grammar=batch.has_grammar
+            )
+            and (
+                folded_accept
+                # An eager static greedy accept picks the same tokens unless
+                # simulation or a site-specific TP broadcast overrides them.
+                or (
+                    self._simulated_correct_len is None
+                    and not self._tp_sync.enabled(SpecTpSyncSite.DSPARK_ACCEPT_GREEDY)
+                    and not self._tp_sync.enabled(SpecTpSyncSite.DSPARK_ACCEPT_GRAPH)
+                )
+            )
+        ):
+            logprobs_folded = self._publish_verify_graph_logprobs(
+                batch, logits_output, bs
+            )
         verify.commit(
             batch,
             logits_output=logits_output,
             accept=VerifyAccept(
                 tokens=accept.out_tokens, accept_lens=accept.commit_lens
             ),
+            logprobs_folded=logprobs_folded,
         )
         if proposal.acceptance_features is not None and self._simulate_acc_len <= 0:
             self._observe_acceptance(
@@ -1497,6 +1529,27 @@ class DSparkWorkerV2(BaseSpecWorker):
             speculative_num_draft_tokens=int(self.verify_num_draft_tokens),
             new_seq_lens=accept.new_seq_lens,
         )
+
+    def _publish_verify_graph_logprobs(self, batch, logits_output, bs: int) -> bool:
+        selected, top = logits_output.verify_graph_logprobs
+        top_k = top[0].shape[1] if top is not None else 0
+        requested = batch.top_logprobs_nums or (0,)
+        if any(k != top_k for k in requested) or any(
+            ids is not None for ids in (batch.token_ids_logprobs or ())
+        ):
+            return False
+
+        # The scheduler may read back on a separate stream while the next replay
+        # overwrites the graph outputs. Own only the live rows for this step.
+        logits_output.next_token_logprobs = selected[:bs].clone()
+        if top is not None:
+            rows = bs * selected.shape[1]
+            logits_output.next_token_top_logprobs_val = top[0][:rows].clone()
+            logits_output.next_token_top_logprobs_idx = top[1][:rows].clone()
+        if not self._logged_verify_graph_logprobs:
+            self._logged_verify_graph_logprobs = True
+            logger.info("DSpark using verify graph logprobs: bs=%d top_k=%d", bs, top_k)
+        return True
 
     def _sampling_graph_eligible(
         self,
