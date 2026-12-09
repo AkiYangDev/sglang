@@ -50,7 +50,7 @@ def measured_scheduler(*args, **kwargs):
             torch_npu.npu.synchronize()
             p = torch_npu.profiler
             profiler = p.profile(
-                activities=[p.ProfilerActivity.NPU],
+                activities=[p.ProfilerActivity.CPU, p.ProfilerActivity.NPU],
                 on_trace_ready=p.tensorboard_trace_handler(str(output)),
                 experimental_config=p._ExperimentalConfig(profiler_level=p.ProfilerLevel.Level1),
             )
