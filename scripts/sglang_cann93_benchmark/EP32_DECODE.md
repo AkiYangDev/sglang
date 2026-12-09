@@ -78,3 +78,10 @@ result.json 中 steady_step_ms 按最慢 rank 的正式窗时长计算。steady_
 | c1-score（独立复核） | 15.895 | 14,648.59 | 3.638 | 10,130 / 11,520 |
 
 前三行是第一轮关闭 profiler 的对照，单轮最高为 c1-score。两轮选型见上表。相对 c1-off，实发吞吐增加 2.31%，步时缩短 1.68%。严格接受率也有波动，数字包含两方面影响。复核轮正式窗末步为 273，profiler 首次同步前最近完成步为 277，随后采了三步。两项回归覆盖首次抓图页表和纯 528B Draft 物理槽回放，pytest 输出为 `5 passed, 20 warnings in 10.37s`。
+
+
+## Draft 首层输入准备实验
+
+默认档仍使用前面的 c1-off 配置。若要复现首层算子整理，可在四台机器上都设置 SGLANG_NPU_DSV41_QKV_PACK_MXFP8=1。MXFP8 直接生成 QKV 所需的列主序 scale，保留原 CANN RMSNorm。在全走 packed attention 的 Draft 路径中，_prepare_rows 同时生成 int32 SWA 写槽。后续层沿用 MegaMHC 已产出的 MXFP8 数据。
+
+23 号机 EP8、BS8、128K 输入和 4K 后缀下，三步 Draft 回放中独立 DynamicMxQuant、scale Transpose、slot Cast 各自从 3 次降到 0 次。融合后 Draft Stream 16 第一回放可定位 Task 10601–10605，对应 _prepare_rows、HcPre、RmsNorm、per_token_cast、QKV。Target 和 Draft 的 BS1、BS8 均完成抓图，64 条请求完成。60 步整模实发 14,932.23 tokens/s，平均 15.997 ms/步，AL 3.732，实际接受 10,492 / 11,520。这轮整模低于默认档两轮合并的 15,119.37 tokens/s，因此实验开关默认关闭。
