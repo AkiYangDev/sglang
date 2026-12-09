@@ -18,6 +18,7 @@ from torch import nn
 
 from sglang.kernels.ops.quantization.fp4_fake_quant import FP8_BLOCK_SIZE
 from sglang.srt.environ import envs
+from sglang.srt.hardware_backend.npu.dsv4.aux_stream import get_dsv41_aux_stream
 from sglang.srt.hardware_backend.npu.utils import is_npu_arch22
 from sglang.srt.layers.engram import EngramLayout, _e8m0_to_float
 from sglang.srt.runtime_context import (
@@ -96,10 +97,14 @@ class EngramOffloadManager:
         self._owners: Optional[torch.Tensor] = None
         self._prefetch_stream: Optional[torch.npu.Stream] = None
 
-    def prefetch_stream(self) -> torch.npu.Stream:
+    def prefetch_stream(self, device=None) -> torch.npu.Stream:
         """One shared side stream so earlier Engram layers finish before later ones."""
+        if envs.SGLANG_OPT_NPU_DSV41_SHARE_AUX_STREAM.get():
+            # DeepseekV4Model submits every Engram prefetch before the layer
+            # loop. KV waits enter this stream only after those lookups.
+            return get_dsv41_aux_stream(device)
         if self._prefetch_stream is None:
-            self._prefetch_stream = torch.npu.Stream()
+            self._prefetch_stream = torch.npu.Stream(device=device)
         return self._prefetch_stream
 
     def prepare_owners(self, device: torch.device) -> None:
@@ -570,7 +575,7 @@ class NpuEngramOffloadBackend:
         # host involvement. The capacity guard above covers capture (buffers are
         # frozen before capture; growth during capture raises in
         # _ensure_buffers, which falls back to the inline gather).
-        stream = self._manager.prefetch_stream()
+        stream = self._manager.prefetch_stream(indices.device)
         current = torch.npu.current_stream()
         if current is stream:
             return False

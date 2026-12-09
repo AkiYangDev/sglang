@@ -6,9 +6,11 @@ from typing import NamedTuple
 import torch
 
 from sglang.srt.environ import envs
+from sglang.srt.hardware_backend.npu.dsv4.aux_stream import get_dsv41_aux_stream
 from sglang.srt.hardware_backend.npu.dsv4.decode_diagnostics import (
     decode_fast_path_enabled,
 )
+
 
 class PreparedIndexQ(NamedTuple):
     """FP4 query bytes, paired E8M0 scales and BF16 head weights."""
@@ -21,11 +23,6 @@ class PreparedIndexQ(NamedTuple):
         return PreparedIndexQ(
             self.packed[:rows], self.scales[:rows], self.weights[:rows]
         )
-
-
-@lru_cache(maxsize=None)
-def _kv_stream(device):
-    return torch.npu.Stream(device=device)
 
 
 @lru_cache(maxsize=None)
@@ -77,7 +74,7 @@ def split_dsa_projection(layer, x, x_mx, positions, slots, cache):
     # slice on the capture stream. Join before attention can read the KV slot.
     current = torch.npu.current_stream()
     overlap = decode_fast_path_enabled(envs.SGLANG_NPU_DSV41_DSA_KV_SIDE_STREAM)
-    side = _kv_stream(x.device) if overlap else current
+    side = get_dsv41_aux_stream(x.device) if overlap else current
     if overlap:
         side.wait_stream(current)
     with torch.npu.stream(side):
