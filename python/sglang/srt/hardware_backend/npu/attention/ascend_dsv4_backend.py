@@ -1632,6 +1632,8 @@ class LowRatioCompressAscendBackendMixin:
     # Latched when the split compressor's tilelang/deep_gemm imports fail once:
     # every later call takes the fused ds41 op without retrying the imports.
     _dsv41_split_compress_broken = False
+    # Same latch for the fused compress tail's vendored kernel imports.
+    _dsv41_fused_tail_broken = False
 
     def forward_low_ratio_sources(
         self,
@@ -1804,6 +1806,9 @@ class LowRatioCompressAscendBackendMixin:
                     state_cache=state_pool.state_cache_3d,
                     state_block_table=fm.dsv4_cycle_state_block_table,
                 )
+        tail = self._dsv41_fused_compress_tail(layer, kv, forward_batch, ratio)
+        if tail is not None:
+            return tail
         out_dim = kv.shape[-1]
         kv = torch_npu.npu_rms_norm(kv, compressor.norm.weight, compressor.norm.eps)[0]
 
@@ -1864,6 +1869,106 @@ class LowRatioCompressAscendBackendMixin:
                 "the compress-loc builder has not been run for this mode yet."
             )
         self.token_to_kv_pool.set_compress_buffer(layer.layer_id, slot, kv, None, False)
+        return latent, fp32_rows
+
+    def _dsv41_fused_compress_tail(self, layer, kv, forward_batch, ratio):
+        """Norm + RoPE + FP4 c-pool store in one vendored fused kernel.
+
+        Replaces the decode/verify tail trio (npu_rms_norm, compressed_index_rope
+        or the slow-path rope, and the separate c-pool store) with
+        fused_norm_rope_cast_store_kvcache_tl plus a small Index-K coefficient
+        gather. Returns (latent, fp32_rows) like the tail it replaces, or None
+        on any gate miss so the unfused tail keeps running.
+        """
+        if (
+            self._dsv41_fused_tail_broken
+            or not is_npu_arch35()
+            or not envs.SGLANG_NPU_DSV41_FUSED_COMPRESS_TAIL.get()
+        ):
+            return None
+        mode = forward_batch.forward_mode
+        if not (mode.is_decode() or mode.is_target_verify()):
+            return None
+        compressor = layer.compressor
+        # The fused kernel covers head_dim 512 with a 64-wide interleaved rope
+        # tail; the c-pool row format below only matches that shape.
+        rope_dim = layer.freqs_cis.shape[-1] * 2
+        if (
+            kv.dtype != torch.bfloat16
+            or kv.ndim != 2
+            or not kv.is_contiguous()
+            or kv.shape[0] == 0
+            or kv.shape[1] != 512
+            or rope_dim != 64
+        ):
+            return None
+        store_args = self.token_to_kv_pool.get_dsv41_fused_store_args(
+            layer.layer_id
+        )
+        if store_args is None:
+            return None
+        try:
+            from sglang.srt.hardware_backend.npu.dsv4.dsv41_flashmla_kv import (
+                fused_compress_tail,
+            )
+            from sglang.srt.hardware_backend.npu.dsv4.dsv4_rope import Dsv4NpuRoPE
+            # The vendored kernel module is what actually pulls tilelang; import
+            # it here so the latch below covers the real failure point instead
+            # of deferring it inside fused_compress_tail's lazy factory.
+            from sglang.srt.hardware_backend.npu.dsv4.flashmla_kv_ops.asc.fused_transform import (  # noqa: F401
+                fused_norm_rope_cast_store_kvcache_tl,
+            )
+        except Exception:
+            # tilelang / tile_kernels unavailable on this build: permanent
+            # fallback to the unfused tail.
+            self._dsv41_fused_tail_broken = True
+            return None
+        # Projection and normalization use the replay inputs. The RoPE
+        # positions and compressed write slots come from the metadata stream.
+        self._join_verify_attention_metadata()
+        fm = self.forward_metadata
+        positions = getattr(fm, f"positions_cmp_padding_c{ratio}", None)
+        slots = getattr(fm, f"c{ratio}_loc", None)
+        if (
+            positions is None
+            or slots is None
+            or positions.shape[0] != kv.shape[0]
+            or slots.shape[0] != kv.shape[0]
+            or not positions.is_contiguous()
+        ):
+            return None
+        table = Dsv4NpuRoPE.for_freqs(
+            layer.freqs_cis, getattr(layer, "rotary_emb", None)
+        )
+        latent = fused_compress_tail(
+            kv,
+            compressor.norm.weight,
+            compressor.norm.eps,
+            positions,
+            table.ensure_half_split(),
+            slots,
+            store_args[0],
+        )
+        fp32_rows = None
+        # Same Index-K fast-path gate as the unfused tail: only the NZ
+        # pre-projection consumer wants the gathered FP32 rows here.
+        if (
+            envs.SGLANG_NPU_DSV41_DECODE_POSTOPS.get()
+            and getattr(layer.indexer, "_decode_wk_nz", None) is not None
+            and slots.is_contiguous()
+            and decode_fast_path_enabled(
+                envs.SGLANG_NPU_DSV41_FUSED_COMPRESSED_INDEX_ROPE
+            )
+        ):
+            from sglang.srt.hardware_backend.npu.dsv4.compressed_index_rope import (
+                compressed_index_rows,
+            )
+
+            fp32_rows = compressed_index_rows(
+                positions,
+                slots,
+                *table.ensure_tables(torch.float32, allow_build=False),
+            )
         return latent, fp32_rows
 
     # ---- Split ratio-2 compressor (decode / target verify) ----------------
