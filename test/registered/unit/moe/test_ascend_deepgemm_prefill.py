@@ -8,13 +8,14 @@ from unittest.mock import Mock, patch
 
 import torch
 from sglang.srt.environ import envs
-from sglang.srt.hardware_backend.npu.moe import deepgemm_prefill, mega_moe
+from sglang.srt.hardware_backend.npu.moe import deepgemm_pod, deepgemm_prefill, mega_moe
 from sglang.srt.hardware_backend.npu.moe.config import (
     AscendOpsConfig,
     _validate_deepgemm_prefill,
 )
 from sglang.srt.hardware_backend.npu.moe.mega_moe import run_mega_moe
 from sglang.srt.layers.moe.token_dispatcher.ascend_ops import _MegaMoEState
+from sglang.srt.model_executor.forward_mode import ForwardMode
 from sglang.test.ci.ci_register import register_cpu_ci
 
 register_cpu_ci(est_time=3, suite="base-a-test-cpu")
@@ -34,6 +35,127 @@ def _checkpoint_layer():
 
 
 class TestDeepGemmPrefill(unittest.TestCase):
+
+    def test_pod_route_uses_only_a_common_decode_bucket(self):
+        v0 = deepgemm_pod.DecodePodRoute(object(), "v0", True)
+        v5 = deepgemm_pod.DecodePodRoute(object(), "v5", True)
+        routes = {32: v0, 512: v5}
+        for rows, counts, mode, expected in (
+            (32, [32] * 64, ForwardMode.DECODE, v0),
+            (512, [512] * 64, ForwardMode.TARGET_VERIFY, v5),
+            (512, [512] * 64, ForwardMode.IDLE, v5),
+            (512, [512] * 63 + [32], ForwardMode.TARGET_VERIFY, None),
+            (32, [512] * 63 + [32], ForwardMode.TARGET_VERIFY, None),
+            (512, [512] * 32, ForwardMode.DECODE, None),
+            (32, None, ForwardMode.DECODE, None),
+            (192, [192] * 64, ForwardMode.DECODE, None),
+            (32, [32] * 64, ForwardMode.EXTEND, None),
+        ):
+            with (
+                self.subTest(rows=rows, mode=mode, expected=expected),
+                patch.object(
+                    deepgemm_pod, "get_dp_global_num_tokens", return_value=counts
+                ),
+            ):
+                self.assertIs(
+                    deepgemm_pod.select_decode_pod_route(routes, rows, mode), expected
+                )
+
+    def test_pod_workspace_prepares_and_consumes_the_selected_handle(self):
+        events = []
+
+        class Buffer:
+            def __init__(
+                self, group, *, num_max_tokens_per_rank, union_sync=None, **kwargs
+            ):
+                self.layout = union_sync
+                events.append(("allocate", union_sync, num_max_tokens_per_rank))
+
+            def prepare_combine_urma(self, rank_hosts):
+                events.append(("prepare", self.layout, rank_hosts))
+
+        group = Mock()
+        group.rank.return_value = 0
+        provider = SimpleNamespace(SymmBuffer=Buffer)
+        config = SimpleNamespace(
+            num_experts=384,
+            top_k=6,
+            hidden_size=5120,
+            intermediate_size_per_partition=2304,
+        )
+        policies = {
+            32: SimpleNamespace(union_sync=None, backend="v0"),
+            512: SimpleNamespace(union_sync="v5", backend="v5"),
+            1024: SimpleNamespace(union_sync="v5", backend="v5"),
+        }
+        hosts = [rank // 8 for rank in range(64)]
+        ports = [host + 20 for host in hosts]
+        with (
+            patch.object(
+                deepgemm_prefill, "get_deepgemm_ascend", return_value=provider
+            ),
+            patch.object(deepgemm_prefill, "require_deepgemm_shared_expert"),
+            patch.object(mega_moe, "get_buffer", return_value={}),
+        ):
+            base, routes = mega_moe.prepare_deepgemm_pod_workspace(
+                group, "cpu", config, 4096, policies, hosts, ports
+            )
+            reused_base, reused_routes = mega_moe.prepare_deepgemm_pod_workspace(
+                group, "cpu", config, 4096, policies, hosts, ports
+            )
+        self.assertEqual(
+            events,
+            [
+                ("allocate", None, 4096),
+                ("prepare", None, hosts),
+                ("allocate", "v5", 1024),
+                ("prepare", "v5", hosts),
+            ],
+        )
+        self.assertIs(reused_base, base)
+        self.assertIs(reused_routes[512].buffer, routes[512].buffer)
+        self.assertIs(routes[32].buffer, base)
+        self.assertIs(routes[512].buffer, routes[1024].buffer)
+        state = SimpleNamespace(pod_route=routes[512])
+        layer = SimpleNamespace(dispatcher=SimpleNamespace(_mega_moe_symm_buffer=base))
+        selected = mega_moe._get_symm_buffer(layer, None, None, state, None, None, True)
+        self.assertIs(selected, routes[512].buffer)
+
+    def test_pod_urma_keyword_reaches_the_vendor_only_for_a_selected_route(self):
+        x = torch.empty((32, 8), dtype=torch.bfloat16)
+        layer = SimpleNamespace(
+            w13_weight=None,
+            w13_weight_scale_inv=None,
+            w2_weight=None,
+            w2_weight_scale_inv=None,
+        )
+        config = SimpleNamespace(layer=layer, hidden_size=8, swiglu_limit=10)
+        state = SimpleNamespace(
+            tile_count=1,
+            tile_barrier_group=None,
+            topk_ids=None,
+            topk_weights=None,
+            low_latency=True,
+            pod_route=None,
+        )
+        native = Mock()
+        buffer = object()
+        with (
+            patch.object(deepgemm_prefill, "_stage_tile"),
+            patch.object(
+                deepgemm_prefill,
+                "get_deepgemm_ascend",
+                return_value=SimpleNamespace(fp8_fp4_mega_moe=native),
+            ),
+        ):
+            deepgemm_prefill.run_deepgemm_mega_moe(x, config, state, buffer)
+            self.assertNotIn("combine_urma", native.call_args.kwargs)
+            state.pod_route = deepgemm_pod.DecodePodRoute(buffer, "v0", False)
+            deepgemm_prefill.run_deepgemm_mega_moe(x, config, state, buffer)
+        self.assertIs(native.call_args.args[3], buffer)
+        self.assertTrue(native.call_args.kwargs["combine_urma"])
+        self.assertTrue(native.call_args.kwargs["low_latency"])
+
     def test_shared_expert_fusion_is_default_on_prefill_and_opt_in_on_decode(self):
         modes = (
             ("deepgemm", "low_latency", False, True),

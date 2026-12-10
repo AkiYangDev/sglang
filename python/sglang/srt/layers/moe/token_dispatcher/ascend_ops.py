@@ -158,6 +158,7 @@ class _MegaMoEState:
     tile_count: int = 1
     # CPU group with the same ordered ranks as the DeepGEMM device group.
     tile_barrier_group: Any = None
+    pod_route: Any = None
 
 
 AscendOpsForwardState = _MC2State | _AllGatherState | _AllToAllVState | _MegaMoEState
@@ -326,7 +327,15 @@ class AscendOpsDispatcher(BaseDispatcher):
                     # Decode graph capture uses a common padded token shape.
                     is_prefill = False
             return self._dispatch_fused_op(
-                hidden_states, topk_weights, topk_ids, is_prefill=is_prefill
+                hidden_states,
+                topk_weights,
+                topk_ids,
+                is_prefill=is_prefill,
+                pod_route=(
+                    get_forward().deepgemm_pod_route
+                    if getattr(self, "_deepgemm_pod_routes", None)
+                    else None
+                ),
             )
         # Capture forces is_extend_in_batch False; the scope term keeps a
         # prefill graph on the prefill path instead of the decode MC2 path.
@@ -368,7 +377,11 @@ class AscendOpsDispatcher(BaseDispatcher):
             return self._combine_fused_op(combine_input.hidden_states, state)
         raise TypeError(f"unknown Ascend Ops forward state: {type(state)!r}")
 
-    def _dispatch_fused_op(self, hidden_states, topk_weights, topk_ids, is_prefill):
+    def _dispatch_fused_op(
+        self, hidden_states, topk_weights, topk_ids, is_prefill, pod_route=None
+    ):
+        if pod_route is not None and is_prefill:
+            raise RuntimeError("A DeepGEMM POD route requires low-latency Decode")
         capacity = (
             self._fused_prefill_capacity if is_prefill else self._fused_decode_capacity
         )
@@ -435,6 +448,7 @@ class AscendOpsDispatcher(BaseDispatcher):
                 low_latency=not is_prefill,
                 tile_count=tile_count,
                 tile_barrier_group=tile_barrier_group,
+                pod_route=pod_route,
             ),
         )
 

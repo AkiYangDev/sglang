@@ -92,3 +92,47 @@ To use the CANN draft instead, replace the last argument with:
 ```bash
 --speculative-moe-ascend-ops-config '{"prefill":"alltoallv","decode":"low_latency","fused_op_provider":"cann"}'
 ```
+
+### EP64 POD/URMA Decode (opt-in)
+
+For DeepSeek V4.1 Flash target Decode on eight Ascend 950 hosts with eight
+NPUs each, use TP64, attention DP64, and EP64 with matching rank order, CP1,
+384 physical routed experts, top-6, and the fused shared expert. Build the
+`deep_gemm` provider with both the SGLang shared-expert ABI and POD/URMA support.
+For this integration, use [DeepGEMM-Ascend PR #37 at `625c3524`](https://github.com/baimangmang3/DeepGEMM-Ascend-public/pull/37/commits/625c3524ef581862e0da5768a2abf05a34c3c377).
+
+```bash
+git clone --branch npu/sglang-decode-shared-post-scale https://github.com/AkiYangDev/DeepGEMM-Ascend.git
+cd DeepGEMM-Ascend
+git checkout --detach 625c3524ef581862e0da5768a2abf05a34c3c377
+git submodule update --init --recursive
+python -m pip install --no-build-isolation --no-deps .
+```
+
+Set `SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT=1` and point
+`SGLANG_NPU_DEEPGEMM_POD_TOPOLOGY` at the same JSON configuration on every
+Decode worker. The JSON has two arrays of 64 nonnegative integers listed in
+EP rank order. `rank_hosts` identifies the host of each rank. `union_port_ids`
+describes the physical Union-port mapping, in eight contiguous blocks of
+eight ranks. Use values from the deployed topology for each array.
+
+```bash
+export SGLANG_NPU_DEEPGEMM_POD_TOPOLOGY=/path/to/pod-topology.json
+export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=1024
+```
+
+The row count is the per-rank MegaMoE input shape, including any graph padding.
+For Verify width four, a per-DP batch of 128 requests gives 512 rows if it
+lands in the 512-row bucket.
+
+| Per-rank rows | Combine backend |
+| --- | --- |
+| 32, 64, 128, 256 | URMA V0 |
+| 512, 1024 | URMA V5 |
+| Other sizes, uneven or unavailable EP row counts, or unsupported topology | MTE |
+
+Rank 0 logs `DeepGEMM POD Decode launch backend=v5 rows=512` on the first
+host launch for that backend and shape. For graphs this can be the capture
+launch. Use the replay trace to check the measured steps. To get an MTE
+control, restart with the same provider, model and graph buckets and leave
+`SGLANG_NPU_DEEPGEMM_POD_TOPOLOGY` unset.

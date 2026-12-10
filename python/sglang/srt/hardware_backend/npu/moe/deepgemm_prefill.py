@@ -54,6 +54,11 @@ def _log_deferred_fence():
     logger.info("MegaMoE Prefill defers its workspace fence until the next writer")
 
 
+@lru_cache(maxsize=None)
+def _log_pod_launch(backend, rows):
+    logger.info("DeepGEMM POD Decode launch backend=%s rows=%d", backend, rows)
+
+
 _workspace_fence = ContextVar("deepgemm_prefill_workspace_fence", default=None)
 
 
@@ -286,6 +291,10 @@ def run_deepgemm_mega_moe(
             shared_routed_post_scale=1.0 if prescaled else shared.routed_post_scale,
         )
 
+    pod_route = getattr(state, "pod_route", None)
+    if pod_route is not None:
+        shared_args["combine_urma"] = True
+
     def run_tile(tile_input, tile_ids, tile_weights, tile_output) -> None:
         _stage_tile(tile_input, tile_ids, tile_weights, sym_buffer)
         mega_moe(
@@ -297,6 +306,8 @@ def run_deepgemm_mega_moe(
             activation_clamp=config.swiglu_limit,
             low_latency=state.low_latency,
         )
+        if pod_route is not None and pod_route.log_launch:
+            _log_pod_launch(pod_route.backend, tile_output.shape[0])
 
     fence = _workspace_fence.get()
     if fence is not None and fence.group is not None:

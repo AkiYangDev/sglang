@@ -24,6 +24,69 @@ class _BufferRegistration(NamedTuple):
     provider: str = "cann"
 
 
+def prepare_deepgemm_pod_workspace(
+    group, device, config, capacity, policies, rank_hosts, union_port_ids
+):
+    from sglang.srt.hardware_backend.npu.moe.deepgemm_pod import DecodePodRoute
+    from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
+        get_deepgemm_ascend,
+        require_deepgemm_shared_expert,
+    )
+
+    provider = get_deepgemm_ascend()
+    require_deepgemm_shared_expert()
+    if not hasattr(provider.SymmBuffer, "prepare_combine_urma"):
+        raise RuntimeError("DeepGEMM POD Decode requires a build with URMA Combine")
+
+    rank = group.rank()
+    backend = group._get_backend(torch.device(device))
+    if not backend.get_hccl_comm_name(rank, init_comm=True):
+        raise RuntimeError("Failed to initialize the DeepGEMM POD EP communicator")
+
+    buffers = get_buffer(_BUFFER_NAME, dict)
+    geometry = dict(
+        num_experts=config.num_experts,
+        num_topk=config.top_k,
+        hidden=config.hidden_size,
+        intermediate_hidden=config.intermediate_size_per_partition,
+        num_shared_experts=1,
+    )
+    normal = None
+    routes = {}
+    for union_sync in (None, "v5"):
+        rows = [
+            size for size, policy in policies.items() if policy.union_sync == union_sync
+        ]
+        if union_sync is not None and not rows:
+            continue
+        base_capacity = capacity if union_sync is None else max(rows)
+        key = (group, "deepgemm_target_pod", union_sync)
+        registered = buffers.get(key)
+        if registered is None:
+            options = (
+                {}
+                if union_sync is None
+                else dict(union_sync=union_sync, union_port_ids=union_port_ids)
+            )
+            base = provider.SymmBuffer(
+                group, num_max_tokens_per_rank=base_capacity, **geometry, **options
+            )
+            if rows:
+                base.prepare_combine_urma(rank_hosts)
+            buffers[key] = _BufferRegistration(
+                base, geometry, base_capacity, "deepgemm"
+            )
+        else:
+            if registered.geometry != geometry or registered.capacity != base_capacity:
+                raise ValueError("Conflicting DeepGEMM POD Decode workspace geometry")
+            base = registered.handle
+        if union_sync is None:
+            normal = base
+        for size in rows:
+            routes[size] = DecodePodRoute(base, policies[size].backend, rank == 0)
+    return normal, routes
+
+
 def _mega_moe_ops():
     """Resolve (mega_moe, get_symm_buffer_for_mega_moe).
 
@@ -52,6 +115,8 @@ def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35
     so its routing geometry and graph-bound pointers persist across target
     forwards. Layers of each model reuse their model's registration.
     """
+    if getattr(state, "pod_route", None) is not None:
+        return state.pod_route.buffer
     dispatcher = getattr(layer, "dispatcher", None)
     buffer = getattr(dispatcher, "_mega_moe_symm_buffer", None)
     if buffer is not None:
