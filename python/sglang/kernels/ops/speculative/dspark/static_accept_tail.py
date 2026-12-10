@@ -50,7 +50,6 @@ def _static_accept_tail_kernel(
     NSPLIT: tl.constexpr,
     HAS_SIM: tl.constexpr,
     HAS_PARTS: tl.constexpr,
-    NEED_TARGET: tl.constexpr,
     HAS_GATED: tl.constexpr,
 ):
     row = tl.program_id(0).to(tl.int64)
@@ -61,14 +60,12 @@ def _static_accept_tail_kernel(
     drafts = tl.load(
         candidates_ptr + row * cand_stride + 1 + offs, mask=in_draft, other=-1
     )
-    if NEED_TARGET:
+    if not HAS_SIM:
         targets = tl.load(target_ptr + row * T + offs, mask=in_draft, other=-2)
         eq = (drafts == targets) & in_draft
-        num_correct = tl.min(tl.where(eq, BLOCK_T, offs), 0)
-    if HAS_SIM:
-        correct = tl.load(sim_ptr).to(tl.int32)
+        correct = tl.min(tl.where(eq, BLOCK_T, offs), 0).to(tl.int32)
     else:
-        correct = num_correct.to(tl.int32)
+        correct = tl.load(sim_ptr).to(tl.int32)
     if HAS_PARTS:
         # _simulated_bonus_row_select_kernel's reduction.
         s = tl.arange(0, NSPLIT)
@@ -99,7 +96,7 @@ def _static_accept_tail_kernel(
 def static_accept_tail(
     *,
     candidates: torch.Tensor,
-    target_predict: torch.Tensor,
+    target_predict: Optional[torch.Tensor],
     seq_lens: torch.Tensor,
     verify_lens: torch.Tensor,
     gate: torch.Tensor,
@@ -114,10 +111,13 @@ def static_accept_tail(
     gated_commit_lens_out: Optional[torch.Tensor] = None,
 ) -> None:
     """``candidates`` [bs, T] (anchor + drafts), ``target_predict`` [bs * T] argmax ids,
-    ``bonus_parts`` (part_val [bs, NSPLIT], part_idx, vocab); outputs go to rows [:bs]."""
+    ``bonus_parts`` (part_val [bs, NSPLIT], part_idx, vocab); outputs go to rows [:bs].
+    A simulated length with bonus partials supplies both outputs without argmax ids."""
+    if target_predict is None:
+        assert simulated_correct_len is not None and bonus_parts is not None
     fn = (
         _static_accept_tail_triton
-        if inputs_on_cuda(candidates)
+        if candidates.device.type == "npu" or inputs_on_cuda(candidates)
         else static_accept_tail_torch
     )
     fn(
@@ -150,7 +150,7 @@ def _static_accept_tail_triton(**kw) -> None:
     )
     _static_accept_tail_kernel[(bs,)](
         candidates,
-        kw["target_predict"],
+        kw["target_predict"] if kw["target_predict"] is not None else dummy,
         kw["seq_lens"],
         kw["verify_lens"],
         kw["gate"],
@@ -172,17 +172,15 @@ def _static_accept_tail_triton(**kw) -> None:
         NSPLIT=parts[0].shape[1] if parts is not None else 1,
         HAS_SIM=sim is not None,
         HAS_PARTS=parts is not None,
-        # The argmax ids only decide a length or bonus nothing else supplies.
-        NEED_TARGET=sim is None or parts is None,
         HAS_GATED=gated is not None,
-        num_warps=4,
+        num_warps=1 if candidates.device.type == "npu" else 4,
     )
 
 
 def static_accept_tail_torch(
     *,
     candidates: torch.Tensor,
-    target_predict: torch.Tensor,
+    target_predict: Optional[torch.Tensor],
     seq_lens: torch.Tensor,
     verify_lens: torch.Tensor,
     gate: torch.Tensor,
@@ -199,21 +197,26 @@ def static_accept_tail_torch(
     """Reference: the same outputs from per-row torch ops (CPU or GPU)."""
     bs, T = candidates.shape
     gamma = T - 1
-    target = target_predict.view(bs, T)
-    matches = (candidates[:, 1:] == target[:, :gamma]).to(torch.int32)
-    num_correct = matches.cumprod(dim=1).sum(dim=1).to(torch.int32)
-    rows = torch.arange(bs, device=candidates.device)
     if simulated_correct_len is not None:
-        correct = simulated_correct_len.repeat(bs).to(torch.int32)
+        correct = simulated_correct_len.expand(bs).to(torch.int32)
     else:
-        correct = num_correct
+        assert target_predict is not None
+        target = target_predict.view(bs, T)
+        matches = (candidates[:, 1:] == target[:, :gamma]).to(torch.int32)
+        correct = matches.cumprod(dim=1).sum(dim=1).to(torch.int32)
     if bonus_parts is not None:
         part_val, part_idx, vocab = bonus_parts
         bonus = simulated_bonus_select_partials(
             part_val=part_val[:bs], part_idx=part_idx[:bs], vocab=vocab
         )
     else:
-        bonus = target[rows, correct.long()].to(torch.int64)
+        assert target_predict is not None
+        bonus = (
+            target_predict.view(bs, T)
+            .gather(1, correct.long()[:, None])
+            .squeeze(1)
+            .to(torch.int64)
+        )
     commit = correct + 1
     new_seq = seq_lens[:bs] + commit.to(seq_lens.dtype)
     correct_len_out[:bs].copy_(correct)

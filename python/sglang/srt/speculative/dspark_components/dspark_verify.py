@@ -888,14 +888,18 @@ class DsparkVerifyEpilogue:
         """The greedy ``_accept`` and gated commit lengths in one launch; under
         simulate_fold the bonus select runs in the tail."""
         bs = candidates.shape[0]
-        # Under simulate_fold the tail does not read the argmax; it still runs as served.
-        target_predict = sampling_argmax(logits).view(-1)
-        bonus_parts = None
+        target_predict = (
+            None
+            if self.simulate_fold and logits.device.type == "npu"
+            else sampling_argmax(logits).view(-1)
+        )
         if self.simulate_fold:
             bonus_parts = (
                 *simulated_bonus_partials_graph(**self._sim_bonus_args(logits, bs)),
                 logits.shape[1],
             )
+        else:
+            bonus_parts = None
         self._log_accept_tail(bs)
         static_accept_tail(
             candidates=candidates,
@@ -932,10 +936,13 @@ class DsparkVerifyEpilogue:
 
     def _log_accept_tail(self, bs: int) -> None:
         """Once per captured batch size, from the branch that launches the kernel."""
+        device_module = (
+            torch.npu if self.correct_len_buf.device.type == "npu" else torch.cuda
+        )
         if (
             bs in self._accept_tail_logged
-            or not torch.cuda.is_available()
-            or not torch.cuda.is_current_stream_capturing()
+            or not device_module.is_available()
+            or not device_module.is_current_stream_capturing()
         ):
             return
         self._accept_tail_logged.add(bs)
@@ -1103,15 +1110,31 @@ class DsparkVerifyEpilogue:
         self, *, candidates, logits, draft_tokens, seq_lens, cutoff_verify_lens=None
     ) -> torch.Tensor:
         bs = candidates.shape[0]
+        target_predict = None
+        if (
+            logits.device.type == "npu"
+            and self.simulated_correct_len is not None
+            and not self.simulate_fold
+        ):
+            target_predict = sampling_argmax(logits)
         correct_len, bonus, cap_trim_lens = AcceptGreedy.execute(
             candidates=candidates,
             target_logits=logits,
             verify_num_draft_tokens=self.stride,
             cutoff_verify_lens=cutoff_verify_lens,
+            target_predict=target_predict,
         )
         if self.simulate_fold:
             # Before the TP broadcast in build_accept_outs: every rank commits rank 0's draw.
             bonus = self.sim_bonus(logits, bs).to(bonus.dtype).view_as(bonus)
+        elif target_predict is not None:
+            # Each simulated bonus is already in the table of per-verify-row ids.
+            bonus = (
+                target_predict.view(bs, self.stride)
+                .index_select(1, self.simulated_correct_len)
+                .to(bonus.dtype)
+                .view_as(bonus)
+            )
         accept = build_accept_outs(
             correct_len=correct_len,
             bonus=bonus,
@@ -1123,7 +1146,9 @@ class DsparkVerifyEpilogue:
             tp_sync=self._tp_sync,
             sync_site=SpecTpSyncSite.DSPARK_ACCEPT_GRAPH,
             simulated_correct_len=self.simulated_correct_len,
-            target_logits=None if self.simulate_fold else logits,
+            target_logits=(
+                None if self.simulate_fold or target_predict is not None else logits
+            ),
             out=self.read_accept(bs),
             block_accept_lens_out=self.read_block_accept_lens(bs),
         )
