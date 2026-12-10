@@ -2290,8 +2290,10 @@ class Envs:
     SGLANG_NPU_EXPERIMENT_DEFER_PREFILL_FENCE = EnvBool(False)
     SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE = EnvBool(False)
     # Start NPU MemFabric Engram host-table lookups on a side stream before
-    # layer 0. Off by default: pre-staging every Engram layer holds extra HBM
-    # across the front layers and contends with compute for AIV cores.
+    # layer 0. Decode/verify also runs the engram hash kernel on that stream
+    # ahead of the gathers. Off by default: pre-staging every Engram layer
+    # holds extra HBM across the front layers and contends with compute for
+    # AIV cores.
     SGLANG_NPU_ENGRAM_OFFLOAD_PREFETCH = EnvBool(False)
     # Fused triton encode + staged-row dequant around the vendor entry_gather
     # (A5 e4m3 codes; see engram_offload_lookup.py). Set false to restore the

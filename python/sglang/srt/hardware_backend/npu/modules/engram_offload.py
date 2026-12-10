@@ -607,7 +607,15 @@ class NpuEngramOffloadBackend:
         stream = self._manager.prefetch_stream()
         current = torch.npu.current_stream()
         if current is stream:
-            return False
+            # Already on the prefetch stream: the model moved the hash onto
+            # it and chains this launch behind the hash kernel inside its
+            # stream context, so the ordering is implicit and there is
+            # nothing to fork from. The layer's gather() still joins through
+            # the recorded event below.
+            out = self._gather_now(indices)
+            event = stream.record_event()
+            self._pending = (out, event, tuple(indices.shape))
+            return True
         # The hash ids come from the main stream (they may be a fresh slice).
         stream.wait_stream(current)
         with torch.npu.stream(stream):
@@ -615,6 +623,15 @@ class NpuEngramOffloadBackend:
             event = stream.record_event()
         self._pending = (out, event, tuple(indices.shape))
         return True
+
+    def prefetch_stream(self) -> torch.npu.Stream:
+        """The shared side stream, which the model also hashes on.
+
+        Exposed so the model can run the engram hash kernel ahead of the
+        layer gathers on the same stream (decode/verify); prefetch() called
+        from inside that stream context takes the on-stream branch above.
+        """
+        return self._manager.prefetch_stream()
 
     def _gather_now(self, indices: torch.Tensor) -> torch.Tensor:
         assert self._finalized, "engram offload rows are not flushed yet"
