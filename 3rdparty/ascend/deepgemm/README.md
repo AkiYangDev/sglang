@@ -97,7 +97,8 @@ To use the CANN draft instead, replace the last argument with:
 
 For DeepSeek V4.1 Flash target Decode on eight Ascend 950 hosts with eight
 NPUs each, use TP64, attention DP64, and EP64 with matching rank order, CP1,
-384 physical routed experts, top-6, and the fused shared expert. Build the
+384 logical routed experts, top-6, and the fused shared expert. The upstream
+EP64 bucket policy applies when there are 384 physical slots. Build the
 `deep_gemm` provider with both the SGLang shared-expert ABI and POD/URMA support.
 For this integration, use [DeepGEMM-Ascend PR #37 at `625c3524`](https://github.com/baimangmang3/DeepGEMM-Ascend-public/pull/37/commits/625c3524ef581862e0da5768a2abf05a34c3c377).
 
@@ -133,6 +134,11 @@ lands in the 512-row bucket.
 
 For **EP32**, use four Ascend 950 hosts with eight NPUs each, TP32/DP32/EP32
 with matching rank order, and the same model geometry and provider build.
+Both 384 physical slots and layouts with redundant slots are supported. For
+example, `--ep-num-redundant-experts 0` uses 384 slots, and
+`--ep-num-redundant-experts 32` uses 416. Each physical layout must divide
+evenly across EP ranks. The offline Decode launcher accepts
+`EP_NUM_REDUNDANT_EXPERTS=0` or `EP_NUM_REDUNDANT_EXPERTS=32` and defaults to 32.
 `rank_hosts` has 32 entries. V5 also requires 32 physical `union_port_ids`
 in four contiguous blocks of eight. Add an `ep32_routes` object mapping
 per-rank token row counts to `v0` or `v5`. For example, the following entry
@@ -144,8 +150,15 @@ can be added to the topology JSON alongside the actual rank mappings:
 
 This example is a candidate for A/B testing on EP32. EP32 uses MTE when
 `ep32_routes` is absent or empty, when a bucket is missing from the map, or
-when the ranks disagree on the input row count. The upstream EP64 policy
-continues to control EP64 independently of `ep32_routes`.
+when the ranks disagree on the input row count. For EP64 with redundant slots,
+set `ep64_routes` explicitly using the same format. Keep the number of redundant
+slots the same in both arms of a Combine A/B.
+
+For an active MXFP8 handoff, MegaMHC selects the destination before writing
+the activation and its scales. MegaGate and MegaMoE reuse that workspace for
+the same rows, including V5. Check the replay trace for the selected Combine
+kernel and verify that staging does not add a second activation quantization
+or copies of the activation and scales into that workspace.
 
 Rank 0 logs `DeepGEMM POD Decode launch backend=v5 rows=512` on the first
 host launch for that backend and shape. For graphs this can be the capture

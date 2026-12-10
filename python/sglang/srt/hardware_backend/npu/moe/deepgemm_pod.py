@@ -1,5 +1,6 @@
 """Prepare and select the DeepGEMM POD Decode Combine workspaces."""
 
+import logging
 from collections import Counter
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
@@ -9,6 +10,7 @@ if TYPE_CHECKING:
     from sglang.srt.model_executor.forward_mode import ForwardMode
 
 PodBackend = Literal["v0", "v5"]
+logger = logging.getLogger(__name__)
 
 
 class DecodePodRoute(NamedTuple):
@@ -19,6 +21,8 @@ class DecodePodRoute(NamedTuple):
 
 _HOST_RANKS = 8
 _LL_MAX_ROWS = 4096
+# DeepGEMM's registered physical expert limit includes redundant slots.
+_MAX_PHYSICAL_EXPERTS = 1024
 
 
 def select_decode_pod_route(
@@ -26,6 +30,8 @@ def select_decode_pod_route(
     rows: int,
     forward_mode: "ForwardMode",
     ep_size: int,
+    *,
+    staged_route: DecodePodRoute | None = None,
 ) -> DecodePodRoute | None:
     route = routes.get(rows)
     if route is None or not (
@@ -34,22 +40,24 @@ def select_decode_pod_route(
         return None
     # A Decode graph publishes the padded bucket on every rank. Eager steps
     # with unequal or unavailable EP-aligned counts all use the MTE buffer.
-    return route if get_uniform_dp_token_rows(ep_size) == rows else None
+    if route is staged_route or get_uniform_dp_token_rows(ep_size) == rows:
+        return route
+    return None
 
 
-def _parse_ep32_routes(routes: object) -> dict[int, PodBackend]:
+def _parse_routes(routes: object, name: str) -> dict[int, PodBackend]:
     if not isinstance(routes, dict):
-        raise ValueError("DeepGEMM POD ep32_routes must map row counts to v0 or v5")
+        raise ValueError(f"DeepGEMM POD {name} must map row counts to v0 or v5")
     result = {}
     for key, backend in routes.items():
         try:
             rows = int(key)
         except (ValueError, TypeError) as exc:
-            raise ValueError(f"Invalid DeepGEMM POD EP32 row count {key!r}") from exc
+            raise ValueError(f"Invalid DeepGEMM POD {name} row count {key!r}") from exc
         if str(rows) != key or not 1 <= rows <= _LL_MAX_ROWS:
-            raise ValueError(f"Invalid DeepGEMM POD EP32 row count {key!r}")
+            raise ValueError(f"Invalid DeepGEMM POD {name} row count {key!r}")
         if backend not in ("v0", "v5"):
-            raise ValueError(f"Invalid DeepGEMM POD EP32 backend for {rows} rows")
+            raise ValueError(f"Invalid DeepGEMM POD {name} backend for {rows} rows")
         result[rows] = backend
     return result
 
@@ -83,16 +91,17 @@ def prepare_decode_pod(model, device, topology):
         raise ValueError(
             "DeepGEMM POD topology must contain rank_hosts and union_port_ids"
         )
-    ep32_routes = (
-        _parse_ep32_routes(topology.get("ep32_routes", {})) if ep_size == 32 else {}
+    route_key = f"ep{ep_size}_routes"
+    explicit_routes = (
+        _parse_routes(topology[route_key], route_key) if route_key in topology else None
     )
-    if ep_size == 32 and not ep32_routes:
+    if explicit_routes == {} or (ep_size == 32 and explicit_routes is None):
         return
 
     rank_hosts = topology.get("rank_hosts")
     union_port_ids = topology.get("union_port_ids")
     _check_topology_mapping(rank_hosts, ep_size, "rank_hosts")
-    if ep_size == 64 or "v5" in ep32_routes.values():
+    if explicit_routes is None or "v5" in explicit_routes.values():
         _check_topology_mapping(union_port_ids, ep_size, "union_port_ids")
         if any(
             len(set(union_port_ids[i : i + _HOST_RANKS])) != 1
@@ -130,19 +139,16 @@ def prepare_decode_pod(model, device, topology):
         )
         capacity = dispatcher._fused_buffer_capacity
         decode_capacity = dispatcher._fused_decode_capacity
-        key = (group, geometry, capacity, decode_capacity)
+        logical_experts = moe.config.n_routed_experts
+        key = (group, logical_experts, geometry, capacity, decode_capacity)
         if key not in prepared:
-            if geometry != (384, 6, 5120, 2304):
-                continue
-            max_rows = min(capacity, decode_capacity, _LL_MAX_ROWS)
-            if ep_size == 32:
-                policies = {
-                    rows: backend
-                    for rows, backend in ep32_routes.items()
-                    if rows <= max_rows
-                }
-            else:
-                policies = _ep64_routes(config, max_rows)
+            policies = _routes_for_layer(
+                ep_size,
+                logical_experts,
+                config,
+                explicit_routes,
+                min(capacity, decode_capacity, _LL_MAX_ROWS),
+            )
             prepared[key] = (
                 prepare_deepgemm_pod_workspace(
                     group,
@@ -156,10 +162,44 @@ def prepare_decode_pod(model, device, topology):
                 if policies
                 else (None, {})
             )
+            if dispatcher.ep_rank == 0:
+                logger.info(
+                    "DeepGEMM POD Decode EP%d logical_experts=%d physical_experts=%d buckets=%s%s",
+                    ep_size,
+                    logical_experts,
+                    config.num_experts,
+                    policies,
+                    " (MTE only)" if not policies else "",
+                )
         base, routes = prepared[key]
         if routes:
             dispatcher._mega_moe_symm_buffer = base
             dispatcher._deepgemm_pod_routes = routes
+
+
+def _routes_for_layer(ep_size, logical_experts, config, explicit_routes, max_rows):
+    physical_experts = config.num_experts
+    if (
+        logical_experts != 384
+        or (config.top_k, config.hidden_size, config.intermediate_size_per_partition)
+        != (6, 5120, 2304)
+        or not logical_experts <= physical_experts <= _MAX_PHYSICAL_EXPERTS
+        or physical_experts % ep_size
+    ):
+        return {}
+    if explicit_routes is not None:
+        return {
+            rows: backend
+            for rows, backend in explicit_routes.items()
+            if rows <= max_rows
+        }
+    # The upstream EP64 policy is measured for 384 physical slots. A layout
+    # with replicas can opt in by supplying its own measured bucket map.
+    return (
+        _ep64_routes(config, max_rows)
+        if ep_size == 64 and physical_experts == 384
+        else {}
+    )
 
 
 def _ep64_routes(config, max_rows):

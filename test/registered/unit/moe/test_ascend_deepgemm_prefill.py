@@ -104,14 +104,91 @@ class TestDeepGemmPrefill(unittest.TestCase):
                     )
 
     def test_pod_ep32_route_config_maps_rows_to_an_explicit_backend(self):
-        self.assertEqual(deepgemm_pod._parse_ep32_routes({}), {})
+        self.assertEqual(deepgemm_pod._parse_routes({}, "ep32_routes"), {})
         self.assertEqual(
-            deepgemm_pod._parse_ep32_routes({"32": "v0", "1024": "v5"}),
+            deepgemm_pod._parse_routes({"32": "v0", "1024": "v5"}, "ep32_routes"),
             {32: "v0", 1024: "v5"},
         )
         for config in ({"0": "v0"}, {"4097": "v5"}, {"32": "auto"}, {"3.5": "v5"}):
             with self.subTest(config=config), self.assertRaises(ValueError):
-                deepgemm_pod._parse_ep32_routes(config)
+                deepgemm_pod._parse_routes(config, "ep32_routes")
+
+    def test_pod_keeps_physical_slots_for_both_expert_layouts(self):
+        from sglang.srt.layers.moe.token_dispatcher import ascend_ops
+
+        topology = {
+            "rank_hosts": [rank // 8 for rank in range(32)],
+            "union_port_ids": [rank // 8 + 10 for rank in range(32)],
+            "ep32_routes": {"32": "v0", "512": "v5", "2048": "v5"},
+        }
+        parallel = SimpleNamespace(
+            moe_ep_group=SimpleNamespace(world_size=32),
+            attn_dp_size=32,
+            attn_tp_size=1,
+            attn_cp_size=1,
+            attn_dp_rank=0,
+        )
+        for physical in (384, 416):
+            dispatcher = Mock(spec=ascend_ops.AscendOpsDispatcher)
+            dispatcher.ep_size = 32
+            dispatcher.ep_rank = 0
+            dispatcher._fused_group = object()
+            dispatcher._fused_buffer_capacity = 4096
+            dispatcher._fused_decode_capacity = 1024
+            dispatcher.moe_ascend_ops_config = AscendOpsConfig(
+                prefill="fused_op", decode="fused_op", fused_op_provider="deepgemm"
+            )
+            config = SimpleNamespace(
+                num_experts=physical,
+                top_k=6,
+                hidden_size=5120,
+                intermediate_size_per_partition=2304,
+            )
+            layer = SimpleNamespace(
+                _fuse_ascend_shared_expert=True,
+                config=SimpleNamespace(n_routed_experts=384),
+                experts=SimpleNamespace(
+                    dispatcher=dispatcher, moe_runner_config=config
+                ),
+            )
+            model = SimpleNamespace(modules=lambda: [layer])
+            normal = object()
+            routes = {512: deepgemm_pod.DecodePodRoute(object(), "v5", True)}
+            with (
+                self.subTest(physical=physical),
+                patch("sglang.srt.runtime_context.get_parallel", return_value=parallel),
+                patch.object(
+                    mega_moe,
+                    "prepare_deepgemm_pod_workspace",
+                    return_value=(normal, routes),
+                ) as prepare,
+            ):
+                deepgemm_pod.prepare_decode_pod(model, "cpu", topology)
+                prepare.assert_called_once_with(
+                    dispatcher._fused_group,
+                    "cpu",
+                    config,
+                    4096,
+                    {32: "v0", 512: "v5"},
+                    topology["rank_hosts"],
+                    topology["union_port_ids"],
+                )
+                self.assertIs(dispatcher._deepgemm_pod_routes, routes)
+
+    def test_pod_ep64_replicas_require_an_explicit_bucket_map(self):
+        config = SimpleNamespace(
+            num_experts=448,
+            top_k=6,
+            hidden_size=5120,
+            intermediate_size_per_partition=2304,
+        )
+        self.assertEqual(
+            deepgemm_pod._routes_for_layer(64, 384, config, None, 1024), {}
+        )
+        self.assertEqual(
+            deepgemm_pod._routes_for_layer(64, 384, config, {512: "v5"}, 1024),
+            {512: "v5"},
+        )
 
     def test_pod_ep32_topology_uses_four_groups_of_eight(self):
         mapping = [rank // 8 for rank in range(32)]

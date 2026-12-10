@@ -1645,15 +1645,18 @@ class DeepseekV2MoE(nn.Module):
             dispatcher = getattr(self.experts, "dispatcher", None)
             pod_routes = getattr(dispatcher, "_deepgemm_pod_routes", None)
             if pod_routes:
+                from sglang.srt.hardware_backend.npu.dsv4.mxfp8_handoff import take
                 from sglang.srt.hardware_backend.npu.moe.deepgemm_pod import (
                     select_decode_pod_route,
                 )
 
+                staged = take(hidden_states, routed=True)
                 pod_route = select_decode_pod_route(
                     pod_routes,
                     hidden_states.shape[0],
                     forward_batch.forward_mode,
                     dispatcher.ep_size,
+                    staged_route=staged.pod_route if staged is not None else None,
                 )
         if hidden_states.shape[0] > 0:
             if _is_npu:
