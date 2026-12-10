@@ -74,6 +74,7 @@ class Mxfp8Handoff(NamedTuple):
     # The ``SymmBuffer`` these views belong to; None for a scratch pair.
     buffer: Any = None
     pod_route: DecodePodRoute | None = None
+    gate: Any = None
 
     def covers(self, rows: int, hidden: int) -> bool:
         return (

@@ -328,13 +328,20 @@ def npu_mega_moe_handoff_of(
         return None
 
     def produce(rows: torch.Tensor, forward_batch: Optional[ForwardBatch] = None):
-        return mxfp8_handoff.mega_moe_destination(
+        handoff = mxfp8_handoff.mega_moe_destination(
             mlp,
             rows.shape[0],
             forward_mode=(
                 forward_batch.forward_mode if forward_batch is not None else None
             ),
         )
+
+        if handoff is not None and envs.SGLANG_NPU_DSV41_MEGA_MHC_GATE.get():
+            from sglang.srt.layers.moe.mega_gate import prepare_mega_mhc_gate
+
+            gate = prepare_mega_mhc_gate(mlp, rows, handoff.buffer, forward_batch)
+            handoff = handoff._replace(gate=gate)
+        return handoff
 
     return produce
 
@@ -959,7 +966,11 @@ def _can_use_mega_mhc(cfg: HcConfig) -> bool:
         try:
             import deep_gemm
 
-            return deep_gemm.get_num_sms() == 32
+            get_mhc_cores = getattr(deep_gemm, "get_mega_mhc_num_ai_cores", None)
+            return (
+                get_mhc_cores() > 0 if get_mhc_cores is not None
+                else deep_gemm.get_num_sms() == 32
+            )
         except Exception:
             return False
     if not envs.SGLANG_OPT_DSV41_MEGA_MHC_PREFILL.get():
@@ -1087,6 +1098,7 @@ def _post_fusion(
             y_gemm_sf=gemm_sf,
             y_routed_sf=routed_sf,
             moe_input=None if moe_input is None else moe_input.views(),
+            gate=None if handoff is None else handoff.gate,
         )
         if handoff is not None:
             # The pair is delivered on the rows tensor, not through HcQuantized:

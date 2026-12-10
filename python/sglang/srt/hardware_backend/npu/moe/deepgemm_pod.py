@@ -4,6 +4,9 @@ import logging
 from collections import Counter
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
+import torch
+import torch.distributed as dist
+
 from sglang.srt.layers.dp_attention import get_uniform_dp_token_rows
 
 if TYPE_CHECKING:
@@ -75,6 +78,21 @@ def _check_topology_mapping(mapping: object, ep_size: int, name: str) -> None:
         )
 
 
+def _pod_supported_on_all_ranks(group, device):
+    from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
+        get_deepgemm_ascend,
+        get_deepgemm_mte_num_ai_cores,
+    )
+
+    # Every rank must make the same decision before allocating an URMA workspace.
+    provider = get_deepgemm_ascend()
+    override = get_deepgemm_mte_num_ai_cores()
+    local_supported = provider.get_num_sms() >= 32 and override in (None, 32)
+    supported = torch.tensor(int(local_supported), device=device, dtype=torch.int32)
+    dist.all_reduce(supported, op=dist.ReduceOp.MIN, group=group)
+    return bool(supported.item())
+
+
 def prepare_decode_pod(model, device, topology):
     """Allocate in model order, before graph warmup or the first writer."""
     from sglang.srt.hardware_backend.npu.moe.mega_moe import (
@@ -112,6 +130,7 @@ def prepare_decode_pod(model, device, topology):
             )
 
     prepared = {}
+    pod_by_group = {}
     for moe in model.modules():
         if not getattr(moe, "_fuse_ascend_shared_expert", False):
             continue
@@ -149,6 +168,17 @@ def prepare_decode_pod(model, device, topology):
                 explicit_routes,
                 min(capacity, decode_capacity, _LL_MAX_ROWS),
             )
+            if policies:
+                if group not in pod_by_group:
+                    pod_by_group[group] = _pod_supported_on_all_ranks(group, device)
+                if not pod_by_group[group]:
+                    policies = {}
+                    if dispatcher.ep_rank == 0:
+                        logger.info(
+                            "DeepGEMM Decode EP%d using MTE: POD/URMA requires "
+                            "32 active AICs on every rank and no smaller core override",
+                            ep_size,
+                        )
             prepared[key] = (
                 prepare_deepgemm_pod_workspace(
                     group,

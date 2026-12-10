@@ -93,22 +93,54 @@ To use the CANN draft instead, replace the last argument with:
 --speculative-moe-ascend-ops-config '{"prefill":"alltoallv","decode":"low_latency","fused_op_provider":"cann"}'
 ```
 
+### Provider build for 28-AIC and POD Decode
+
+Use [DeepGEMM-Ascend PR #37 at `58c227b`](https://github.com/baimangmang3/DeepGEMM-Ascend-public/pull/37/commits/58c227b6ff2ec1006cc86550c0b6f741d1d90bc7). This provider includes the [upstream MegaMoE core-count policy](https://github.com/deepseek-ai/DeepGEMM-Ascend/pull/55).
+
+```bash
+git clone --branch npu/sglang-decode-shared-post-scale https://github.com/AkiYangDev/DeepGEMM-Ascend.git
+cd DeepGEMM-Ascend
+git checkout --detach 58c227b6ff2ec1006cc86550c0b6f741d1d90bc7
+git submodule update --init --recursive
+python -m pip install --no-build-isolation --no-deps .
+```
+
+### Decode on 28-AIC Ascend 950DT
+
+Configure the same core count across the EP group. MTE low-latency MegaMoE
+defaults to 20 AICs on a 28-AIC device. The normal mode defaults to 28.
+Set `SGLANG_NPU_DEEPGEMM_MEGA_MOE_NUM_AI_CORES=28` for a same-load A/B.
+Unset it or use `0` for the provider default. If a POD topology is configured,
+the worker checks all ranks before registration and uses MTE when a rank
+exposes fewer than 32 AICs or a smaller count is requested.
+
+MegaMHC selects a 24-AIC geometry on these devices. To opt into the single
+MegaMHC + MegaGate launch for target Verify, set these variables before the
+worker starts. That launch supports 32 rows per rank with 384 logical experts,
+top-6, shared-expert fusion, and real non-hash text routing.
+
+```bash
+export SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT=1
+export SGLANG_OPT_DEEPGEMM_MEGA_GATE=1
+export SGLANG_OPT_NPU_MHC_MXFP8_HANDOFF=1
+export SGLANG_NPU_DSV41_MEGA_MHC_GATE=1
+unset SGLANG_SIMULATE_UNIFORM_EXPERTS SGLANG_SIMULATE_ROUND_ROBIN_EXPERTS
+```
+
+For DSpark3 this covers Target Verify at per-DP BS8. Use the fused symbol
+`mega_mhc_gate_kernel` in the device profile as the hit marker. To check MegaMoE
+core count, inspect the `mega_moe_impl` template arguments in the loaded JIT
+source or the demangled device kernel symbol. The selected AIC count follows
+the interleaved-weight flag. Validate the 512- and 1024-row buckets for MTE
+separately from the 32-row gate fusion.
+
 ### POD/URMA Decode (opt-in)
 
 For DeepSeek V4.1 Flash target Decode on eight Ascend 950 hosts with eight
 NPUs each, use TP64, attention DP64, and EP64 with matching rank order, CP1,
 384 logical routed experts, top-6, and the fused shared expert. The upstream
-EP64 bucket policy applies when there are 384 physical slots. Build the
-`deep_gemm` provider with both the SGLang shared-expert ABI and POD/URMA support.
-For this integration, use [DeepGEMM-Ascend PR #37 at `625c3524`](https://github.com/baimangmang3/DeepGEMM-Ascend-public/pull/37/commits/625c3524ef581862e0da5768a2abf05a34c3c377).
-
-```bash
-git clone --branch npu/sglang-decode-shared-post-scale https://github.com/AkiYangDev/DeepGEMM-Ascend.git
-cd DeepGEMM-Ascend
-git checkout --detach 625c3524ef581862e0da5768a2abf05a34c3c377
-git submodule update --init --recursive
-python -m pip install --no-build-isolation --no-deps .
-```
+EP64 bucket policy applies when there are 384 physical slots. POD/URMA requires
+32 active AICs on every rank and uses the provider built above.
 
 Set `SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT=1` and point
 `SGLANG_NPU_DEEPGEMM_POD_TOPOLOGY` at the same JSON configuration on every

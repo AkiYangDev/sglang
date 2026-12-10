@@ -14,6 +14,8 @@ from typing import TYPE_CHECKING, NamedTuple
 import torch
 import torch.distributed as dist
 
+from sglang.srt.environ import envs
+
 if TYPE_CHECKING:
     from sglang.srt.layers.moe.moe_runner.base import MoeRunnerConfig
     from sglang.srt.layers.moe.token_dispatcher.ascend_ops import _MegaMoEState
@@ -102,6 +104,31 @@ def get_deepgemm_ascend() -> ModuleType:
     ):
         raise RuntimeError("The installed DeepGEMM lacks the Ascend MegaMoE API")
     return deep_gemm
+
+
+@lru_cache(maxsize=1)
+def get_deepgemm_mte_num_ai_cores() -> int | None:
+    """Resolve the launch override once per worker during setup/capture."""
+    requested = envs.SGLANG_NPU_DEEPGEMM_MEGA_MOE_NUM_AI_CORES.get()
+    if requested == 0:
+        return None
+
+    provider = get_deepgemm_ascend()
+    available = min(32, provider.get_num_sms())
+    if not 0 < requested <= available or requested % 2:
+        raise ValueError(
+            "SGLANG_NPU_DEEPGEMM_MEGA_MOE_NUM_AI_CORES must be zero or a "
+            f"positive even integer up to {available}, got {requested}"
+        )
+    native_launch = provider._C.fp8_fp4_mega_moe
+    if (
+        "num_ai_cores" not in signature(provider.fp8_fp4_mega_moe).parameters
+        or "num_ai_cores" not in (native_launch.__doc__ or "")
+    ):
+        raise RuntimeError(
+            "DeepGEMM MegaMoE core override requires a provider built with num_ai_cores"
+        )
+    return requested
 
 
 @lru_cache(maxsize=1)
@@ -294,6 +321,10 @@ def run_deepgemm_mega_moe(
     pod_route = getattr(state, "pod_route", None)
     if pod_route is not None:
         shared_args["combine_urma"] = True
+    else:
+        num_ai_cores = get_deepgemm_mte_num_ai_cores()
+        if num_ai_cores is not None:
+            shared_args["num_ai_cores"] = num_ai_cores
 
     def run_tile(tile_input, tile_ids, tile_weights, tile_output) -> None:
         _stage_tile(tile_input, tile_ids, tile_weights, sym_buffer)

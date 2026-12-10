@@ -2289,6 +2289,9 @@ class Envs:
     SGLANG_NPU_EXPERIMENT_DEEPGEMM_PREFILL_TILING = EnvBool(False)
     SGLANG_NPU_EXPERIMENT_DEFER_PREFILL_FENCE = EnvBool(False)
     SGLANG_NPU_DEEPGEMM_POD_TOPOLOGY = EnvJSON(None)
+    # Zero delegates MTE launch size to the DeepGEMM provider.
+    SGLANG_NPU_DEEPGEMM_MEGA_MOE_NUM_AI_CORES = EnvInt(0)
+    SGLANG_NPU_DSV41_MEGA_MHC_GATE = EnvBool(False)
     SGLANG_NPU_ENGRAM_DECODE_COLUMN_EXCHANGE = EnvBool(False)
     # Start NPU MemFabric Engram host-table lookups on a side stream before
     # layer 0. Off by default: pre-staging every Engram layer holds extra HBM

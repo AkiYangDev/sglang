@@ -1641,16 +1641,19 @@ class DeepseekV2MoE(nn.Module):
         routing = None
         gate_buf = None
         pod_route = None
+        staged = None
         if _is_npu and forward_batch is not None:
             dispatcher = getattr(self.experts, "dispatcher", None)
             pod_routes = getattr(dispatcher, "_deepgemm_pod_routes", None)
-            if pod_routes:
+            if pod_routes or envs.SGLANG_NPU_DSV41_MEGA_MHC_GATE.get():
                 from sglang.srt.hardware_backend.npu.dsv4.mxfp8_handoff import take
+
+                staged = take(hidden_states, routed=True)
+            if pod_routes:
                 from sglang.srt.hardware_backend.npu.moe.deepgemm_pod import (
                     select_decode_pod_route,
                 )
 
-                staged = take(hidden_states, routed=True)
                 pod_route = select_decode_pod_route(
                     pod_routes,
                     hidden_states.shape[0],
@@ -1662,6 +1665,7 @@ class DeepseekV2MoE(nn.Module):
             if _is_npu:
                 from sglang.srt.layers.moe.mega_gate import (
                     ascend_ops_mega_moe_buffer,
+                    record_mega_gate_in_buffer,
                     run_mega_gate,
                     should_use_mega_gate,
                 )
@@ -1686,9 +1690,18 @@ class DeepseekV2MoE(nn.Module):
                                 capacity = min(capacity, PREFILL_WORKSPACE_TILE_ROWS)
                         if hidden_states.shape[0] > capacity:
                             gate_buf = None
-                    routing = run_mega_gate(
-                        self, hidden_states, input_ids_global, gate_buf, forward_batch
-                    )
+                    if (
+                        staged is not None
+                        and staged.gate is not None
+                        and staged.buffer is gate_buf
+                    ):
+                        routing = record_mega_gate_in_buffer(
+                            gate_buf, hidden_states.shape[0]
+                        )
+                    else:
+                        routing = run_mega_gate(
+                            self, hidden_states, input_ids_global, gate_buf, forward_batch
+                        )
             if (
                 not sbo_enabled_flag
                 and self.num_fused_shared_experts == 0
