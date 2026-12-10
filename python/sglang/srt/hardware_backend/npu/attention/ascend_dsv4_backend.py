@@ -5393,6 +5393,16 @@ class DeepseekV4AscendAttnBackend(
     ) -> None:
         fm = self.forward_metadata
         self._refresh_graph_dsv41_index_page_tables(fm)
+        mode = forward_batch.forward_mode
+        if (
+            self._dsv41_use_paged_mqa(mode, 2)
+            and all(ratio == 2 for ratio in self._dsv41_plain_qli_ratios())
+            and self._dsv41_paged_candidate_ops(mode) is not None
+        ):
+            # Paged C2 and paged C1 candidates/rescorers read the raw final
+            # lengths. No plain QLI, candidate QLI or QSLI table is consumed.
+            fm.dsv41_verify_index_lengths = None
+            return
         bounds = fm.dsv41_verify_index_lengths
         if bounds is not None:
             # Replays overwrite the bucket's buffers before signaling index-ready.
