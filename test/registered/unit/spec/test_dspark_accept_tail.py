@@ -1,5 +1,7 @@
+import sys
 import unittest
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
+from unittest.mock import patch
 
 import msgspec
 import torch
@@ -261,6 +263,41 @@ class TestFusedStaticAcceptTail(CustomTestCase):
             [site for site, _ in sync.calls], [SpecTpSyncSite.DSPARK_ACCEPT_GRAPH] * 3
         )
 
+    def test_fused_tail_writes_block_lengths_and_future_relay(self):
+        candidates, logits, prefix_lens = _greedy_inputs()
+        epilogue = DsparkVerifyEpilogue(
+            max_bs=BS + 2,
+            verify_num_draft_tokens=STRIDE,
+            device="cpu",
+            tp_sync=_NoSiteTpSync(),
+            simulated_correct_len=torch.tensor([1]),
+            fused_accept_tail=True,
+            post_fold=True,
+        )
+        epilogue.block_accept_lens_buf = torch.full((BS + 2,), -17, dtype=torch.int32)
+        epilogue.future_relay = SimpleNamespace(
+            new_seq_lens=torch.full((8,), -17, dtype=torch.int64),
+            output_tokens=torch.full((8,), -17, dtype=torch.int64),
+        )
+        batch = _verify_batch(candidates, prefix_lens)
+        batch.req_pool_indices = torch.tensor([1, 3, 5])
+        epilogue._static_epilogue(_verify_out(logits), batch)
+        result = epilogue.read_accept(BS)
+        torch.testing.assert_close(
+            epilogue.block_accept_lens_buf[:BS], result.commit_lens
+        )
+        torch.testing.assert_close(
+            epilogue.block_accept_lens_buf[BS:],
+            torch.full((2,), -17, dtype=torch.int32),
+        )
+        for actual, values in (
+            (epilogue.future_relay.new_seq_lens, result.new_seq_lens),
+            (epilogue.future_relay.output_tokens, result.bonus),
+        ):
+            expected = torch.full_like(actual, -17)
+            expected[batch.req_pool_indices] = values
+            torch.testing.assert_close(actual, expected)
+
     def test_accept_site_broadcast_keeps_separate_ops_under_simulate_fold(self):
         # A simulated run keeps the separate ops that real serving runs here.
         epilogue = DsparkVerifyEpilogue(
@@ -274,6 +311,40 @@ class TestFusedStaticAcceptTail(CustomTestCase):
         )
         self.assertTrue(epilogue.simulate_fold)
         self.assertFalse(epilogue._serves_accept_tail(BS))
+
+
+class TestNpuStaticAcceptTailSelection(CustomTestCase):
+    def test_npu_default_is_limited_to_arch35_static_dsv41(self):
+        from sglang.srt.environ import envs
+        from sglang.srt.speculative.dspark_components import dspark_worker_v2 as worker
+
+        hardware = ModuleType("sglang.srt.hardware_backend.npu.utils")
+        hardware.is_npu_arch35 = lambda: True
+        with patch.dict(sys.modules, {hardware.__name__: hardware}):
+            with patch.object(worker, "_is_npu", True):
+                with envs.SGLANG_NPU_DSV41_FUSED_ACCEPT_TAIL.override(""):
+                    self.assertTrue(
+                        worker._fused_static_accept_tail_enabled(dsv41_static=True)
+                    )
+                    self.assertFalse(
+                        worker._fused_static_accept_tail_enabled(dsv41_static=False)
+                    )
+                    hardware.is_npu_arch35 = lambda: False
+                    self.assertFalse(
+                        worker._fused_static_accept_tail_enabled(dsv41_static=True)
+                    )
+                    hardware.is_npu_arch35 = lambda: True
+                with envs.SGLANG_NPU_DSV41_FUSED_ACCEPT_TAIL.override(False):
+                    self.assertFalse(
+                        worker._fused_static_accept_tail_enabled(dsv41_static=True)
+                    )
+            with patch.object(worker, "_is_npu", False):
+                for enabled in (False, True):
+                    with envs.SGLANG_DSPARK_FUSED_ACCEPT_TAIL.override(enabled):
+                        self.assertEqual(
+                            worker._fused_static_accept_tail_enabled(dsv41_static=True),
+                            enabled,
+                        )
 
 
 @unittest.skipUnless(torch.cuda.is_available(), "needs CUDA")

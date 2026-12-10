@@ -6,6 +6,8 @@ Run in the serving environment (torch_npu + sgl_kernel_npu installed):
 
 Defaults: B=8, T=4, M=32, V=129280. Both timed paths have the same return
 contract; the baseline deliberately omits the cached target_predict argument.
+The second comparison times the separate accept/FutureMap writes against the
+fused static tail, including block lengths and FutureMap publication.
 The TP observer checks sync-site order and values, not distributed HCCL traffic.
 --cpu-oracle checks the standalone reference fixtures only, not NPU kernels.
 """
@@ -323,6 +325,161 @@ def check_sampled_bonus(args):
     )
 
 
+def check_fused_case(args, simulated_len, initial_gate):
+    from sglang.srt.speculative.dspark_components.dspark_verify import (
+        DsparkVerifyEpilogue,
+    )
+
+    bs, stride, sentinel = args.batch_size, args.stride, -993
+    capacity, pool_size = bs + 3, bs * 2 + 7
+    host = fixture(bs, stride, args.vocab)
+    data = SimpleNamespace(**{k: v.to("npu") for k, v in vars(host).items()})
+    lengths_cpu = torch.arange(bs, dtype=torch.int64) % (stride + 1)
+    req_ids_cpu = torch.arange(bs, dtype=torch.int64) * 2
+    lengths = lengths_cpu.to("npu")
+    req_ids = req_ids_cpu.to("npu")
+    simulated = (
+        torch.tensor([simulated_len], dtype=torch.int64, device="npu")
+        if simulated_len is not None
+        else None
+    )
+
+    def epilogue(fused):
+        epi = DsparkVerifyEpilogue(
+            max_bs=capacity,
+            verify_num_draft_tokens=stride,
+            device="npu",
+            tp_sync=SyncObserver(),
+            simulated_correct_len=simulated,
+            simulate_fold=False,
+            fused_accept_tail=fused,
+            post_fold=True,
+        )
+        epi.block_accept_lens_buf = torch.full(
+            (capacity,), sentinel, dtype=torch.int32, device="npu"
+        )
+        epi.gated_commit_lens_buf.fill_(sentinel)
+        for name in FIELDS:
+            getattr(epi.read_accept(capacity), name).fill_(sentinel)
+        epi.future_relay = SimpleNamespace(
+            new_seq_lens=torch.full(
+                (pool_size,), sentinel, dtype=torch.int64, device="npu"
+            ),
+            output_tokens=torch.full(
+                (pool_size,), sentinel, dtype=torch.int64, device="npu"
+            ),
+        )
+        epi.inject_gate_buf.fill_(initial_gate)
+        return epi
+
+    old_epi, new_epi = epilogue(False), epilogue(True)
+    assert new_epi._serves_accept_tail(bs), "fused path was not enabled"
+
+    def baseline():
+        commit = old_epi._accept(
+            candidates=data.candidates,
+            logits=data.logits,
+            draft_tokens=data.candidates[:, 1:].contiguous(),
+            seq_lens=data.seq_lens,
+        )
+        gated = torch.minimum(commit, lengths.to(torch.int32)) * old_epi.inject_gate_buf
+        # Old static run_static published these two arrays after accepting.
+        old_epi._scatter_future_relay(req_ids, bs)
+        return gated
+
+    def optimized():
+        io = SimpleNamespace(
+            candidates=data.candidates,
+            logits=data.logits,
+            seq_lens=data.seq_lens,
+            req_pool_indices=req_ids,
+        )
+        return new_epi._accept_static_greedy(
+            io, verify_lens=lengths, gate=new_epi.inject_gate_buf, gated=True
+        )
+
+    future_seq = torch.full((pool_size,), sentinel, dtype=torch.int64)
+    future_token = torch.full_like(future_seq, sentinel)
+
+    def validate(old_gated, new_gated, gate):
+        expected = reference(host, simulated_len, None)
+        for epi in (old_epi, new_epi):
+            check_equal(epi.read_accept(bs), expected)
+            for name in FIELDS:
+                assert bool(
+                    (
+                        getattr(epi.read_accept(capacity), name)[bs:].cpu() == sentinel
+                    ).all()
+                ), name
+            torch.testing.assert_close(
+                epi.read_block_accept_lens(bs).cpu(), expected.commit_lens
+            )
+            assert bool((epi.block_accept_lens_buf[bs:].cpu() == sentinel).all())
+        want_gated = torch.minimum(expected.commit_lens, lengths_cpu.int()) * gate
+        torch.testing.assert_close(old_gated.cpu(), want_gated)
+        torch.testing.assert_close(new_gated.cpu(), want_gated)
+        assert bool((new_epi.gated_commit_lens_buf[bs:].cpu() == sentinel).all())
+        # This publication is unconditional in the original implementation:
+        # even verify_lens=0 or gate=0 writes its request's FutureMap slot.
+        future_seq[req_ids_cpu] = expected.new_seq_lens
+        future_token[req_ids_cpu] = expected.bonus
+        for epi in (old_epi, new_epi):
+            torch.testing.assert_close(epi.future_relay.new_seq_lens.cpu(), future_seq)
+            torch.testing.assert_close(
+                epi.future_relay.output_tokens.cpu(), future_token
+            )
+
+    validate(baseline(), optimized(), initial_gate)
+    stream = torch.npu.Stream()
+    torch.npu.synchronize()
+    old_graph, old_gated = capture(baseline, stream)
+    new_graph, new_gated = capture(optimized, stream)
+    validate(old_gated, new_gated, initial_gate)
+
+    # Change the tensors a replay must read, including request-to-FutureMap
+    # destinations. Old slots must survive; newly addressed slots must change.
+    host = fixture(bs, stride, args.vocab, offset=17)
+    host.logits = fixture(bs, stride, args.vocab, offset=7).logits
+    host.seq_lens.add_(37)
+    for key in ("logits", "candidates", "seq_lens"):
+        getattr(data, key).copy_(getattr(host, key))
+    lengths_cpu = lengths_cpu.flip(0)
+    req_ids_cpu = req_ids_cpu + 1
+    lengths.copy_(lengths_cpu)
+    req_ids.copy_(req_ids_cpu)
+    for epi in (old_epi, new_epi):
+        epi.inject_gate_buf.fill_(1 - initial_gate)
+    torch.npu.synchronize()
+    with torch.npu.stream(stream):
+        old_graph.replay()
+        new_graph.replay()
+    stream.synchronize()
+    validate(old_gated, new_gated, 1 - initial_gate)
+    label = f"fused_sim_{simulated_len}_gate_{initial_gate}"
+    old_us = time_graph(old_graph, stream, args.iters, f"verify_tail/separate/{label}")
+    new_us = time_graph(new_graph, stream, args.iters, f"verify_tail/fused/{label}")
+    print(
+        json.dumps(
+            dict(
+                case=label,
+                M=bs * stride,
+                B=bs,
+                T=stride,
+                V=args.vocab,
+                accept_block_future_parity="passed",
+                changed_inputs_replay="passed",
+                padded_sentinels="passed",
+                expected_device_sequence="row_argmax + _static_accept_tail_kernel",
+                expected_accept_tail_launches_per_replay=1,
+                separate_graph_us=old_us,
+                fused_graph_us=new_us,
+                saved_us=old_us - new_us,
+            )
+        ),
+        flush=True,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch-size", type=int, default=8)
@@ -373,6 +530,9 @@ def main():
         for length in lengths:
             for capped in (False, True):
                 check_case(args, length, capped)
+        for length in (None, 0, args.stride - 1):
+            for gate in (0, 1):
+                check_fused_case(args, length, gate)
         check_sampled_bonus(args)
 
 

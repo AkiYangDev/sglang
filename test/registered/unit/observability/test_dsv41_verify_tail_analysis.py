@@ -205,6 +205,23 @@ class TestVerifyTailAnalysis(CustomTestCase):
                 kernels, target_marker="accept_custom", draft_marker="absent"
             )
 
+    def test_fused_accept_tail_is_a_target_marker_without_legacy_finalize(self):
+        kernels = self.load(
+            [
+                gemm(0),
+                event("_row_argmax_kernel", 10),
+                event("_static_accept_tail_kernel", 11, duration=2),
+                event("Embedding", 15, stream=8),
+            ]
+        )
+        result = analysis.analyze(kernels)
+        self.assertEqual(result["target_heads"], 1)
+        row = result["windows"][0]
+        self.assertEqual(row["tail"]["kernel_count"], 2)
+        self.assertEqual(row["tail"]["device_sum_us"], 3)
+        self.assertEqual(row["argmax_count"], 1)
+        self.assertFalse(row["second_argmax_present"])
+
 
 if __name__ == "__main__":
     unittest.main()

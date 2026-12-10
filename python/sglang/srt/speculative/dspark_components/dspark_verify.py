@@ -803,6 +803,9 @@ class DsparkVerifyEpilogue:
         verify_lens = self.verify_lens_buf[:bs]
         folds = self.folds_static_commit
         gated_commit_lens = accept(io, verify_lens=verify_lens, gate=gate, gated=folds)
+        fused_future_relay = (
+            accept == self._accept_static_greedy and self._serves_accept_tail(bs)
+        )
         # Both accept branches leave the ungated commit lengths in commit_lens_buf.
         committed_engram = self._commit_engram_history(
             io.candidates,
@@ -811,7 +814,7 @@ class DsparkVerifyEpilogue:
             verify_lens,
             gate,
         )
-        if self._post_fold:
+        if self._post_fold and not fused_future_relay:
             self._scatter_future_relay(io.req_pool_indices, bs)
         if not folds:
             return committed_engram
@@ -863,12 +866,9 @@ class DsparkVerifyEpilogue:
                 logits=io.logits,
                 seq_lens=io.seq_lens,
                 verify_lens=verify_lens,
+                req_pool_indices=io.req_pool_indices,
                 gated=gated,
             )
-            block = self.read_block_accept_lens(bs)
-            if block is not None:
-                # The static tail never cap-trims (it writes cap_trim_lens 0).
-                block.copy_(self.commit_lens_buf[:bs])
             return gated_commit_lens
         commit_lens = self._accept(
             candidates=io.candidates,
@@ -895,7 +895,14 @@ class DsparkVerifyEpilogue:
         return self._fused_accept_tail and low <= bs and (high == 0 or bs <= high)
 
     def _static_accept_tail(
-        self, *, candidates, logits, seq_lens, verify_lens, gated: bool
+        self,
+        *,
+        candidates,
+        logits,
+        seq_lens,
+        verify_lens,
+        gated: bool,
+        req_pool_indices=None,
     ) -> Optional[torch.Tensor]:
         """The greedy ``_accept`` and gated commit lengths in one launch; under
         simulate_fold the bonus select runs in the tail."""
@@ -909,6 +916,11 @@ class DsparkVerifyEpilogue:
                 logits.shape[1],
             )
         self._log_accept_tail(bs)
+        relay = (
+            self._ensure_future_relay(req_pool_indices)
+            if self._post_fold and req_pool_indices is not None
+            else None
+        )
         static_accept_tail(
             candidates=candidates,
             target_predict=target_predict,
@@ -924,6 +936,10 @@ class DsparkVerifyEpilogue:
             simulated_correct_len=self.simulated_correct_len,
             bonus_parts=bonus_parts,
             gated_commit_lens_out=self.gated_commit_lens_buf if gated else None,
+            block_accept_lens_out=self.block_accept_lens_buf,
+            req_pool_indices=req_pool_indices if relay is not None else None,
+            future_seq_lens_out=relay.new_seq_lens if relay is not None else None,
+            future_tokens_out=relay.output_tokens if relay is not None else None,
         )
         return self.gated_commit_lens_buf[:bs] if gated else None
 
@@ -944,10 +960,11 @@ class DsparkVerifyEpilogue:
 
     def _log_accept_tail(self, bs: int) -> None:
         """Once per captured batch size, from the branch that launches the kernel."""
+        device = self.correct_len_buf.device
         if (
             bs in self._accept_tail_logged
-            or not torch.cuda.is_available()
-            or not torch.cuda.is_current_stream_capturing()
+            or device.type not in ("cuda", "npu")
+            or not torch.get_device_module(device).is_current_stream_capturing()
         ):
             return
         self._accept_tail_logged.add(bs)
@@ -975,23 +992,37 @@ class DsparkVerifyEpilogue:
         )
         return True
 
+    def _ensure_future_relay(
+        self, req_pool_indices: torch.Tensor
+    ) -> Optional[FutureRelayBuffers]:
+        """Create stable relay buffers at warmup, shared by eager and fused writers."""
+        if self.future_relay is not None:
+            return self.future_relay
+        if self.commit_ctx is None:
+            return None
+        device = req_pool_indices.device
+        if device.type in ("cuda", "npu"):
+            assert not torch.get_device_module(
+                device
+            ).is_current_stream_capturing(), (
+                "the future relay is built at a warmup, before capture"
+            )
+        self.future_relay = FutureRelayBuffers(
+            req_pool_size=self.commit_ctx.resolve_req_to_token().shape[0],
+            device=device,
+        )
+        offer_future_relay_buffers(self.future_relay)
+        return self.future_relay
+
     def _scatter_future_relay(self, req_pool_indices: torch.Tensor, bs: int) -> None:
         """Unconditional: a step that takes another accept publishes and stashes on
         the host afterwards. Padded rows index slot 0, every pool's dummy row."""
-        if self.commit_ctx is None:
+        relay = self._ensure_future_relay(req_pool_indices)
+        if relay is None:
             return
-        if self.future_relay is None:
-            assert not (
-                torch.cuda.is_available() and torch.cuda.is_current_stream_capturing()
-            ), "the future relay is built at a warmup, before capture"
-            self.future_relay = FutureRelayBuffers(
-                req_pool_size=self.commit_ctx.resolve_req_to_token().shape[0],
-                device=req_pool_indices.device,
-            )
-            offer_future_relay_buffers(self.future_relay)
         rows = req_pool_indices[:bs].to(torch.int64)
-        self.future_relay.new_seq_lens[rows] = self.new_seq_lens_buf[:bs]
-        self.future_relay.output_tokens[rows] = self.bonus_buf[:bs]
+        relay.new_seq_lens[rows] = self.new_seq_lens_buf[:bs]
+        relay.output_tokens[rows] = self.bonus_buf[:bs]
 
     def read_accept(self, bs: int) -> AcceptOuts:
         return AcceptOuts(

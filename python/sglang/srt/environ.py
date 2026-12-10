@@ -1358,6 +1358,9 @@ class Envs:
     # a replay's requests do not ask for logprobs. By default keep the tail out
     # of the graph; TargetVerify.commit computes logprobs only when requested.
     SGLANG_NPU_DSV41_VERIFY_LOGPROB_GRAPH = EnvInt(-1)
+    # Ascend 950 DSV4.1 static greedy verify: fuse accept bookkeeping, block
+    # lengths and the optional future relay. 0 restores the separate operators.
+    SGLANG_NPU_DSV41_FUSED_ACCEPT_TAIL = EnvBool(True)
     # Largest prefill chunk whose Engram gate may use the fused tile kernel; the
     # kernel was validated on decode/verify shapes and tiles rows, so a prefill
     # chunk up to this many tokens runs it too. Larger chunks keep the unfused

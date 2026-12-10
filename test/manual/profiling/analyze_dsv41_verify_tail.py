@@ -31,7 +31,10 @@ from decimal import Decimal
 from pathlib import Path
 
 COMPUTE_TYPES = {"AI_CORE", "AI_VECTOR_CORE", "MIX_AIC", "MIX_AIV"}
-TARGET_MARKER = r"get_accept_result|finalize_accept_lens|fused_correct_drafts_and_bonus"
+TARGET_MARKER = (
+    r"get_accept_result|finalize_accept_lens|fused_correct_drafts_and_bonus"
+    r"|_static_accept_tail_kernel"
+)
 DRAFT_MARKER = r"get_fused_dflash_get_input|Embedding"
 CAUTION = (
     "Device sums include overlapping streams; use the interval union for wall coverage. "
