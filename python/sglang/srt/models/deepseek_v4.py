@@ -1182,7 +1182,7 @@ class MqaAttentionBase(nn.Module):
         if _is_npu:
             from sglang.srt.hardware_backend.npu.dsv4.gemm import projection_enabled
 
-            self._npu_fp8_wq_b = projection_enabled(config, lm_head=False)
+            self._npu_fp8_wq_b = projection_enabled(config, projection="wq_b")
         self.attn_tp_rank: int = get_parallel().attn_tp_rank
         self.attn_tp_size: int = get_parallel().attn_tp_size
 
@@ -1500,7 +1500,7 @@ class MqaAttentionBase(nn.Module):
         self._attn_sink_local[: src.numel()].copy_(src)
 
     def setup_npu_wq_b(self) -> None:
-        from sglang.srt.hardware_backend.npu.dsv4.gemm import prepare_wq_b
+        from sglang.srt.hardware_backend.npu.dsv4.gemm import prepare_fp8_projection
 
         projections = [(self.wq_b, self.n_local_heads * self.head_dim)]
         indexer = getattr(self, "indexer", None)
@@ -1508,7 +1508,9 @@ class MqaAttentionBase(nn.Module):
             projections.append((indexer.wq_b, indexer.wq_b.output_size_per_partition))
         for linear, width in projections:
             linear._npu_deepgemm_weight = (
-                prepare_wq_b(linear, input_size=self.q_lora_rank, output_size=width)
+                prepare_fp8_projection(
+                    linear, input_size=self.q_lora_rank, output_size=width
+                )
                 if self._npu_fp8_wq_b
                 else None
             )
@@ -1521,9 +1523,9 @@ class MqaAttentionBase(nn.Module):
 
     def _project_q_b(self, x):
         if _is_npu:
-            from sglang.srt.hardware_backend.npu.dsv4.gemm import project_wq_b
+            from sglang.srt.hardware_backend.npu.dsv4.gemm import apply_fp8_projection
 
-            return project_wq_b(self.wq_b, x)
+            return apply_fp8_projection(self.wq_b, x)
         return self.wq_b(x)
 
     def _q_lora_quant_e8m0(self, with_indexer: bool) -> bool:
@@ -6689,6 +6691,8 @@ class DeepseekV4ForCausalLM(
         for module in self.modules():
             if _is_npu and isinstance(module, MqaAttentionBase):
                 module.setup_npu_wq_b()
+            elif _is_npu and isinstance(module, Engram):
+                module.setup_npu_wkv()
             if isinstance(module, MQALayer):
                 module.setup_mega_attention()
                 module.setup_v41f_wv_o_proj()
