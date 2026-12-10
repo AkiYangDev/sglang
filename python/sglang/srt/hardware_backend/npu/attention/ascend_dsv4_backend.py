@@ -4208,12 +4208,13 @@ class LowRatioCompressAscendBackendMixin:
             dst = getattr(fm, f"c{ratio}_index_page_table", None)
             if dst is None:
                 continue
-            expand_index_page_table(
-                block_tables,
-                full_page_size=int(self.page_size),
-                compress_ratio=ratio,
-                index_page_size=DSV41_INDEX_PAGE_SIZE,
-                out=dst,
+            dst.copy_(
+                expand_index_page_table(
+                    block_tables,
+                    full_page_size=int(self.page_size),
+                    compress_ratio=ratio,
+                    index_page_size=DSV41_INDEX_PAGE_SIZE,
+                )
             )
 
     def _refresh_graph_dsv41_verify_1d(self, ctx) -> None:
@@ -5353,40 +5354,13 @@ class DeepseekV4AscendAttnBackend(
     ) -> None:
         fm = self.forward_metadata
         # Replay stages positions, slots and seqused at fixed addresses.
-        positions = forward_batch.positions.reshape(-1)
-        slots = forward_batch.out_cache_loc.reshape(-1)
-        live_lengths = fm.seqused
-        width = self._dsv4_graph_tokens_per_req
-        if (
-            envs.SGLANG_OPT_DSV41_PRE_LAYER0.get()
-            and positions.device.type == "npu"
-            and 0 < positions.numel() <= 1024
-            and positions.numel() == slots.numel() == live_lengths.numel() * width
-            and positions.is_contiguous()
-            and slots.is_contiguous()
-            and live_lengths.is_contiguous()
-            and set(self._dsv41_low_ratios()) == {1, 2}
-        ):
-            from sglang.srt.hardware_backend.npu.dsv4.dsv41_pre_layer0_triton import (
-                fill_verify_compression_rows_npu,
-            )
-
-            fill_verify_compression_rows_npu(
-                positions,
-                slots,
-                live_lengths,
-                fm.positions_cmp_padding_c1,
-                fm.c1_loc,
-                fm.positions_cmp_padding_c2,
-                fm.c2_loc,
-                width=width,
-                page_size=int(self.page_size),
-                slot_skip=self._DSV41_SLOT_SKIP,
-            )
-        else:
-            self._write_dsv41_verify_rows(
-                fm, positions.to(torch.int64), slots.to(torch.int64), live_lengths, width
-            )
+        self._write_dsv41_verify_rows(
+            fm,
+            forward_batch.positions.reshape(-1).to(torch.int64),
+            forward_batch.out_cache_loc.reshape(-1).to(torch.int64),
+            fm.seqused,
+            self._dsv4_graph_tokens_per_req,
+        )
         self._dsv41_attention_kernel_metadata(forward_batch)
 
     def _build_in_graph_verify_index_metadata(
@@ -5394,16 +5368,6 @@ class DeepseekV4AscendAttnBackend(
     ) -> None:
         fm = self.forward_metadata
         self._refresh_graph_dsv41_index_page_tables(fm)
-        mode = forward_batch.forward_mode
-        if (
-            self._dsv41_use_paged_mqa(mode, 2)
-            and all(ratio == 2 for ratio in self._dsv41_plain_qli_ratios())
-            and self._dsv41_paged_candidate_ops(mode) is not None
-        ):
-            # Paged C2 and paged C1 candidates/rescorers read the raw final
-            # lengths. No plain QLI, candidate QLI or QSLI table is consumed.
-            fm.dsv41_verify_index_lengths = None
-            return
         bounds = fm.dsv41_verify_index_lengths
         if bounds is not None:
             # Replays overwrite the bucket's buffers before signaling index-ready.

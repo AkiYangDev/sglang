@@ -121,25 +121,19 @@ def _expand_index_page_table_kernel(
 
 
 def expand_index_page_table(
-    page_table: torch.Tensor,
-    blocks_per_page: int,
-    *,
-    out: Optional[torch.Tensor] = None,
+    page_table: torch.Tensor, blocks_per_page: int
 ) -> torch.Tensor:
     """(page_table.to(int64) * bpp).unsqueeze(-1) + arange(bpp) reshaped to
     [bs, n * bpp] int32: the block table of a low-ratio indexer-K pool that
     pages at a fraction of a FULL page (candidate_indexer.expand_index_page_table)."""
     if blocks_per_page == 1:
-        return page_table if out is None else out.copy_(page_table)
+        return page_table
     assert blocks_per_page & (blocks_per_page - 1) == 0, blocks_per_page
     assert page_table.dim() == 2 and page_table.stride(1) == 1
     bs, n = page_table.shape
-    shape = (bs, n * blocks_per_page)
-    if out is None:
-        out = torch.empty(shape, dtype=torch.int32, device=page_table.device)
-    else:
-        assert out.shape == shape and out.is_contiguous()
-        assert out.dtype == torch.int32 and out.device == page_table.device
+    out = torch.empty(
+        (bs, n * blocks_per_page), dtype=torch.int32, device=page_table.device
+    )
     if bs == 0 or n == 0:
         return out
     block = 256

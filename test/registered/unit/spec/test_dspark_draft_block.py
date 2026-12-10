@@ -15,7 +15,6 @@ from sglang.srt.speculative.dspark_components import dspark_draft_sampler as ds
 from sglang.srt.speculative.dspark_components.dspark_draft import (
     DraftBlockProposer,
     DraftNoise,
-    draft_markov_block,
     sample_draft_block,
 )
 from sglang.test.ci.ci_register import register_cpu_ci
@@ -57,37 +56,6 @@ def _step_logits_along(head, base, hidden, anchor, tokens):
 
 
 class TestSampleDraftBlock(CustomTestCase):
-    def test_markov_block_writes_draft_ids_into_the_graph_buffer(self):
-        torch.manual_seed(0)
-        output = torch.full((BS + 1, GAMMA), -1, dtype=torch.int64)
-        common = dict(
-            markov_head=VanillaMarkov(vocab_size=VOCAB, markov_rank=RANK),
-            base_logits=torch.randn(BS, GAMMA, VOCAB),
-            anchor_tokens=torch.arange(BS),
-            draft_hidden=None,
-            step_temperatures=torch.linspace(0, 1, BS),
-            tp_sync=SimpleNamespace(sync=lambda site, tokens: tokens),
-        )
-        for greedy in (False, True):
-            with self.subTest(greedy=greedy):
-                offset = torch.zeros(1, dtype=torch.int64)
-                ref, ref_logits = draft_markov_block(
-                    **common,
-                    noise=DraftNoise(key=9, offset=offset.clone()),
-                    greedy_draft=greedy,
-                )
-                result, logits = draft_markov_block(
-                    **common,
-                    noise=DraftNoise(key=9, offset=offset),
-                    tokens_out=output[:BS],
-                    greedy_draft=greedy,
-                )
-                self.assertEqual(result.data_ptr(), output.data_ptr())
-                torch.testing.assert_close(result, ref)
-                torch.testing.assert_close(logits, ref_logits)
-                self.assertTrue(output[BS].eq(-1).all())
-                self.assertEqual(offset.item(), 0 if greedy else 1)
-
     def test_greedy_rows_take_the_argmax_and_keep_their_logits(self):
         for head in (
             VanillaMarkov(vocab_size=VOCAB, markov_rank=RANK),
@@ -231,14 +199,6 @@ def _build(model, *, greedy_draft, factory=None, agree=None):
         )
 
 
-def _stub_draft_block(tokens):
-    def run(*, tokens_out, **_):
-        tokens_out.copy_(tokens)
-        return tokens_out, None
-
-    return run
-
-
 class TestMegakernelDraftSampler(CustomTestCase):
     def test_the_megakernel_step_runs_only_on_the_batch_sizes_every_rank_serves(self):
         """A served batch size runs the megakernel's step in place of the base
@@ -264,7 +224,7 @@ class TestMegakernelDraftSampler(CustomTestCase):
         tokens = torch.full((BS, GAMMA), 7)
         with (
             patch.object(
-                ds, "draft_markov_block", side_effect=_stub_draft_block(tokens)
+                ds, "draft_markov_block", return_value=(tokens, None)
             ) as stock,
             patch.object(torch.cuda, "is_current_stream_capturing", lambda: False),
         ):
@@ -279,7 +239,7 @@ class TestMegakernelDraftSampler(CustomTestCase):
         tokens = torch.full((BS, GAMMA), 11)
         input_ids = torch.arange(BS * GAMMA)
         with patch.object(
-            ds, "draft_markov_block", side_effect=_stub_draft_block(tokens)
+            ds, "draft_markov_block", return_value=(tokens, None)
         ) as stock:
             sampler = _build(_folded_draft_model(), greedy_draft=True)
             sampler(torch.ones(BS * GAMMA, HIDDEN), input_ids)
