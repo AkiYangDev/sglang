@@ -40,26 +40,47 @@ class TestDeepGemmPrefill(unittest.TestCase):
         v0 = deepgemm_pod.DecodePodRoute(object(), "v0", True)
         v5 = deepgemm_pod.DecodePodRoute(object(), "v5", True)
         routes = {32: v0, 512: v5}
-        for rows, counts, mode, expected in (
-            (32, [32] * 64, ForwardMode.DECODE, v0),
-            (512, [512] * 64, ForwardMode.TARGET_VERIFY, v5),
-            (512, [512] * 64, ForwardMode.IDLE, v5),
-            (512, [512] * 63 + [32], ForwardMode.TARGET_VERIFY, None),
-            (32, [512] * 63 + [32], ForwardMode.TARGET_VERIFY, None),
-            (512, [512] * 32, ForwardMode.DECODE, None),
-            (32, None, ForwardMode.DECODE, None),
-            (192, [192] * 64, ForwardMode.DECODE, None),
-            (32, [32] * 64, ForwardMode.EXTEND, None),
-        ):
-            with (
-                self.subTest(rows=rows, mode=mode, expected=expected),
-                patch.object(
-                    deepgemm_pod, "get_dp_global_num_tokens", return_value=counts
-                ),
+        for ep_size in (32, 64):
+            mixed = [512] * (ep_size - 1) + [32]
+            for rows, counts, mode, expected in (
+                (32, [32] * ep_size, ForwardMode.DECODE, v0),
+                (512, [512] * ep_size, ForwardMode.TARGET_VERIFY, v5),
+                (512, [512] * ep_size, ForwardMode.IDLE, v5),
+                (512, mixed, ForwardMode.TARGET_VERIFY, None),
+                (32, mixed, ForwardMode.TARGET_VERIFY, None),
+                (512, [512] * (ep_size // 2), ForwardMode.DECODE, None),
+                (32, None, ForwardMode.DECODE, None),
+                (192, [192] * ep_size, ForwardMode.DECODE, None),
+                (32, [32] * ep_size, ForwardMode.EXTEND, None),
             ):
-                self.assertIs(
-                    deepgemm_pod.select_decode_pod_route(routes, rows, mode), expected
-                )
+                with (
+                    self.subTest(ep=ep_size, rows=rows, mode=mode, expected=expected),
+                    patch.object(
+                        deepgemm_pod, "get_dp_global_num_tokens", return_value=counts
+                    ),
+                ):
+                    self.assertIs(
+                        deepgemm_pod.select_decode_pod_route(
+                            routes, rows, mode, ep_size
+                        ),
+                        expected,
+                    )
+
+    def test_pod_ep32_route_config_maps_rows_to_an_explicit_backend(self):
+        self.assertEqual(deepgemm_pod._parse_ep32_routes({}), {})
+        self.assertEqual(
+            deepgemm_pod._parse_ep32_routes({"32": "v0", "1024": "v5"}),
+            {32: "v0", 1024: "v5"},
+        )
+        for config in ({"0": "v0"}, {"4097": "v5"}, {"32": "auto"}, {"3.5": "v5"}):
+            with self.subTest(config=config), self.assertRaises(ValueError):
+                deepgemm_pod._parse_ep32_routes(config)
+
+    def test_pod_ep32_topology_uses_four_groups_of_eight(self):
+        mapping = [rank // 8 for rank in range(32)]
+        deepgemm_pod._check_topology_mapping(mapping, 32, "rank_hosts")
+        with self.assertRaises(ValueError):
+            deepgemm_pod._check_topology_mapping(mapping[:-1] + [4], 32, "rank_hosts")
 
     def test_pod_workspace_prepares_and_consumes_the_selected_handle(self):
         events = []
@@ -83,12 +104,8 @@ class TestDeepGemmPrefill(unittest.TestCase):
             hidden_size=5120,
             intermediate_size_per_partition=2304,
         )
-        policies = {
-            32: SimpleNamespace(union_sync=None, backend="v0"),
-            512: SimpleNamespace(union_sync="v5", backend="v5"),
-            1024: SimpleNamespace(union_sync="v5", backend="v5"),
-        }
-        hosts = [rank // 8 for rank in range(64)]
+        policies = {32: "v0", 512: "v5", 1024: "v5"}
+        hosts = [rank // 8 for rank in range(32)]
         ports = [host + 20 for host in hosts]
         with (
             patch.object(

@@ -93,7 +93,7 @@ To use the CANN draft instead, replace the last argument with:
 --speculative-moe-ascend-ops-config '{"prefill":"alltoallv","decode":"low_latency","fused_op_provider":"cann"}'
 ```
 
-### EP64 POD/URMA Decode (opt-in)
+### POD/URMA Decode (opt-in)
 
 For DeepSeek V4.1 Flash target Decode on eight Ascend 950 hosts with eight
 NPUs each, use TP64, attention DP64, and EP64 with matching rank order, CP1,
@@ -111,7 +111,7 @@ python -m pip install --no-build-isolation --no-deps .
 
 Set `SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT=1` and point
 `SGLANG_NPU_DEEPGEMM_POD_TOPOLOGY` at the same JSON configuration on every
-Decode worker. The JSON has two arrays of 64 nonnegative integers listed in
+Decode worker. For EP64 the JSON has two arrays of 64 nonnegative integers listed in
 EP rank order. `rank_hosts` identifies the host of each rank. `union_port_ids`
 describes the physical Union-port mapping, in eight contiguous blocks of
 eight ranks. Use values from the deployed topology for each array.
@@ -125,11 +125,27 @@ The row count is the per-rank MegaMoE input shape, including any graph padding.
 For Verify width four, a per-DP batch of 128 requests gives 512 rows if it
 lands in the 512-row bucket.
 
-| Per-rank rows | Combine backend |
+| Per-rank rows | EP64 Combine backend |
 | --- | --- |
 | 32, 64, 128, 256 | URMA V0 |
 | 512, 1024 | URMA V5 |
 | Other sizes, uneven or unavailable EP row counts, or unsupported topology | MTE |
+
+For **EP32**, use four Ascend 950 hosts with eight NPUs each, TP32/DP32/EP32
+with matching rank order, and the same model geometry and provider build.
+`rank_hosts` has 32 entries. V5 also requires 32 physical `union_port_ids`
+in four contiguous blocks of eight. Add an `ep32_routes` object mapping
+per-rank token row counts to `v0` or `v5`. For example, the following entry
+can be added to the topology JSON alongside the actual rank mappings:
+
+```json
+"ep32_routes": {"32": "v0", "64": "v0", "128": "v0", "256": "v0", "512": "v5", "1024": "v5"}
+```
+
+This example is a candidate for A/B testing on EP32. EP32 uses MTE when
+`ep32_routes` is absent or empty, when a bucket is missing from the map, or
+when the ranks disagree on the input row count. The upstream EP64 policy
+continues to control EP64 independently of `ep32_routes`.
 
 Rank 0 logs `DeepGEMM POD Decode launch backend=v5 rows=512` on the first
 host launch for that backend and shape. For graphs this can be the capture

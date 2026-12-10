@@ -1648,7 +1648,10 @@ class DeepseekV2MoE(nn.Module):
             )
 
             pod_route = select_decode_pod_route(
-                pod_routes, hidden_states.shape[0], forward_batch.forward_mode
+                pod_routes,
+                hidden_states.shape[0],
+                forward_batch.forward_mode,
+                self.experts.dispatcher.ep_size,
             )
         if hidden_states.shape[0] > 0:
             if _is_npu:

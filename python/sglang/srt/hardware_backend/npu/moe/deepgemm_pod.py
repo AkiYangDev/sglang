@@ -12,10 +12,11 @@ class DecodePodRoute(NamedTuple):
     log_launch: bool
 
 
-_EP_SIZE = 64
+_HOST_RANKS = 8
+_LL_MAX_ROWS = 4096
 
 
-def select_decode_pod_route(routes, rows, forward_mode):
+def select_decode_pod_route(routes, rows, forward_mode, ep_size):
     route = routes.get(rows)
     if route is None or not (
         forward_mode.is_decode_or_idle() or forward_mode.is_target_verify()
@@ -24,9 +25,39 @@ def select_decode_pod_route(routes, rows, forward_mode):
     counts = get_dp_global_num_tokens()
     # A Decode graph publishes the padded bucket on every rank. Eager steps
     # with unequal or unavailable EP-aligned counts all use the MTE buffer.
-    if counts and len(counts) == _EP_SIZE and counts.count(rows) == _EP_SIZE:
+    if counts and len(counts) == ep_size and counts.count(rows) == ep_size:
         return route
     return None
+
+
+def _parse_ep32_routes(routes):
+    if not isinstance(routes, dict):
+        raise ValueError("DeepGEMM POD ep32_routes must map row counts to v0 or v5")
+    result = {}
+    for key, backend in routes.items():
+        try:
+            rows = int(key)
+        except (ValueError, TypeError) as exc:
+            raise ValueError(f"Invalid DeepGEMM POD EP32 row count {key!r}") from exc
+        if str(rows) != key or not 1 <= rows <= _LL_MAX_ROWS:
+            raise ValueError(f"Invalid DeepGEMM POD EP32 row count {key!r}")
+        if backend not in ("v0", "v5"):
+            raise ValueError(f"Invalid DeepGEMM POD EP32 backend for {rows} rows")
+        result[rows] = backend
+    return result
+
+
+def _check_topology_mapping(mapping, ep_size, name):
+    num_hosts = ep_size // _HOST_RANKS
+    if (
+        not isinstance(mapping, list)
+        or len(mapping) != ep_size
+        or any(type(item) is not int or not 0 <= item < 2**32 for item in mapping)
+        or sorted(Counter(mapping).values()) != [_HOST_RANKS] * num_hosts
+    ):
+        raise ValueError(
+            f"DeepGEMM POD {name} requires {num_hosts} groups of {_HOST_RANKS} EP ranks"
+        )
 
 
 def prepare_decode_pod(model, device, topology):
@@ -38,31 +69,31 @@ def prepare_decode_pod(model, device, topology):
     from sglang.srt.runtime_context import get_parallel
 
     parallel = get_parallel()
-    if parallel.moe_ep_group.world_size != _EP_SIZE:
+    ep_size = parallel.moe_ep_group.world_size
+    if ep_size not in (32, 64):
         return
     if not isinstance(topology, dict):
         raise ValueError(
             "DeepGEMM POD topology must contain rank_hosts and union_port_ids"
         )
+    ep32_routes = (
+        _parse_ep32_routes(topology.get("ep32_routes", {})) if ep_size == 32 else {}
+    )
+    if ep_size == 32 and not ep32_routes:
+        return
+
     rank_hosts = topology.get("rank_hosts")
     union_port_ids = topology.get("union_port_ids")
-    for name, mapping in (
-        ("rank_hosts", rank_hosts),
-        ("union_port_ids", union_port_ids),
-    ):
-        if (
-            not isinstance(mapping, list)
-            or len(mapping) != _EP_SIZE
-            or any(type(item) is not int or not 0 <= item < 2**32 for item in mapping)
-            or sorted(Counter(mapping).values()) != [8] * 8
+    _check_topology_mapping(rank_hosts, ep_size, "rank_hosts")
+    if ep_size == 64 or "v5" in ep32_routes.values():
+        _check_topology_mapping(union_port_ids, ep_size, "union_port_ids")
+        if any(
+            len(set(union_port_ids[i : i + _HOST_RANKS])) != 1
+            for i in range(0, ep_size, _HOST_RANKS)
         ):
             raise ValueError(
-                f"DeepGEMM POD {name} requires eight groups of eight EP ranks"
+                "DeepGEMM POD V5 requires contiguous groups of eight Union ranks"
             )
-    if any(len(set(union_port_ids[i : i + 8])) != 1 for i in range(0, _EP_SIZE, 8)):
-        raise ValueError(
-            "DeepGEMM POD V5 requires contiguous groups of eight Union ranks"
-        )
 
     prepared = {}
     for moe in model.modules():
@@ -74,7 +105,8 @@ def prepare_decode_pod(model, device, topology):
             not isinstance(dispatcher, AscendOpsDispatcher)
             or dispatcher.moe_ascend_ops_config.fused_op_provider != "deepgemm"
             or dispatcher.moe_ascend_ops_config.decode != "fused_op"
-            or parallel.attn_dp_size != dispatcher.ep_size
+            or parallel.attn_dp_size != ep_size
+            or dispatcher.ep_size != ep_size
             or parallel.attn_tp_size != 1
             or parallel.attn_cp_size != 1
             or parallel.attn_dp_rank != dispatcher.ep_rank
@@ -95,33 +127,15 @@ def prepare_decode_pod(model, device, topology):
         if key not in prepared:
             if geometry != (384, 6, 5120, 2304):
                 continue
-            try:
-                from deep_gemm.mega.pod_union_policy import (
-                    select_pod_union_flash_policy,
-                )
-            except ImportError as exc:
-                raise RuntimeError(
-                    "DeepGEMM POD Decode requires the DeepGEMM-Ascend build "
-                    "documented in 3rdparty/ascend/deepgemm/README.md"
-                ) from exc
-
-            policies = {}
-            for rows in (32, 64, 128, 256, 512, 1024):
-                if rows > min(capacity, decode_capacity):
-                    continue
-                policy = select_pod_union_flash_policy(
-                    rows,
-                    ep=_EP_SIZE,
-                    local_ranks=8,
-                    hidden=config.hidden_size,
-                    intermediate_hidden=config.intermediate_size_per_partition,
-                    experts=config.num_experts,
-                    topk=config.top_k,
-                    shared=1,
-                    low_latency=True,
-                )
-                if policy.combine_urma:
-                    policies[rows] = policy
+            max_rows = min(capacity, decode_capacity, _LL_MAX_ROWS)
+            if ep_size == 32:
+                policies = {
+                    rows: backend
+                    for rows, backend in ep32_routes.items()
+                    if rows <= max_rows
+                }
+            else:
+                policies = _ep64_routes(config, max_rows)
             prepared[key] = (
                 prepare_deepgemm_pod_workspace(
                     group,
@@ -139,3 +153,32 @@ def prepare_decode_pod(model, device, topology):
         if routes:
             dispatcher._mega_moe_symm_buffer = base
             dispatcher._deepgemm_pod_routes = routes
+
+
+def _ep64_routes(config, max_rows):
+    try:
+        from deep_gemm.mega.pod_union_policy import select_pod_union_flash_policy
+    except ImportError as exc:
+        raise RuntimeError(
+            "DeepGEMM POD Decode requires the DeepGEMM-Ascend build "
+            "documented in 3rdparty/ascend/deepgemm/README.md"
+        ) from exc
+
+    routes = {}
+    for rows in (32, 64, 128, 256, 512, 1024):
+        if rows > max_rows:
+            continue
+        policy = select_pod_union_flash_policy(
+            rows,
+            ep=64,
+            local_ranks=_HOST_RANKS,
+            hidden=config.hidden_size,
+            intermediate_hidden=config.intermediate_size_per_partition,
+            experts=config.num_experts,
+            topk=config.top_k,
+            shared=1,
+            low_latency=True,
+        )
+        if policy.combine_urma:
+            routes[rows] = policy.backend
+    return routes

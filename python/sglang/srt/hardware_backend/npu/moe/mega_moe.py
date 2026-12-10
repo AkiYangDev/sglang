@@ -55,7 +55,9 @@ def prepare_deepgemm_pod_workspace(
     routes = {}
     for union_sync in (None, "v5"):
         rows = [
-            size for size, policy in policies.items() if policy.union_sync == union_sync
+            size
+            for size, backend in policies.items()
+            if backend == (union_sync or "v0")
         ]
         if union_sync is not None and not rows:
             continue
@@ -83,7 +85,7 @@ def prepare_deepgemm_pod_workspace(
         if union_sync is None:
             normal = base
         for size in rows:
-            routes[size] = DecodePodRoute(base, policies[size].backend, rank == 0)
+            routes[size] = DecodePodRoute(base, policies[size], rank == 0)
     return normal, routes
 
 
