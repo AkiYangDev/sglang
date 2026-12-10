@@ -1,4 +1,4 @@
-"""Fuse V4.1 window indices and compressed lengths into one Ascend kernel."""
+"""Fused window and compression metadata builders for Ascend DSV4.1."""
 
 from __future__ import annotations
 
@@ -7,6 +7,79 @@ from typing import Dict, Optional
 import torch
 import triton
 import triton.language as tl
+
+
+@triton.jit
+def _fill_verify_compression_rows_kernel(
+    positions,
+    slots,
+    live_lengths,
+    c1_positions,
+    c1_slots,
+    c2_positions,
+    c2_slots,
+    ROWS: tl.constexpr,
+    C2_ROWS: tl.constexpr,
+    WIDTH: tl.constexpr,
+    PAGE_SIZE: tl.constexpr,
+    SLOT_SKIP: tl.constexpr,
+    BLOCK: tl.constexpr,
+):
+    row = tl.arange(0, BLOCK)
+    pos = tl.load(positions + row, row < ROWS, other=0)
+    slot = tl.load(slots + row, row < ROWS, other=0)
+    live = tl.load(live_lengths + row // WIDTH, row < ROWS, other=0) > 0
+    keep = live & (slot >= PAGE_SIZE)
+    tl.store(c1_positions + row, tl.where(keep, pos, 0), row < ROWS)
+    tl.store(c1_slots + row, tl.where(keep, slot, SLOT_SKIP), row < ROWS)
+
+    complete = keep & ((pos & 1) != 0)
+    # Prefix ranks preserve the order of completed C2 groups.
+    rank = tl.cumsum(complete.to(tl.int32))
+    count = tl.sum(complete.to(tl.int32), axis=0)
+    write = complete & (rank <= C2_ROWS)
+    tl.store(c2_positions + rank - 1, pos - 1, write)
+    tl.store(c2_slots + rank - 1, slot // 2, write)
+    # Tail stores and selected-row stores cover disjoint addresses.
+    tail = (row >= count) & (row < C2_ROWS)
+    tl.store(c2_positions + row, 0, tail)
+    tl.store(c2_slots + row, SLOT_SKIP, tail)
+
+
+def fill_verify_compression_rows_npu(
+    positions: torch.Tensor,
+    slots: torch.Tensor,
+    live_lengths: torch.Tensor,
+    c1_positions: torch.Tensor,
+    c1_slots: torch.Tensor,
+    c2_positions: torch.Tensor,
+    c2_slots: torch.Tensor,
+    *,
+    width: int,
+    page_size: int,
+    slot_skip: int,
+) -> None:
+    """Write Verify C1 rows and stable-compacted C2 rows into graph buffers.
+
+    The capture caller provides contiguous vectors for at most 1024 tokens.
+    C1 has one output per token; the C2 buffers have a shared capacity.
+    """
+    rows = positions.numel()
+    _fill_verify_compression_rows_kernel[(1,)](
+        positions,
+        slots,
+        live_lengths,
+        c1_positions,
+        c1_slots,
+        c2_positions,
+        c2_slots,
+        rows,
+        c2_positions.numel(),
+        width,
+        page_size,
+        slot_skip,
+        triton.next_power_of_2(rows),
+    )
 
 
 @triton.jit

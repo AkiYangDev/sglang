@@ -5352,13 +5352,40 @@ class DeepseekV4AscendAttnBackend(
     ) -> None:
         fm = self.forward_metadata
         # Replay stages positions, slots and seqused at fixed addresses.
-        self._write_dsv41_verify_rows(
-            fm,
-            forward_batch.positions.reshape(-1).to(torch.int64),
-            forward_batch.out_cache_loc.reshape(-1).to(torch.int64),
-            fm.seqused,
-            self._dsv4_graph_tokens_per_req,
-        )
+        positions = forward_batch.positions.reshape(-1)
+        slots = forward_batch.out_cache_loc.reshape(-1)
+        live_lengths = fm.seqused
+        width = self._dsv4_graph_tokens_per_req
+        if (
+            envs.SGLANG_OPT_DSV41_PRE_LAYER0.get()
+            and positions.device.type == "npu"
+            and 0 < positions.numel() <= 1024
+            and positions.numel() == slots.numel() == live_lengths.numel() * width
+            and positions.is_contiguous()
+            and slots.is_contiguous()
+            and live_lengths.is_contiguous()
+            and set(self._dsv41_low_ratios()) == {1, 2}
+        ):
+            from sglang.srt.hardware_backend.npu.dsv4.dsv41_pre_layer0_triton import (
+                fill_verify_compression_rows_npu,
+            )
+
+            fill_verify_compression_rows_npu(
+                positions,
+                slots,
+                live_lengths,
+                fm.positions_cmp_padding_c1,
+                fm.c1_loc,
+                fm.positions_cmp_padding_c2,
+                fm.c2_loc,
+                width=width,
+                page_size=int(self.page_size),
+                slot_skip=self._DSV41_SLOT_SKIP,
+            )
+        else:
+            self._write_dsv41_verify_rows(
+                fm, positions.to(torch.int64), slots.to(torch.int64), live_lengths, width
+            )
         self._dsv41_attention_kernel_metadata(forward_batch)
 
     def _build_in_graph_verify_index_metadata(
