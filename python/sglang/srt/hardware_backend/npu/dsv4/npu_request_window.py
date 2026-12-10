@@ -1074,7 +1074,7 @@ class NPURequestWindowController:
         loc = forward_batch.out_cache_loc.reshape(-1)[:rows]
         if (
             isinstance(layout, NPURingWindowLayout)
-            and self.device.type == "npu"
+            and loc.device.type == "npu"
             and envs.SGLANG_NPU_DSV41_FUSED_WINDOW_LAYOUT.get()
         ):
             req = forward_batch.req_pool_indices[:bs]
