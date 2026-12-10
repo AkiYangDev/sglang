@@ -266,10 +266,12 @@ def draft_markov_block(
     logits_out: Optional[torch.Tensor] = None,
     greedy_draft: bool = False,
     sharded_accept: bool = False,
+    tokens_out: Optional[torch.Tensor] = None,
 ) -> tuple[torch.Tensor, Optional[torch.Tensor]]:
     """Returns the drafted tokens and the [bs, gamma, width] step logits, written
     to ``logits_out`` or allocated here; width is the vocab, or this rank's vocab
-    shard with ``sharded_accept``. A greedy draft keeps no logits."""
+    shard with ``sharded_accept``. A greedy draft keeps no logits. Graph callers
+    may supply the persistent [bs, gamma] token buffer as ``tokens_out``."""
     bs, gamma = base_logits.shape[:2]
     if not greedy_draft and logits_out is None:
         width = step_logits_width(markov_head, base_logits.shape[-1], sharded_accept)
@@ -296,10 +298,10 @@ def draft_markov_block(
         )
         prev_tokens = tp_sync.sync(SpecTpSyncSite.DSPARK_DRAFT, prev_tokens)
         draft_tokens.append(prev_tokens)
-    if greedy_draft:
-        return torch.stack(draft_tokens, dim=1), None
-    noise.offset.add_(1)
-    return torch.stack(draft_tokens, dim=1), logits_out
+    if not greedy_draft:
+        noise.offset.add_(1)
+    tokens = torch.stack(draft_tokens, dim=1, out=tokens_out)
+    return tokens, None if greedy_draft else logits_out
 
 
 def sample_draft_block(
