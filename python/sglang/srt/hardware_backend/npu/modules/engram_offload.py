@@ -303,10 +303,28 @@ def _open_engram_offload(layout: EngramLayout) -> EngramOffloadManager:
     config.world_size = world
     config.scene = entity.Scene.SHARED
     if aicpu:
-        config.executor = entity.Executor.AICPU
+        executor = getattr(entity, "Executor", None)
+        if executor is None or not hasattr(executor, "AICPU"):
+            raise RuntimeError(
+                "[engram_offload] pool.executor 'aicpu' needs a memfabric-hybrid "
+                "build with the Executor enum and Offload.register_memory "
+                "(PR #52723); this wheel only supports 'mte'"
+            )
+        config.executor = executor.AICPU
     config.store_url = pool.store_url or "tcp://127.0.0.1:8500"
     try:
-        rank, owner_ranks = entity.join(config, pool.contribute, pool.timeout_seconds)
+        try:
+            rank, owner_ranks = entity.join(
+                config, pool.contribute, pool.timeout_seconds
+            )
+        except TypeError:
+            # Pre-#52723 memfabric-hybrid wheels still require the per-layout
+            # identity argument that the upstream port dropped. An unrelated
+            # TypeError from inside join re-raises here with the 4-argument
+            # signature, which is still diagnosable.
+            rank, owner_ranks = entity.join(
+                config, pool.contribute, repr(layout), pool.timeout_seconds
+            )
         entry_bytes, chunks, used, slot = _plan_pool_layout(layout, len(owner_ranks))
         config.reserve_size = slot
         config.alloc_size = slot if pool.contribute else 0
