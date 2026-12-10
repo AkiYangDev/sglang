@@ -46,53 +46,6 @@ def _fill_verify_compression_rows_kernel(
     tl.store(c2_slots + row, SLOT_SKIP, tail)
 
 
-@triton.jit
-def _fill_verify_compression_rows_parallel_kernel(
-    positions,
-    slots,
-    live_lengths,
-    c1_positions,
-    c1_slots,
-    c2_positions,
-    c2_slots,
-    ROWS: tl.constexpr,
-    C2_ROWS: tl.constexpr,
-    WIDTH: tl.constexpr,
-    PAGE_SIZE: tl.constexpr,
-    SLOT_SKIP: tl.constexpr,
-    BLOCK: tl.constexpr,
-    BUCKET: tl.constexpr,
-):
-    start = tl.program_id(0) * BLOCK
-    row = start + tl.arange(0, BLOCK)
-    pos = tl.load(positions + row, row < ROWS, other=0)
-    slot = tl.load(slots + row, row < ROWS, other=0)
-    live = tl.load(live_lengths + row // WIDTH, row < ROWS, other=0) > 0
-    keep = live & (slot >= PAGE_SIZE)
-    tl.store(c1_positions + row, tl.where(keep, pos, 0), row < ROWS)
-    tl.store(c1_slots + row, tl.where(keep, slot, SLOT_SKIP), row < ROWS)
-
-    # Read the bounded bucket to count the completed rows before this tile.
-    # This preserves global C2 order without scratch or a second launch.
-    all_rows = tl.arange(0, BUCKET)
-    all_pos = tl.load(positions + all_rows, all_rows < ROWS, other=0)
-    all_slots = tl.load(slots + all_rows, all_rows < ROWS, other=0)
-    all_live = tl.load(live_lengths + all_rows // WIDTH, all_rows < ROWS, other=0) > 0
-    all_complete = all_live & (all_slots >= PAGE_SIZE) & ((all_pos & 1) != 0)
-    first = tl.sum((all_complete & (all_rows < start)).to(tl.int32), axis=0)
-    count = tl.sum(all_complete.to(tl.int32), axis=0)
-    complete = keep & ((pos & 1) != 0)
-    rank = first + tl.cumsum(complete.to(tl.int32))
-
-    write = complete & (rank <= C2_ROWS)
-    tl.store(c2_positions + rank - 1, pos - 1, write)
-    tl.store(c2_slots + rank - 1, slot // 2, write)
-    # Each program clears its own part of the C2 tail.
-    tail = (row >= count) & (row < C2_ROWS)
-    tl.store(c2_positions + row, 0, tail)
-    tl.store(c2_slots + row, SLOT_SKIP, tail)
-
-
 def fill_verify_compression_rows_npu(
     positions: torch.Tensor,
     slots: torch.Tensor,
@@ -112,8 +65,7 @@ def fill_verify_compression_rows_npu(
     C1 has one output per token; the C2 buffers have a shared capacity.
     """
     rows = positions.numel()
-    bucket = triton.next_power_of_2(rows)
-    args = (
+    _fill_verify_compression_rows_kernel[(1,)](
         positions,
         slots,
         live_lengths,
@@ -126,14 +78,8 @@ def fill_verify_compression_rows_npu(
         width,
         page_size,
         slot_skip,
+        triton.next_power_of_2(rows),
     )
-    if rows >= 512:
-        tile = 64
-        _fill_verify_compression_rows_parallel_kernel[(triton.cdiv(rows, tile),)](
-            *args, tile, bucket
-        )
-    else:
-        _fill_verify_compression_rows_kernel[(1,)](*args, bucket)
 
 
 @triton.jit
