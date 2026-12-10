@@ -71,7 +71,7 @@ def _batch(*, decode, width, slots, first, live):
             is_decode=lambda: decode, is_target_verify=lambda: not decode
         ),
         req_pool_indices=torch.tensor(slots),
-        positions=(torch.tensor(first)[:, None] + torch.arange(width)).flatten(),
+        positions=(torch.tensor(first).reshape(-1, 1) + torch.arange(width)).flatten(),
         out_cache_loc=torch.tensor([128] * live + [0] * (len(slots) * width - live)),
     )
 
