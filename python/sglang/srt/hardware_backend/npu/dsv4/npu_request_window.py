@@ -7,7 +7,7 @@ import msgspec
 import torch
 
 from sglang.srt.constants import GPU_MEMORY_TYPE_KV_CACHE
-from sglang.srt.environ import InvariantCheckLevel
+from sglang.srt.environ import InvariantCheckLevel, envs
 from sglang.srt.mem_cache.dsv41_request_window import (
     _SWA_HISTORY_PRESENT,
     RequestWindow,
@@ -1072,6 +1072,43 @@ class NPURequestWindowController:
             return
         rows = bs * num_draft
         loc = forward_batch.out_cache_loc.reshape(-1)[:rows]
+        if (
+            isinstance(layout, NPURingWindowLayout)
+            and self.device.type == "npu"
+            and envs.SGLANG_NPU_DSV41_FUSED_WINDOW_LAYOUT.get()
+        ):
+            req = forward_batch.req_pool_indices[:bs]
+            pos = forward_batch.positions[:rows]
+            if (
+                layout.indices.shape[0] == rows
+                and req.numel() == bs
+                and pos.numel() == loc.numel() == rows
+                and req.is_contiguous()
+                and pos.is_contiguous()
+                and loc.is_contiguous()
+                # Initial layout positions either alias this view exactly or
+                # own a separate allocation (when converted to int64).
+                and (
+                    pos.data_ptr() == layout.pos.data_ptr()
+                    or pos.untyped_storage().data_ptr()
+                    != layout.pos.untyped_storage().data_ptr()
+                )
+            ):
+                from sglang.srt.hardware_backend.npu.dsv4.dsv41_direct_swa_ring_triton import (
+                    refresh_direct_swa_ring_npu,
+                )
+
+                refresh_direct_swa_ring_npu(
+                    req,
+                    pos,
+                    loc,
+                    layout,
+                    width=num_draft,
+                    capacity=self.window.capacity,
+                    page_size=self.page_size,
+                    sink_row=self.window.sink_row,
+                )
+                return
         if loc.numel() < rows:
             loc = torch.cat([loc, loc.new_zeros(rows - loc.numel())])
         live = loc >= self.page_size
