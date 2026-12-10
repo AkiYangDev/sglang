@@ -14,6 +14,7 @@ from sglang.srt.hardware_backend.npu.moe.config import (
     _validate_deepgemm_prefill,
 )
 from sglang.srt.hardware_backend.npu.moe.mega_moe import run_mega_moe
+from sglang.srt.layers import dp_attention
 from sglang.srt.layers.moe.token_dispatcher.ascend_ops import _MegaMoEState
 from sglang.srt.model_executor.forward_mode import ForwardMode
 from sglang.test.ci.ci_register import register_cpu_ci
@@ -36,6 +37,35 @@ def _checkpoint_layer():
 
 class TestDeepGemmPrefill(unittest.TestCase):
 
+    def test_pod_dp_consensus_checks_each_batch_once(self):
+        class CountingRows(list):
+            scans = 0
+
+            def count(self, value):
+                self.scans += 1
+                return super().count(value)
+
+        dp = dp_attention._DpGatheredBufferWrapper
+        names = (
+            "_global_dp_buffer_len",
+            "_local_dp_buffer_len",
+            "_dp_max_padding",
+            "_global_num_tokens",
+            "_global_num_tokens_gpu",
+            "_uniform_token_rows",
+        )
+        uniform = CountingRows([32] * 32)
+        mixed = CountingRows([64] * 31 + [32])
+        with patch.multiple(dp, **{name: getattr(dp, name) for name in names}):
+            for rows, expected in ((uniform, 32), (mixed, None), (uniform, 32)):
+                dp.set_dp_buffer_len(sum(rows), rows[0], False, rows)
+                self.assertIsNone(dp_attention.get_uniform_dp_token_rows(64))
+                for _ in range(3):
+                    self.assertEqual(
+                        dp_attention.get_uniform_dp_token_rows(32), expected
+                    )
+        self.assertEqual((uniform.scans, mixed.scans), (2, 1))
+
     def test_pod_route_uses_only_a_common_decode_bucket(self):
         v0 = deepgemm_pod.DecodePodRoute(object(), "v0", True)
         v5 = deepgemm_pod.DecodePodRoute(object(), "v5", True)
@@ -56,7 +86,14 @@ class TestDeepGemmPrefill(unittest.TestCase):
                 with (
                     self.subTest(ep=ep_size, rows=rows, mode=mode, expected=expected),
                     patch.object(
-                        deepgemm_pod, "get_dp_global_num_tokens", return_value=counts
+                        dp_attention._DpGatheredBufferWrapper,
+                        "_global_num_tokens",
+                        counts,
+                    ),
+                    patch.object(
+                        dp_attention._DpGatheredBufferWrapper,
+                        "_uniform_token_rows",
+                        None,
                     ),
                 ):
                     self.assertIs(
@@ -114,22 +151,30 @@ class TestDeepGemmPrefill(unittest.TestCase):
             patch.object(deepgemm_prefill, "require_deepgemm_shared_expert"),
             patch.object(mega_moe, "get_buffer", return_value={}),
         ):
-            base, routes = mega_moe.prepare_deepgemm_pod_workspace(
+            base, v5_routes = mega_moe.prepare_deepgemm_pod_workspace(
+                group, "cpu", config, 4096, {512: "v5", 1024: "v5"}, hosts, ports
+            )
+            reused_base, routes = mega_moe.prepare_deepgemm_pod_workspace(
                 group, "cpu", config, 4096, policies, hosts, ports
             )
-            reused_base, reused_routes = mega_moe.prepare_deepgemm_pod_workspace(
+            _, reused_routes = mega_moe.prepare_deepgemm_pod_workspace(
                 group, "cpu", config, 4096, policies, hosts, ports
             )
+            with self.assertRaisesRegex(ValueError, "URMA host mapping"):
+                mega_moe.prepare_deepgemm_pod_workspace(
+                    group, "cpu", config, 4096, policies, hosts[::-1], ports
+                )
         self.assertEqual(
             events,
             [
                 ("allocate", None, 4096),
-                ("prepare", None, hosts),
                 ("allocate", "v5", 1024),
                 ("prepare", "v5", hosts),
+                ("prepare", None, hosts),
             ],
         )
         self.assertIs(reused_base, base)
+        self.assertIs(v5_routes[512].buffer, routes[512].buffer)
         self.assertIs(reused_routes[512].buffer, routes[512].buffer)
         self.assertIs(routes[32].buffer, base)
         self.assertIs(routes[512].buffer, routes[1024].buffer)
@@ -137,6 +182,7 @@ class TestDeepGemmPrefill(unittest.TestCase):
         layer = SimpleNamespace(dispatcher=SimpleNamespace(_mega_moe_symm_buffer=base))
         selected = mega_moe._get_symm_buffer(layer, None, None, state, None, None, True)
         self.assertIs(selected, routes[512].buffer)
+        group._get_backend.assert_called_once_with(torch.device("cpu"))
 
     def test_pod_urma_keyword_reaches_the_vendor_only_for_a_selected_route(self):
         x = torch.empty((32, 8), dtype=torch.bfloat16)

@@ -1,14 +1,19 @@
 """Prepare and select the DeepGEMM POD Decode Combine workspaces."""
 
 from collections import Counter
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
-from sglang.srt.layers.dp_attention import get_dp_global_num_tokens
+from sglang.srt.layers.dp_attention import get_uniform_dp_token_rows
+
+if TYPE_CHECKING:
+    from sglang.srt.model_executor.forward_mode import ForwardMode
+
+PodBackend = Literal["v0", "v5"]
 
 
 class DecodePodRoute(NamedTuple):
     buffer: Any
-    backend: str
+    backend: PodBackend
     log_launch: bool
 
 
@@ -16,21 +21,23 @@ _HOST_RANKS = 8
 _LL_MAX_ROWS = 4096
 
 
-def select_decode_pod_route(routes, rows, forward_mode, ep_size):
+def select_decode_pod_route(
+    routes: dict[int, DecodePodRoute],
+    rows: int,
+    forward_mode: "ForwardMode",
+    ep_size: int,
+) -> DecodePodRoute | None:
     route = routes.get(rows)
     if route is None or not (
         forward_mode.is_decode_or_idle() or forward_mode.is_target_verify()
     ):
         return None
-    counts = get_dp_global_num_tokens()
     # A Decode graph publishes the padded bucket on every rank. Eager steps
     # with unequal or unavailable EP-aligned counts all use the MTE buffer.
-    if counts and len(counts) == ep_size and counts.count(rows) == ep_size:
-        return route
-    return None
+    return route if get_uniform_dp_token_rows(ep_size) == rows else None
 
 
-def _parse_ep32_routes(routes):
+def _parse_ep32_routes(routes: object) -> dict[int, PodBackend]:
     if not isinstance(routes, dict):
         raise ValueError("DeepGEMM POD ep32_routes must map row counts to v0 or v5")
     result = {}
@@ -47,7 +54,7 @@ def _parse_ep32_routes(routes):
     return result
 
 
-def _check_topology_mapping(mapping, ep_size, name):
+def _check_topology_mapping(mapping: object, ep_size: int, name: str) -> None:
     num_hosts = ep_size // _HOST_RANKS
     if (
         not isinstance(mapping, list)

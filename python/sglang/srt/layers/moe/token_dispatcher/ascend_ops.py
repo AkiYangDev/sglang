@@ -7,7 +7,7 @@ AllGather, AllToAllV and MC2 communication paths and selects the fused MegaMoE p
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, NamedTuple, Optional
+from typing import TYPE_CHECKING, Any, NamedTuple, Optional
 
 import torch
 import torch.distributed as dist
@@ -51,6 +51,9 @@ from sglang.srt.runtime_context import (
     max_prefill_buffer_tokens,
 )
 from sglang.srt.utils import is_npu
+
+if TYPE_CHECKING:
+    from sglang.srt.hardware_backend.npu.moe.deepgemm_pod import DecodePodRoute
 
 if is_npu():
     import torch_npu
@@ -158,7 +161,7 @@ class _MegaMoEState:
     tile_count: int = 1
     # CPU group with the same ordered ranks as the DeepGEMM device group.
     tile_barrier_group: Any = None
-    pod_route: Any = None
+    pod_route: DecodePodRoute | None = None
 
 
 AscendOpsForwardState = _MC2State | _AllGatherState | _AllToAllVState | _MegaMoEState
@@ -166,6 +169,8 @@ AscendOpsForwardState = _MC2State | _AllGatherState | _AllToAllVState | _MegaMoE
 
 class AscendOpsDispatcher(BaseDispatcher):
     """Select and execute an Ascend dispatch/combine path."""
+
+    _deepgemm_pod_routes: dict[int, DecodePodRoute] | None = None
 
     def __init__(
         self,
@@ -315,6 +320,17 @@ class AscendOpsDispatcher(BaseDispatcher):
     ) -> DispatchOutput:
         topk_weights, topk_ids, _ = topk_output
         if self.moe_ascend_ops_config.fused_op_provider == "deepgemm":
+            if self._deepgemm_pod_routes:
+                pod_route = get_forward().deepgemm_pod_route
+                if pod_route is not None:
+                    # The model already selected a rank-consistent LL bucket.
+                    return self._dispatch_fused_op(
+                        hidden_states,
+                        topk_weights,
+                        topk_ids,
+                        is_prefill=False,
+                        pod_route=pod_route,
+                    )
             # The two phases share a packed weight layout. Select the fast
             # kernel from rank-consistent row counts: eager TARGET_VERIFY
             # also sets is_extend_in_batch, and idle ranks can have zero rows.
@@ -327,15 +343,7 @@ class AscendOpsDispatcher(BaseDispatcher):
                     # Decode graph capture uses a common padded token shape.
                     is_prefill = False
             return self._dispatch_fused_op(
-                hidden_states,
-                topk_weights,
-                topk_ids,
-                is_prefill=is_prefill,
-                pod_route=(
-                    get_forward().deepgemm_pod_route
-                    if getattr(self, "_deepgemm_pod_routes", None)
-                    else None
-                ),
+                hidden_states, topk_weights, topk_ids, is_prefill=is_prefill
             )
         # Capture forces is_extend_in_batch False; the scope term keeps a
         # prefill graph on the prefill path instead of the decode MC2 path.
@@ -386,14 +394,18 @@ class AscendOpsDispatcher(BaseDispatcher):
             self._fused_prefill_capacity if is_prefill else self._fused_decode_capacity
         )
         num_tokens = hidden_states.shape[0]
-        dp_rows = get_dp_global_num_tokens() if is_dp_attention_enabled() else None
+        dp_rows = (
+            get_dp_global_num_tokens()
+            if pod_route is None and is_dp_attention_enabled()
+            else None
+        )
         if (
             self.moe_ascend_ops_config.fused_op_provider == "deepgemm"
             and is_prefill
             and (dp_rows is None or len(dp_rows) != self.ep_size)
         ):
             raise RuntimeError("AscendOps DeepGEMM requires the full DP row counts")
-        max_rows = max(num_tokens, max(dp_rows or (), default=0))
+        max_rows = max(num_tokens, max(dp_rows)) if dp_rows else num_tokens
         if (
             self.moe_ascend_ops_config.fused_op_provider == "deepgemm"
             and not is_prefill

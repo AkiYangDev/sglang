@@ -1641,18 +1641,20 @@ class DeepseekV2MoE(nn.Module):
         routing = None
         gate_buf = None
         pod_route = None
-        pod_routes = getattr(self.experts.dispatcher, "_deepgemm_pod_routes", None)
-        if pod_routes and forward_batch is not None:
-            from sglang.srt.hardware_backend.npu.moe.deepgemm_pod import (
-                select_decode_pod_route,
-            )
+        if _is_npu and forward_batch is not None:
+            dispatcher = getattr(self.experts, "dispatcher", None)
+            pod_routes = getattr(dispatcher, "_deepgemm_pod_routes", None)
+            if pod_routes:
+                from sglang.srt.hardware_backend.npu.moe.deepgemm_pod import (
+                    select_decode_pod_route,
+                )
 
-            pod_route = select_decode_pod_route(
-                pod_routes,
-                hidden_states.shape[0],
-                forward_batch.forward_mode,
-                self.experts.dispatcher.ep_size,
-            )
+                pod_route = select_decode_pod_route(
+                    pod_routes,
+                    hidden_states.shape[0],
+                    forward_batch.forward_mode,
+                    dispatcher.ep_size,
+                )
         if hidden_states.shape[0] > 0:
             if _is_npu:
                 from sglang.srt.layers.moe.mega_gate import (
@@ -1886,15 +1888,17 @@ class DeepseekV2MoE(nn.Module):
                 self.experts.dispatcher.register_post_combine_hook(_post_combine_hook)
             )
 
-        with (
-            get_forward().scoped(deepgemm_pod_route=pod_route)
-            if pod_route is not None
-            else nullcontext()
-        ):
+        if pod_route is None:
             final_hidden_states = self.experts(
                 hidden_states=hidden_states,
                 topk_output=topk_output,
             )
+        else:
+            with get_forward().scoped(deepgemm_pod_route=pod_route):
+                final_hidden_states = self.experts(
+                    hidden_states=hidden_states,
+                    topk_output=topk_output,
+                )
 
         if self._fuse_ascend_shared_expert:
             return final_hidden_states

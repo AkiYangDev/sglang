@@ -22,10 +22,12 @@ class _BufferRegistration(NamedTuple):
     geometry: dict
     capacity: int
     provider: str = "cann"
+    urma_hosts: tuple[int, ...] | None = None
+    union_ports: tuple[int, ...] | None = None
 
 
 def prepare_deepgemm_pod_workspace(
-    group, device, config, capacity, policies, rank_hosts, union_port_ids
+    group, device, config, capacity, backends, rank_hosts, union_port_ids
 ):
     from sglang.srt.hardware_backend.npu.moe.deepgemm_pod import DecodePodRoute
     from sglang.srt.hardware_backend.npu.moe.deepgemm_prefill import (
@@ -39,10 +41,7 @@ def prepare_deepgemm_pod_workspace(
         raise RuntimeError("DeepGEMM POD Decode requires a build with URMA Combine")
 
     rank = group.rank()
-    backend = group._get_backend(torch.device(device))
-    if not backend.get_hccl_comm_name(rank, init_comm=True):
-        raise RuntimeError("Failed to initialize the DeepGEMM POD EP communicator")
-
+    hosts = tuple(rank_hosts)
     buffers = get_buffer(_BUFFER_NAME, dict)
     geometry = dict(
         num_experts=config.num_experts,
@@ -51,41 +50,51 @@ def prepare_deepgemm_pod_workspace(
         intermediate_hidden=config.intermediate_size_per_partition,
         num_shared_experts=1,
     )
-    normal = None
+    communicator_initialized = False
     routes = {}
-    for union_sync in (None, "v5"):
-        rows = [
-            size
-            for size, backend in policies.items()
-            if backend == (union_sync or "v0")
-        ]
-        if union_sync is not None and not rows:
+    for backend in ("v0", "v5"):
+        rows = [size for size, selected in backends.items() if selected == backend]
+        is_v5 = backend == "v5"
+        if is_v5 and not rows:
             continue
-        base_capacity = capacity if union_sync is None else max(rows)
-        key = (group, "deepgemm_target_pod", union_sync)
+        base_capacity = max(rows) if is_v5 else capacity
+        ports = tuple(union_port_ids) if is_v5 else None
+        key = (group, "deepgemm_target_pod", backend)
         registered = buffers.get(key)
         if registered is None:
-            options = (
-                {}
-                if union_sync is None
-                else dict(union_sync=union_sync, union_port_ids=union_port_ids)
-            )
+            if not communicator_initialized:
+                hccl = group._get_backend(torch.device(device))
+                if not hccl.get_hccl_comm_name(rank, init_comm=True):
+                    raise RuntimeError(
+                        "Failed to initialize the DeepGEMM POD EP communicator"
+                    )
+                communicator_initialized = True
+            options = dict(union_sync="v5", union_port_ids=ports) if is_v5 else {}
             base = provider.SymmBuffer(
                 group, num_max_tokens_per_rank=base_capacity, **geometry, **options
             )
-            if rows:
-                base.prepare_combine_urma(rank_hosts)
-            buffers[key] = _BufferRegistration(
-                base, geometry, base_capacity, "deepgemm"
+            registered = _BufferRegistration(
+                base, geometry, base_capacity, "deepgemm", union_ports=ports
             )
-        else:
-            if registered.geometry != geometry or registered.capacity != base_capacity:
-                raise ValueError("Conflicting DeepGEMM POD Decode workspace geometry")
-            base = registered.handle
-        if union_sync is None:
-            normal = base
+        elif (
+            registered.geometry != geometry
+            or registered.capacity != base_capacity
+            or registered.union_ports != ports
+        ):
+            raise ValueError(
+                "Conflicting DeepGEMM POD Decode workspace geometry or Union ports"
+            )
+        if rows and registered.urma_hosts is None:
+            registered.handle.prepare_combine_urma(rank_hosts)
+            registered = registered._replace(urma_hosts=hosts)
+        elif rows and registered.urma_hosts != hosts:
+            raise ValueError("Conflicting DeepGEMM POD Decode URMA host mapping")
+
+        buffers[key] = registered
+        if not is_v5:
+            normal = registered.handle
         for size in rows:
-            routes[size] = DecodePodRoute(base, policies[size], rank == 0)
+            routes[size] = DecodePodRoute(registered.handle, backend, rank == 0)
     return normal, routes
 
 
