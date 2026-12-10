@@ -1336,6 +1336,10 @@ class Envs:
     # Pack QKV activation scales and Draft write-slot metadata together.
     SGLANG_NPU_DSV41_QKV_PACK_MXFP8 = EnvBool(False)
     SGLANG_NPU_DSV41_SPLIT_DSA_PROJECTION = EnvBool(False)
+    # DSV4.1-Flash on Ascend 950: BF16 -> FP32 vocabulary projections and
+    # standalone MXFP8 WQ-B GEMMs. Set before loading; 0 restores CANN matmul.
+    SGLANG_NPU_DSV41_BF16_LM_HEAD = EnvBool(True)
+    SGLANG_NPU_DSV41_FP8_WQ_B = EnvBool(True)
     SGLANG_NPU_DSV41_DECODE_FUSED_SINKHORN = EnvBool(False)
     SGLANG_NPU_DSV41_DECODE_POSTOPS = EnvBool(False)
     SGLANG_NPU_USE_MULTI_STREAM = EnvBool(False)
