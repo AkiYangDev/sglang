@@ -4207,13 +4207,12 @@ class LowRatioCompressAscendBackendMixin:
             dst = getattr(fm, f"c{ratio}_index_page_table", None)
             if dst is None:
                 continue
-            dst.copy_(
-                expand_index_page_table(
-                    block_tables,
-                    full_page_size=int(self.page_size),
-                    compress_ratio=ratio,
-                    index_page_size=DSV41_INDEX_PAGE_SIZE,
-                )
+            expand_index_page_table(
+                block_tables,
+                full_page_size=int(self.page_size),
+                compress_ratio=ratio,
+                index_page_size=DSV41_INDEX_PAGE_SIZE,
+                out=dst,
             )
 
     def _refresh_graph_dsv41_verify_1d(self, ctx) -> None:
