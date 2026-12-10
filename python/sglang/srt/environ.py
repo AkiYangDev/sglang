@@ -2352,6 +2352,12 @@ class Envs:
     SGLANG_NPU_DSV41_C1_PAGED_CANDIDATES = EnvBool(False)
     # Score C2 Decode/Verify with the DeepGEMM paged indexer on Ascend 950.
     SGLANG_NPU_DSV41_C2_DEEPGEMM_INDEXER = EnvBool(False)
+    # DeepSeek-V4.1 NPU (arch35): replace the fused ds41 ratio-2 compressor op
+    # with a split path — one packed | gate | kv | bf16→fp32 DeepGEMM plus the
+    # tilelang state-ring compressor — for decode and target-verify steps.
+    # Falls back to the fused op for any other mode or when tilelang/deep_gemm
+    # is unavailable.
+    SGLANG_NPU_DSV41_SPLIT_COMPRESSOR = EnvBool(False)
     SGLANG_FP8_PAGED_MQA_LOGITS_TORCH = EnvBool(False)
     SGLANG_OPT_FLASHMLA_SPARSE_PREFILL = EnvBool(True)
     # DeepSeek-V4.1 NPU: run the legacy A5 MQSMLA attention instead of the
