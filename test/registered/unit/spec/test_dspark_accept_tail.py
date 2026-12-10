@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import msgspec
 import torch
+from torch.utils._python_dispatch import TorchDispatchMode
 
 from sglang.srt.speculative.dspark_components.dspark_draft import DraftBlockResult
 from sglang.srt.speculative.dspark_components.dspark_verify import (
@@ -47,8 +48,8 @@ def _greedy_inputs():
 
 
 class TestAcceptTailParity(CustomTestCase):
-    def _run(self, simulated_correct_len, verify_lens):
-        candidates, logits, prefix_lens = _greedy_inputs()
+    def _run(self, simulated_correct_len, verify_lens, inputs=None):
+        candidates, logits, prefix_lens = _greedy_inputs() if inputs is None else inputs
         draft_tokens = candidates[:, 1:].contiguous()
 
         graph_sync = _RecordingTpSync()
@@ -124,6 +125,40 @@ class TestAcceptTailParity(CustomTestCase):
             graph_sync.calls, eager_sync.calls
         ):
             self.assertTrue(torch.equal(graph_values, eager_values))
+        return eager
+
+    def test_simulated_greedy_reuses_row_predictions(self):
+        """A simulated length must select an existing row prediction, without
+        gathering full vocabulary rows and reducing the same logits twice."""
+
+        class TrackVocabReads(TorchDispatchMode):
+            def __init__(self):
+                self.argmax_calls = 0
+
+            def __torch_dispatch__(self, func, types, args=(), kwargs=None):
+                if func is torch.ops.aten.index_select.default:
+                    if args[0].ndim == 2 and args[0].shape[1] == VOCAB:
+                        raise AssertionError("simulated bonus gathered vocabulary rows")
+                if func is torch.ops.aten.argmax.default:
+                    self.argmax_calls += 1
+                return func(*args, **(kwargs or {}))
+
+        candidates, logits, prefix_lens = _greedy_inputs()
+        predictions = logits.argmax(-1).view(BS, STRIDE)
+        for correct in (0, 1, STRIDE - 1):
+            with self.subTest(correct=correct):
+                with TrackVocabReads() as reads:
+                    result = self._run(torch.tensor([correct]), None)
+                # One vocabulary reduction in each of the eager and graph paths.
+                self.assertEqual(reads.argmax_calls, 2)
+                torch.testing.assert_close(result.bonus, predictions[:, correct])
+                torch.testing.assert_close(
+                    result.new_seq_lens, prefix_lens + correct + 1
+                )
+                expected = torch.zeros_like(candidates)
+                expected[:, :correct] = candidates[:, 1 : correct + 1]
+                expected[:, correct] = predictions[:, correct]
+                torch.testing.assert_close(result.out_tokens, expected)
 
     def test_graph_accept_matches_eager_greedy(self):
         # Row 1 has a 2-token budget, so its 2 correct drafts are capped to 1.
@@ -135,6 +170,19 @@ class TestAcceptTailParity(CustomTestCase):
                         None if simulated is None else torch.tensor([simulated])
                     )
                     self._run(simulated_correct_len, verify_lens)
+
+    def test_simulated_bonus_preserves_nan_and_tie_selection(self):
+        candidates, logits, prefix_lens = _greedy_inputs()
+        correct = 1
+        rows = logits.view(BS, STRIDE, VOCAB)
+        rows[:, correct].fill_(-1)
+        rows[0, correct, [13, 7]] = float("nan")
+        rows[1, correct, [9, 2]] = 100
+        rows[2, correct, [17, 4]] = float("inf")
+        result = self._run(
+            torch.tensor([correct]), None, inputs=(candidates, logits, prefix_lens)
+        )
+        torch.testing.assert_close(result.bonus, torch.tensor([7, 2, 4]))
 
 
 class _NoSiteTpSync(_RecordingTpSync):

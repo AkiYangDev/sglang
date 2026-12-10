@@ -1354,8 +1354,10 @@ class Envs:
     # captured at startup, before any request has told us its top-k, so the
     # tail is captured once for this k; a step asking for a different k (or a
     # non-greedy / logit-adjusted / watermarked batch) stays on the eager path.
-    # Set to a negative value to keep the tail completely out of the graph.
-    SGLANG_NPU_DSV41_VERIFY_LOGPROB_GRAPH = EnvInt(5)
+    # Opt in only for a fixed logprob workload: captured kernels run even when
+    # a replay's requests do not ask for logprobs. By default keep the tail out
+    # of the graph; TargetVerify.commit computes logprobs only when requested.
+    SGLANG_NPU_DSV41_VERIFY_LOGPROB_GRAPH = EnvInt(-1)
     # Largest prefill chunk whose Engram gate may use the fused tile kernel; the
     # kernel was validated on decode/verify shapes and tiles rows, so a prefill
     # chunk up to this many tokens runs it too. Larger chunks keep the unfused
