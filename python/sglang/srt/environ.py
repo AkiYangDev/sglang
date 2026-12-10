@@ -2362,9 +2362,12 @@ class Envs:
     # decode/verify step; the fused kernel collapses them into two launches.
     # Falls back to the PyTorch path once if the kernel cannot run on this NPU.
     SGLANG_NPU_DSV41_FUSED_WINDOW_LAYOUT = EnvBool(True)
-    # Read/write packed SWA rows in the request ring on eligible FlashMLA
-    # Decode/Target Verify graph buckets. Read at backend initialization.
-    SGLANG_NPU_DSV41_DIRECT_SWA_RING = EnvBool(False)
+    # Kill switch for reading/writing packed SWA rows directly in the request
+    # ring instead of staging them through the workspace. Applies only where the
+    # window operator consumes explicit row indices (A5 FlashMLA
+    # Decode/Target-Verify); everything else always stages. Read when the KV
+    # pool builds its request window.
+    SGLANG_NPU_DSV41_DIRECT_SWA_RING = EnvBool(True)
     # DeepSeek-V4.1 NPU FlashMLA: fill the per-row window indices/lengths and
     # compressed top-k lengths with one Triton kernel each instead of the
     # maximum/arange/full/lt/where/copy chain rebuilt every decode/verify step.
