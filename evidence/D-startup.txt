@@ -1,0 +1,4 @@
+I1213 21:20:05.047351 127230 memfabric_transport.cpp:173] MemFabricTransport installed; native initialization is deferred until the first memory registration
+I1213 21:20:05.047603 127230 transfer_engine_impl.cpp:592] Transfer Engine <endpoint> started successfully
+2026-12-13 21:23:58.713769 INFO [126763-126763][HYBM device_urma_transport_manager.cpp:1639 RegisterMemoryRegionLocked] device_urma registerMem success, addr: <addr> len: 2097152 endpoint:<addr> loc
+[2026-12-13 21:24:05] The server is fired up and ready to roll!
