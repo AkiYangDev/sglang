@@ -1,0 +1,22 @@
+{
+  "case": "jointpair512",
+  "n": 1024,
+  "c": 512,
+  "peak": 512,
+  "seconds": 74.323391424492,
+  "ttft_ms": 9639.573738568288,
+  "tpot_ms": 18.864545693973543,
+  "e2e_ms": 28938.003983503222,
+  "output_tps": 14108.29053818526,
+  "per_card": 1763.5363172731575,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}
