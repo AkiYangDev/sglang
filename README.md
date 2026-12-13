@@ -6,7 +6,26 @@
 
 选择一版运行。每次换服务后都要在客户端重新预热。请在专用空目录准备源码，不覆盖运行中的源码目录。
 
-### PR 版本
+### C320，服务端上限 256
+
+服务端运行
+
+```bash
+cd /a3
+bash setup-source.sh pr
+bash start-fill.sh
+```
+
+服务就绪后在客户端运行
+
+```bash
+cd /a3
+python3 prepare.py
+python3 warm.py
+ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir fill320
+```
+
+### C256，服务端上限 320
 
 服务端运行
 
