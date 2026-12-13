@@ -1,0 +1,22 @@
+{
+  "case": "remapped20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 63.26760670635849,
+  "ttft_ms": 20372.502376892953,
+  "tpot_ms": 14.097404976748964,
+  "e2e_ms": 34794.14766810714,
+  "output_tps": 16573.66312063479,
+  "per_card": 2071.7078900793485,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}
