@@ -1,0 +1,22 @@
+{
+  "case": "admit20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 71.56467233877629,
+  "ttft_ms": 24013.674306665962,
+  "tpot_ms": 15.845593311374687,
+  "e2e_ms": 40223.71626420227,
+  "output_tps": 14652.145615034755,
+  "per_card": 1831.5182018793444,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}

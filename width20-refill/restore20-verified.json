@@ -1,0 +1,22 @@
+{
+  "case": "restore20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 70.06744112167507,
+  "ttft_ms": 22818.227593493248,
+  "tpot_ms": 15.498908215942697,
+  "e2e_ms": 38673.61069840263,
+  "output_tps": 14965.238964258784,
+  "per_card": 1870.654870532348,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}
