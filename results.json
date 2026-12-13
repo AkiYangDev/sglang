@@ -1,0 +1,461 @@
+{
+  "H": {
+    "metrics": {
+      "success": 3072,
+      "input_each": 131072,
+      "output_each": 1024,
+      "metrics_delta": {
+        "prompt_tokens": 402653184,
+        "generation_tokens": 3145728,
+        "num_requests": 3072,
+        "cached_tokens": 402259968
+      },
+      "peak": 512,
+      "window_s": 358.4454827399459,
+      "mean_in_flight": 490.5482301972679,
+      "ttft_ms": 43209.48257367032,
+      "tpot_ms": 13.713007950590384,
+      "e2e_ms": 57237.88970712428,
+      "tpot_ge_20ms": 204,
+      "output_tps": 8776.029135460587,
+      "per_npu_tps": 1097.0036419325734,
+      "batch_log_sequences_by_dp_130944_cached_128_new": {
+        "(0, True)": 391,
+        "(1, True)": 384,
+        "(2, True)": 378,
+        "(3, True)": 400,
+        "(4, True)": 389,
+        "(5, True)": 376,
+        "(6, True)": 373,
+        "(7, True)": 381
+      }
+    },
+    "server": {
+      "time_to_first_token_seconds": [
+        3072.0,
+        39.093145790318886
+      ],
+      "queue_time_seconds": [
+        3072.0,
+        1.92640377833402
+      ],
+      "e2e_request_latency_seconds": [
+        3072.0,
+        53.13629655487538
+      ],
+      "request_time_per_output_token_seconds": [
+        3072.0,
+        0.013727420102205817
+      ],
+      "spec_verify_calls": 862471.0,
+      "aggregate_output_per_verify": 3.6473435048830627,
+      "strict_draft_acceptance": "NOT_OBSERVED",
+      "request_mean_AL": "NOT_OBSERVED",
+      "decode_log_samples": 1276,
+      "running_per_rank": {
+        "mean": 16.919278996865202,
+        "median": 18.0,
+        "max": 24.0
+      },
+      "interval_accept_len": {
+        "mean": 3.6379467084639496,
+        "median": 3.64,
+        "max": 4.83
+      },
+      "queue_per_rank": {
+        "mean": 2.2280564263322886,
+        "median": 2.0,
+        "max": 11.0
+      },
+      "prefill_batch_log_lines": 703
+    }
+  },
+  "I": {
+    "runtime": {
+      "tokenizer_worker_num": 8,
+      "prefill_decode_interval": 70,
+      "tp_size": 8,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "max_running_requests": 448,
+      "enable_eplb": false,
+      "init_expert_location": "trivial",
+      "speculative_dspark_block_size": 4,
+      "speculative_num_draft_tokens": 5,
+      "attn_cp_size": 1,
+      "stream_interval": 1,
+      "load_balance_method": "total_requests",
+      "pp_max_micro_batch_size_by_rank": [
+        56,
+        56,
+        56,
+        56,
+        56,
+        56,
+        56,
+        56
+      ]
+    },
+    "metrics": {
+      "success": 3072,
+      "input_each": 131072,
+      "output_each": 1024,
+      "metrics_delta": {
+        "prompt_tokens": 402653184,
+        "generation_tokens": 3145728,
+        "cached_tokens": 402259968,
+        "num_requests": 3072
+      },
+      "peak": 512,
+      "window_s": 197.07526359008625,
+      "mean_in_flight": 470.93911895966545,
+      "ttft_ms": 7912.032135640668,
+      "tpot_ms": 21.79834136576543,
+      "e2e_ms": 30211.7353528187,
+      "tpot_ge_20ms": 1882,
+      "output_tps": 15962.06415099903,
+      "per_npu_tps": 1995.2580188748786,
+      "batch_log_sequences_by_dp_130944_cached_128_new": {
+        "(0, True)": 396,
+        "(1, True)": 379,
+        "(2, True)": 383,
+        "(3, True)": 389,
+        "(4, True)": 376,
+        "(5, True)": 384,
+        "(6, True)": 371,
+        "(7, True)": 394
+      }
+    },
+    "server": {
+      "time_to_first_token_seconds": [
+        3072.0,
+        7.118828170291105
+      ],
+      "queue_time_seconds": [
+        3072.0,
+        5.637912138508606
+      ],
+      "e2e_request_latency_seconds": [
+        3072.0,
+        29.427950581354633
+      ],
+      "request_time_per_output_token_seconds": [
+        3072.0,
+        0.0218075487889184
+      ],
+      "spec_verify_calls": 859722.0,
+      "aggregate_output_per_verify": 3.659006050793163,
+      "strict_draft_acceptance": "NOT_OBSERVED",
+      "request_mean_AL": "NOT_OBSERVED",
+      "decode_log_samples": 502,
+      "running_per_rank": {
+        "mean": 42.95019920318725,
+        "median": 49.0,
+        "max": 56.0
+      },
+      "interval_accept_len": {
+        "mean": 3.6246414342629483,
+        "median": 3.65,
+        "max": 4.44
+      },
+      "queue_per_rank": {
+        "mean": 10.882470119521912,
+        "median": 11.0,
+        "max": 36.0
+      },
+      "prefill_batch_log_lines": 251
+    },
+    "command": "ais_bench --mode perf --debug \\\n  --models vllm_api_general_stream --model-name dsv4 \\\n  --host-ip 127.0.0.1 --host-port 30000 --path \"$MODEL_PATH\" \\\n  --custom-dataset-path \"$PWD/prefix.jsonl\" --summarizer default_perf \\\n  --num-prompts 3072 --batch-size 512 --request-rate 0 \\\n  --max-out-len 1024 --num-warmups 0 \\\n  --generation-kwargs '{\"temperature\":0,\"ignore_eos\":true}' \\\n  --work-dir ./formal"
+  },
+  "J": {
+    "runtime": {
+      "tokenizer_worker_num": 8,
+      "prefill_decode_interval": 70,
+      "tp_size": 8,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "max_running_requests": 448,
+      "enable_eplb": false,
+      "init_expert_location": "trivial",
+      "speculative_dspark_block_size": 4,
+      "speculative_num_draft_tokens": 5,
+      "attn_cp_size": 1,
+      "stream_interval": 1,
+      "load_balance_method": "total_requests",
+      "pp_max_micro_batch_size_by_rank": [
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40
+      ]
+    },
+    "metrics": {
+      "success": 3072,
+      "input_each": 131072,
+      "output_each": 1024,
+      "metrics_delta": {
+        "prompt_tokens": 402653184,
+        "generation_tokens": 3145728,
+        "cached_tokens": 402259968,
+        "num_requests": 3072
+      },
+      "peak": 512,
+      "window_s": 230.44167035003193,
+      "mean_in_flight": 463.8276076517284,
+      "ttft_ms": 16052.047989681796,
+      "tpot_ms": 18.319955234496252,
+      "e2e_ms": 34793.36219457146,
+      "tpot_ge_20ms": 1065,
+      "output_tps": 13650.864425786194,
+      "per_npu_tps": 1706.3580532232743,
+      "batch_log_sequences_by_dp_130944_cached_128_new": {
+        "(0, True)": 394,
+        "(1, True)": 385,
+        "(2, True)": 381,
+        "(3, True)": 378,
+        "(4, True)": 387,
+        "(5, True)": 380,
+        "(6, True)": 382,
+        "(7, True)": 385
+      }
+    },
+    "server": {
+      "time_to_first_token_seconds": [
+        3072.0,
+        15.249982133743552
+      ],
+      "queue_time_seconds": [
+        3072.0,
+        13.826535861643757
+      ],
+      "e2e_request_latency_seconds": [
+        3072.0,
+        34.00200661077141
+      ],
+      "request_time_per_output_token_seconds": [
+        3072.0,
+        0.018330424708727127
+      ],
+      "spec_verify_calls": 861348.0,
+      "aggregate_output_per_verify": 3.652098803271152,
+      "strict_draft_acceptance": "NOT_OBSERVED",
+      "request_mean_AL": "NOT_OBSERVED",
+      "decode_log_samples": 677,
+      "running_per_rank": {
+        "mean": 31.787296898079763,
+        "median": 35.0,
+        "max": 40.0
+      },
+      "interval_accept_len": {
+        "mean": 3.6128803545051698,
+        "median": 3.66,
+        "max": 4.39
+      },
+      "queue_per_rank": {
+        "mean": 22.69423929098966,
+        "median": 26.0,
+        "max": 40.0
+      },
+      "prefill_batch_log_lines": 338
+    },
+    "command": "ais_bench --mode perf --debug \\\n  --models vllm_api_general_stream --model-name dsv4 \\\n  --host-ip 127.0.0.1 --host-port 30000 --path \"$MODEL_PATH\" \\\n  --custom-dataset-path \"$PWD/prefix.jsonl\" --summarizer default_perf \\\n  --num-prompts 3072 --batch-size 512 --request-rate 0 \\\n  --max-out-len 1024 --num-warmups 0 \\\n  --generation-kwargs '{\"temperature\":0,\"ignore_eos\":true}' \\\n  --work-dir ./formal"
+  },
+  "K": {
+    "runtime": {
+      "tokenizer_worker_num": 8,
+      "prefill_decode_interval": 70,
+      "tp_size": 8,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "max_running_requests": 448,
+      "enable_eplb": false,
+      "init_expert_location": "trivial",
+      "speculative_dspark_block_size": 4,
+      "speculative_num_draft_tokens": 5,
+      "attn_cp_size": 1,
+      "stream_interval": 1,
+      "load_balance_method": "total_requests",
+      "pp_max_micro_batch_size_by_rank": [
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44
+      ]
+    },
+    "metrics": {
+      "success": 3072,
+      "input_each": 131072,
+      "output_each": 1024,
+      "metrics_delta": {
+        "prompt_tokens": 402653184,
+        "generation_tokens": 3145728,
+        "cached_tokens": 402259968,
+        "num_requests": 3072
+      },
+      "peak": 512,
+      "window_s": 223.07333784992807,
+      "mean_in_flight": 464.10901743344834,
+      "ttft_ms": 13793.621904346272,
+      "tpot_ms": 19.460081267239566,
+      "e2e_ms": 33701.28504073235,
+      "tpot_ge_20ms": 1241,
+      "output_tps": 14101.765949798444,
+      "per_npu_tps": 1762.7207437248055,
+      "batch_log_sequences_by_dp_130944_cached_128_new": {
+        "(0, True)": 393,
+        "(1, True)": 376,
+        "(2, True)": 384,
+        "(3, True)": 383,
+        "(4, True)": 381,
+        "(5, True)": 373,
+        "(6, True)": 393,
+        "(7, True)": 389
+      }
+    },
+    "server": {
+      "time_to_first_token_seconds": [
+        3072.0,
+        13.00870183316484
+      ],
+      "queue_time_seconds": [
+        3072.0,
+        11.585061345283217
+      ],
+      "e2e_request_latency_seconds": [
+        3072.0,
+        32.925430613630475
+      ],
+      "request_time_per_output_token_seconds": [
+        3072.0,
+        0.019468943089409246
+      ],
+      "spec_verify_calls": 867031.0,
+      "aggregate_output_per_verify": 3.6281609308087024,
+      "strict_draft_acceptance": "NOT_OBSERVED",
+      "request_mean_AL": "NOT_OBSERVED",
+      "decode_log_samples": 626,
+      "running_per_rank": {
+        "mean": 34.753993610223645,
+        "median": 39.0,
+        "max": 44.0
+      },
+      "interval_accept_len": {
+        "mean": 3.5825718849840253,
+        "median": 3.62,
+        "max": 4.21
+      },
+      "queue_per_rank": {
+        "mean": 19.793929712460063,
+        "median": 22.0,
+        "max": 37.0
+      },
+      "prefill_batch_log_lines": 307
+    },
+    "command": "ais_bench --mode perf --debug \\\n  --models vllm_api_general_stream --model-name dsv4 \\\n  --host-ip 127.0.0.1 --host-port 30000 --path \"$MODEL_PATH\" \\\n  --custom-dataset-path \"$PWD/prefix.jsonl\" --summarizer default_perf \\\n  --num-prompts 3072 --batch-size 512 --request-rate 0 \\\n  --max-out-len 1024 --num-warmups 0 \\\n  --generation-kwargs '{\"temperature\":0,\"ignore_eos\":true}' \\\n  --work-dir ./formal"
+  },
+  "R": {
+    "runtime": {
+      "tokenizer_worker_num": 8,
+      "prefill_decode_interval": 70,
+      "tp_size": 8,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "max_running_requests": 448,
+      "enable_eplb": false,
+      "init_expert_location": "trivial",
+      "speculative_dspark_block_size": 4,
+      "speculative_num_draft_tokens": 5,
+      "attn_cp_size": 1,
+      "stream_interval": 1,
+      "load_balance_method": "total_requests",
+      "pp_max_micro_batch_size_by_rank": [
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44
+      ]
+    },
+    "metrics": {
+      "success": 3072,
+      "input_each": 131072,
+      "output_each": 1024,
+      "metrics_delta": {
+        "prompt_tokens": 402653184,
+        "generation_tokens": 3145728,
+        "cached_tokens": 402259968,
+        "num_requests": 3072
+      },
+      "peak": 512,
+      "window_s": 222.98321512003895,
+      "mean_in_flight": 459.44753154617854,
+      "ttft_ms": 13776.179233151764,
+      "tpot_ms": 19.133072521742815,
+      "e2e_ms": 33349.31242289466,
+      "tpot_ge_20ms": 1130,
+      "output_tps": 14107.465435488293,
+      "per_npu_tps": 1763.4331794360367,
+      "batch_log_sequences_by_dp_130944_cached_128_new": {
+        "(0, True)": 390,
+        "(1, True)": 389,
+        "(2, True)": 378,
+        "(3, True)": 386,
+        "(4, True)": 384,
+        "(5, True)": 372,
+        "(6, True)": 384,
+        "(7, True)": 389
+      }
+    },
+    "server": {
+      "time_to_first_token_seconds": [
+        3072.0,
+        12.990447570579514
+      ],
+      "queue_time_seconds": [
+        3072.0,
+        11.531858672844654
+      ],
+      "e2e_request_latency_seconds": [
+        3072.0,
+        32.57267681049294
+      ],
+      "request_time_per_output_token_seconds": [
+        3072.0,
+        0.019141964066386564
+      ],
+      "spec_verify_calls": 858414.0,
+      "aggregate_output_per_verify": 3.6645814257456193,
+      "strict_draft_acceptance": "NOT_OBSERVED",
+      "request_mean_AL": "NOT_OBSERVED",
+      "decode_log_samples": 618,
+      "running_per_rank": {
+        "mean": 34.87702265372168,
+        "median": 38.0,
+        "max": 44.0
+      },
+      "interval_accept_len": {
+        "mean": 3.63336569579288,
+        "median": 3.66,
+        "max": 5.0
+      },
+      "queue_per_rank": {
+        "mean": 20.009708737864077,
+        "median": 22.0,
+        "max": 36.0
+      },
+      "prefill_batch_log_lines": 300
+    },
+    "command": "ais_bench --mode perf --debug \\\n  --models vllm_api_general_stream --model-name dsv4 \\\n  --host-ip 127.0.0.1 --host-port 30000 --path \"$MODEL_PATH\" \\\n  --custom-dataset-path \"$PWD/prefix.jsonl\" --summarizer default_perf \\\n  --num-prompts 3072 --batch-size 512 --request-rate 0 \\\n  --max-out-len 1024 --num-warmups 0 \\\n  --generation-kwargs '{\"temperature\":0,\"ignore_eos\":true}' \\\n  --work-dir ./formal"
+  }
+}
