@@ -17,6 +17,10 @@ for run in runs:
     assert counts["prompt_tokens_total"] == 1024 * 131072
     assert counts["cached_tokens_total"] == 1024 * 130944
     assert counts["generation_tokens_total"] == 1024 * 1024
+    verifies = int(run["verify_after"]) - int(run["verify_before"])
+    assert verifies == int(run["verify_calls"]) and verifies > 0
+    assert abs(float(run["AL"]) - counts["generation_tokens_total"] / verifies) < 1e-8
+    assert run["strict_acceptance"] == "NOT_OBSERVED"
     seconds = max(float(x["end"]) for x in rows) - min(float(x["start"]) for x in rows)
     rate = counts["generation_tokens_total"] / seconds
     e2e = [1000 * (float(x["end"]) - float(x["start"])) for x in rows]

@@ -6,8 +6,8 @@
 
 ```bash
 cd /a3
-bash setup-source.sh mix320
-bash start-mix320.sh
+bash setup-source.sh dual512
+bash start-dual512.sh
 ```
 
 ## 客户端
@@ -18,14 +18,16 @@ bash start-mix320.sh
 cd /a3
 python3 prepare.py
 python3 warm.py
-ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir mix320
+ais_bench z512.py --mode perf --num-warmups 0 --work-dir dual512
 ```
 
 ## 对照组
 
 每行依次列出源码准备、启动和已预热后的压测命令。不同服务复测时使用各自的结果目录名。
 
+- `bash setup-source.sh dual512` → `bash start-dual512.sh` → `ais_bench z512.py --mode perf --num-warmups 0 --work-dir dual512`
 - `bash setup-source.sh mix320` → `bash start-mix320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir mix320`
+- `bash setup-source.sh seat320` → `bash start-seat320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir seat320`
 - `bash setup-source.sh buffer320` → `bash start-buffer320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir buffer320`
 - `bash setup-source.sh page320` → `bash start-page320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir page320`
 - `bash setup-source.sh cad320` → `bash start-cad320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir cad320`

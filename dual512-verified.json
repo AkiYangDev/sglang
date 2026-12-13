@@ -1,0 +1,22 @@
+{
+  "case": "dual512",
+  "n": 1024,
+  "c": 512,
+  "peak": 512,
+  "seconds": 81.2635316606611,
+  "ttft_ms": 14501.790187457118,
+  "tpot_ms": 17.828271899180503,
+  "e2e_ms": 32740.112340318774,
+  "output_tps": 12903.401791330287,
+  "per_card": 1612.9252239162859,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}

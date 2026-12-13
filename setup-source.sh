@@ -3,7 +3,7 @@ set -euo pipefail
 cd /a3
 sha256sum -c SHA256SUMS
 case "${1:-}" in
-  mix320) src=r20 ;;
+  mix320|seat320|dual512|widepage320) src=r20 ;;
   page320) src=r18 ;;
   cad320|gate320|big256|buffer320) src=r11 ;;
   *) echo 'Specify the result name from results.csv.' >&2; exit 2 ;;
