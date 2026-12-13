@@ -21,6 +21,14 @@ for run in runs:
     assert verifies == int(run["verify_calls"]) and verifies > 0
     assert abs(float(run["AL"]) - counts["generation_tokens_total"] / verifies) < 1e-8
     assert run["strict_acceptance"] == "NOT_OBSERVED"
+    with open(name + "-prefill.csv", encoding="utf-8") as f:
+        batches = list(csv.DictReader(f))
+    assert {int(x['rank']) for x in batches} == set(range(16))
+    assert sum(int(x['requests']) for x in batches) == len(rows)
+    for x in batches:
+        n = int(x['requests'])
+        assert n > 0 and int(x['fresh_tokens']) == n * 128
+        assert int(x['cached_tokens']) == n * 130944
     seconds = max(float(x["end"]) for x in rows) - min(float(x["start"]) for x in rows)
     rate = counts["generation_tokens_total"] / seconds
     e2e = [1000 * (float(x["end"]) - float(x["start"])) for x in rows]

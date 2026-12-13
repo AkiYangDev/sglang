@@ -9,7 +9,7 @@ umask 077
 if [ ! -s /a3/.admin ];then python3 -c "import secrets; print(secrets.token_hex(32))" > /a3/.admin;fi
 export SGLANG_ADMIN_API_KEY=$(cat /a3/.admin)
 export MODEL_PATH=/weights
-export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=224
+export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=256
 export HCCL_CONNECT_TIMEOUT=300
 export HCCL_EXEC_TIMEOUT=${HCCL_EXEC_TIMEOUT:-1800}
 export HCCL_OP_EXPANSION_MODE=AIV
@@ -22,11 +22,12 @@ export HCCL_IF_BASE_PORT=${HCCL_IF_BASE_PORT:-61000}
 export GLOO_SOCKET_IFNAME=lo
 export SGLANG_SET_CPU_AFFINITY=1
 export TASK_QUEUE_ENABLE=1
+export SGLANG_SWA_EVICTION_INTERVAL=48
 export INF_NAN_MODE_FORCE_DISABLE=1
 export SGLANG_DEFAULT_THINKING=1
 export SGLANG_DSV4_REASONING_EFFORT=max
 export HCCL_BUFFSIZE=128
-export DEEPEP_HCCL_BUFFSIZE=768
+export DEEPEP_HCCL_BUFFSIZE=896
 export SGLANG_ENABLE_OVERLAP_PLAN_STREAM=1
 export SGLANG_ENABLE_SPEC_V2=1
 export SGLANG_RAGGED_VERIFY_MODE=static
@@ -57,10 +58,10 @@ export SGLANG_DSPARK_USE_GREEDY_DRAFT=1
 export MEM_FRACTION=${MEM_FRACTION:-0.955}
 export MAX_RUNNING_REQUESTS=${MAX_RUNNING_REQUESTS:-288}
 export MAX_PREFILL_TOKENS=131072
-export CHUNKED_PREFILL_SIZE=${CHUNKED_PREFILL_SIZE:-8192}
-export SPEC_BLOCK_SIZE=${SPEC_BLOCK_SIZE:-11}
-export NUM_DRAFT_TOKENS=${NUM_DRAFT_TOKENS:-12}
-export PD_INTERVAL=${PD_INTERVAL:-1}
+export CHUNKED_PREFILL_SIZE=${CHUNKED_PREFILL_SIZE:-4096}
+export SPEC_BLOCK_SIZE=${SPEC_BLOCK_SIZE:-13}
+export NUM_DRAFT_TOKENS=${NUM_DRAFT_TOKENS:-14}
+export PD_INTERVAL=${PD_INTERVAL:-2}
 export MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-172032}
 export CONTEXT_LENGTH=139264
 PORT=30000
@@ -93,7 +94,7 @@ exec python3 -m sglang.launch_server \
   --json-model-override-args '{"architectures": ["DeepseekV4ForCausalLM"], "quantization_config": null}' \
   --reasoning-parser deepseek-v4 \
   --language-model-only \
-  --moe-a2a-backend ascend_ops --moe-ascend-ops-config '{"prefill":"alltoallv","decode":"fused_op"}' --speculative-moe-a2a-backend ascend_ops --disable-shared-experts-fusion \
+  --moe-a2a-backend ascend_ops --moe-ascend-ops-config '{"prefill":"fused_op","decode":"fused_op","fused_op_max_tokens_per_rank":256}' --speculative-moe-a2a-backend ascend_ops --disable-shared-experts-fusion \
   --enable-metrics \
   --enable-cache-report \
   --speculative-algorithm DSPARK \
@@ -102,7 +103,7 @@ exec python3 -m sglang.launch_server \
   --speculative-draft-attention-backend ascend \
   --speculative-num-draft-tokens "$NUM_DRAFT_TOKENS" \
   --speculative-dspark-block-size "$SPEC_BLOCK_SIZE" \
-  --prefill-decode-interval "$PD_INTERVAL" --enable-prefill-delayer --prefill-delayer-max-delay-passes 6 \
+  --prefill-decode-interval "$PD_INTERVAL" --min-free-slots-delay 2 \
   --cuda-graph-bs-decode $GRAPH_BS \
   --tokenizer-worker-num "$TOKENIZER_WORKERS" \
   --ep-size 16 \
