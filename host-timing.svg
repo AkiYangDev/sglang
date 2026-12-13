@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 616" width="1080" height="616" role="img" aria-label="Host scheduler timing for 8 ranks and a DP0 replay example"><rect width="1080" height="616" fill="#f8fafc"/><g font-family="Arial, sans-serif" fill="#0f2135">
+<text x="40" y="40" font-size="26" font-weight="700" text-anchor="start" fill="#122942">Host scheduler timing  /  8 ranks</text>
+<text x="40" y="68" font-size="17" font-weight="400" text-anchor="start" fill="#486277">F  ·  DSPARK 4 + 1  ·  512 clients  ·  24 captured steps  ·  CPU and CANN API timing only</text>
+<rect x="86.00" y="313.00" width="945.00" height="1.00" fill="#dce5ec"/>
+<text x="74" y="318.0" font-size="14" font-weight="400" text-anchor="end" fill="#486277">0</text>
+<rect x="86.00" y="267.00" width="945.00" height="1.00" fill="#dce5ec"/>
+<text x="74" y="272.0" font-size="14" font-weight="400" text-anchor="end" fill="#486277">100</text>
+<rect x="86.00" y="221.00" width="945.00" height="1.00" fill="#dce5ec"/>
+<text x="74" y="226.0" font-size="14" font-weight="400" text-anchor="end" fill="#486277">200</text>
+<rect x="86.00" y="175.00" width="945.00" height="1.00" fill="#dce5ec"/>
+<text x="74" y="180.0" font-size="14" font-weight="400" text-anchor="end" fill="#486277">300</text>
+<rect x="86.00" y="129.00" width="945.00" height="1.00" fill="#dce5ec"/>
+<text x="74" y="134.0" font-size="14" font-weight="400" text-anchor="end" fill="#486277">400</text>
+<text x="45" y="102" font-size="15" font-weight="400" text-anchor="start" fill="#122942">ms</text>
+<rect x="90.00" y="289.43" width="27.00" height="23.57" fill="#227477"/>
+<text x="103" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">1</text>
+<rect x="131.00" y="280.02" width="27.00" height="32.98" fill="#227477"/>
+<text x="144" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">2</text>
+<rect x="172.00" y="272.61" width="27.00" height="40.39" fill="#227477"/>
+<text x="185" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">3</text>
+<rect x="213.00" y="280.96" width="27.00" height="32.04" fill="#227477"/>
+<text x="226" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">4</text>
+<rect x="254.00" y="275.80" width="27.00" height="37.20" fill="#227477"/>
+<text x="267" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">5</text>
+<rect x="295.00" y="275.26" width="27.00" height="37.74" fill="#227477"/>
+<text x="308" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">6</text>
+<rect x="336.00" y="279.10" width="27.00" height="33.90" fill="#227477"/>
+<text x="349" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">7</text>
+<rect x="377.00" y="252.11" width="27.00" height="60.89" fill="#227477"/>
+<text x="390" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">8</text>
+<rect x="418.00" y="292.98" width="27.00" height="20.02" fill="#227477"/>
+<text x="431" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">9</text>
+<rect x="459.00" y="259.68" width="27.00" height="53.32" fill="#227477"/>
+<text x="472" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">10</text>
+<rect x="500.00" y="117.35" width="27.00" height="195.65" fill="#b7422d"/>
+<text x="513" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">11</text>
+<rect x="541.00" y="260.87" width="27.00" height="52.13" fill="#227477"/>
+<text x="554" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">12</text>
+<rect x="582.00" y="294.89" width="27.00" height="18.11" fill="#227477"/>
+<text x="595" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">13</text>
+<rect x="623.00" y="276.02" width="27.00" height="36.98" fill="#227477"/>
+<text x="636" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">14</text>
+<rect x="664.00" y="277.43" width="27.00" height="35.57" fill="#227477"/>
+<text x="677" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">15</text>
+<rect x="705.00" y="271.55" width="27.00" height="41.45" fill="#227477"/>
+<text x="718" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">16</text>
+<rect x="746.00" y="275.89" width="27.00" height="37.11" fill="#227477"/>
+<text x="759" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">17</text>
+<rect x="787.00" y="264.15" width="27.00" height="48.85" fill="#227477"/>
+<text x="800" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">18</text>
+<rect x="828.00" y="282.42" width="27.00" height="30.58" fill="#227477"/>
+<text x="841" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">19</text>
+<rect x="869.00" y="278.41" width="27.00" height="34.59" fill="#227477"/>
+<text x="882" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">20</text>
+<rect x="910.00" y="280.70" width="27.00" height="32.30" fill="#227477"/>
+<text x="923" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">21</text>
+<rect x="951.00" y="280.25" width="27.00" height="32.75" fill="#227477"/>
+<text x="964" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">22</text>
+<rect x="992.00" y="276.41" width="27.00" height="36.59" fill="#227477"/>
+<text x="1005" y="336" font-size="14" font-weight="500" text-anchor="middle" fill="#486277">23</text>
+<text x="545" y="130" font-size="18" font-weight="700" text-anchor="start" fill="#a43c2c">Step 11   /   EXTEND   425.33 ms</text>
+<text x="545" y="155" font-size="16" font-weight="400" text-anchor="start" fill="#122942">63 incoming requests across 8 ranks</text>
+<text x="545" y="184" font-size="16" font-weight="700" text-anchor="start" fill="#227477">Selected Decode cycles   77.81 ms mean</text>
+<text x="45" y="366" font-size="15" font-weight="400" text-anchor="start" fill="#486277">Each bar spans consecutive scheduler.run_batch starts. Step 24 has no following start.</text>
+<rect x="42.00" y="389.00" width="990.00" height="1.00" fill="#ccd8e1"/>
+<text x="42" y="427" font-size="21" font-weight="700" text-anchor="start" fill="#122942">DP0  /  Step 3    ·    87.79 ms on the host</text>
+<rect x="58.00" y="471.00" width="958.00" height="34.00" fill="#d6e2ec"/>
+<rect x="106.61" y="471.00" width="434.27" height="34.00" fill="#dc7542"/>
+<rect x="573.63" y="458.00" width="3.00" height="55.00" fill="#143752"/>
+<text x="575.1290904625624" y="449" font-size="14" font-weight="600" text-anchor="middle" fill="#143752">Draft submit</text>
+<text x="323.7505524650421" y="493" font-size="14" font-weight="700" text-anchor="middle" fill="#101d2c">39.80</text>
+<rect x="608.24" y="471.00" width="44.24" height="34.00" fill="#dc7542"/>
+<rect x="745.06" y="458.00" width="3.00" height="55.00" fill="#143752"/>
+<text x="746.5558023865578" y="449" font-size="14" font-weight="600" text-anchor="middle" fill="#143752">Verify submit</text>
+<text x="630.35872944887" y="493" font-size="14" font-weight="700" text-anchor="middle" fill="#101d2c">4.05</text>
+<rect x="58.00" y="505.00" width="1.00" height="6.00" fill="#708090"/>
+<text x="58.0" y="530" font-size="13" font-weight="400" text-anchor="middle" fill="#486277">0</text>
+<rect x="167.13" y="505.00" width="1.00" height="6.00" fill="#708090"/>
+<text x="167.12608459709236" y="530" font-size="13" font-weight="400" text-anchor="middle" fill="#486277">10</text>
+<rect x="276.25" y="505.00" width="1.00" height="6.00" fill="#708090"/>
+<text x="276.2521691941847" y="530" font-size="13" font-weight="400" text-anchor="middle" fill="#486277">20</text>
+<rect x="385.38" y="505.00" width="1.00" height="6.00" fill="#708090"/>
+<text x="385.37825379127713" y="530" font-size="13" font-weight="400" text-anchor="middle" fill="#486277">30</text>
+<rect x="494.50" y="505.00" width="1.00" height="6.00" fill="#708090"/>
+<text x="494.5043383883695" y="530" font-size="13" font-weight="400" text-anchor="middle" fill="#486277">40</text>
+<rect x="603.63" y="505.00" width="1.00" height="6.00" fill="#708090"/>
+<text x="603.6304229854619" y="530" font-size="13" font-weight="400" text-anchor="middle" fill="#486277">50</text>
+<rect x="712.76" y="505.00" width="1.00" height="6.00" fill="#708090"/>
+<text x="712.7565075825543" y="530" font-size="13" font-weight="400" text-anchor="middle" fill="#486277">60</text>
+<rect x="821.88" y="505.00" width="1.00" height="6.00" fill="#708090"/>
+<text x="821.8825921796466" y="530" font-size="13" font-weight="400" text-anchor="middle" fill="#486277">70</text>
+<rect x="931.01" y="505.00" width="1.00" height="6.00" fill="#708090"/>
+<text x="931.008676776739" y="530" font-size="13" font-weight="400" text-anchor="middle" fill="#486277">80</text>
+<text x="1015" y="530" font-size="13" font-weight="400" text-anchor="end" fill="#486277">ms</text>
+<rect x="45.00" y="550.00" width="16.00" height="12.00" fill="#dc7542"/>
+<text x="70" y="562" font-size="15" font-weight="400" text-anchor="start" fill="#122942">Longest stream sync in each phase</text>
+<rect x="432.00" y="550.00" width="16.00" height="12.00" fill="#d6e2ec"/>
+<text x="456" y="562" font-size="15" font-weight="400" text-anchor="start" fill="#122942">Other elapsed time, including other waits</text>
+<text x="45" y="592" font-size="16" font-weight="600" text-anchor="start" fill="#122942">The 39.80 ms wait precedes draft graph submission. Device task durations were unavailable.</text>
+</g></svg>

@@ -1,0 +1,412 @@
+[
+  {
+    "case": "int70c512",
+    "n": 3072,
+    "c": 512,
+    "peak": 512,
+    "seconds": 172.33330192998983,
+    "ttft_ms": 6052.526621826644,
+    "tpot_ms": 19.199433390637463,
+    "e2e_ms": 25693.54698044877,
+    "output_tps": 18253.74413865724,
+    "per_card": 2281.718017332155,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2410866,
+      "proposed": 2956336,
+      "verify": 739084,
+      "acceptance": 0.8154912026237884,
+      "AL_mean": 4.311481521921002,
+      "output_per_verify": 4.256252333970157
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "accept_histogram": [
+      17422,
+      9917,
+      9912,
+      426207,
+      275626
+    ],
+    "phase": "formal",
+    "cpu_seq_lens": 0,
+    "failures": 0,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir ../int70c512",
+    "tpot_ge20": 1587
+  },
+  {
+    "case": "int70repeat",
+    "n": 3072,
+    "c": 512,
+    "peak": 512,
+    "seconds": 173.15760745998705,
+    "ttft_ms": 5988.0566286518615,
+    "tpot_ms": 19.115857466840147,
+    "e2e_ms": 25543.578817229332,
+    "output_tps": 18166.84837671316,
+    "per_card": 2270.856047089145,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2409704,
+      "proposed": 2960748,
+      "verify": 740187,
+      "acceptance": 0.8138835186243476,
+      "AL_mean": 4.30521657225507,
+      "output_per_verify": 4.249909820086005
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "accept_histogram": [
+      17635,
+      10482,
+      9722,
+      429614,
+      272734
+    ],
+    "phase": "formal",
+    "cpu_seq_lens": 0,
+    "failures": 0,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir ../int70repeat",
+    "tpot_ge20": 1534
+  },
+  {
+    "case": "mirror512",
+    "n": 3072,
+    "c": 512,
+    "peak": 512,
+    "seconds": 177.72201388003305,
+    "ttft_ms": 6154.571400367748,
+    "tpot_ms": 19.836646300883114,
+    "e2e_ms": 26447.460566171172,
+    "output_tps": 17700.27207841257,
+    "per_card": 2212.5340098015713,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2409325,
+      "proposed": 2962560,
+      "verify": 740640,
+      "acceptance": 0.8132577905595161,
+      "AL_mean": 4.302183076050547,
+      "output_per_verify": 4.247310434219054
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "accept_histogram": [
+      17645,
+      10604,
+      9691,
+      431461,
+      271239
+    ],
+    "phase": "formal",
+    "cpu_seq_lens": 1,
+    "failures": 0,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir ../mirror512",
+    "tpot_ge20": 1634
+  },
+  {
+    "case": "fwave",
+    "n": 3072,
+    "c": 512,
+    "peak": 512,
+    "seconds": 177.2193137400318,
+    "ttft_ms": 6174.521974079027,
+    "tpot_ms": 19.838411707257038,
+    "e2e_ms": 26469.217150602977,
+    "output_tps": 17750.480653675033,
+    "per_card": 2218.810081709379,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2419182,
+      "proposed": 2922636,
+      "verify": 730659,
+      "acceptance": 0.827739752743756,
+      "AL_mean": 4.363431669737774,
+      "output_per_verify": 4.305329846070465
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "accept_histogram": [
+      16914,
+      10222,
+      8619,
+      387894,
+      307010
+    ],
+    "phase": "profile",
+    "cpu_seq_lens": 0,
+    "failures": 0,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir ../fwave",
+    "tpot_ge20": 1518
+  },
+  {
+    "case": "fstack",
+    "n": 1024,
+    "c": 512,
+    "peak": 512,
+    "seconds": 69.53846414998407,
+    "ttft_ms": 5577.646507724068,
+    "tpot_ms": 20.568980333606643,
+    "e2e_ms": 26619.713389003664,
+    "output_tps": 15079.079079721669,
+    "per_card": 1884.8848849652086,
+    "cached": {
+      "130944": 1024
+    },
+    "spec": {
+      "correct": 804392,
+      "proposed": 982352,
+      "verify": 245588,
+      "acceptance": 0.818842940208805,
+      "AL_mean": 4.327862457455858,
+      "output_per_verify": 4.269654869130414
+    },
+    "delta": {
+      "num_requests_total": 1024,
+      "prompt_tokens_total": 134217728,
+      "cached_tokens_total": 134086656,
+      "generation_tokens_total": 1048576
+    },
+    "accept_histogram": [
+      5974,
+      3432,
+      2910,
+      137948,
+      95324
+    ],
+    "phase": "profile",
+    "cpu_seq_lens": 0,
+    "failures": 0,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir fstack",
+    "tpot_ge20": 527
+  },
+  {
+    "case": "gprobe",
+    "n": 1536,
+    "c": 512,
+    "peak": 512,
+    "seconds": 102.4966162199853,
+    "ttft_ms": 6196.703118058697,
+    "tpot_ms": 21.45901231981541,
+    "e2e_ms": 28149.272721229863,
+    "output_tps": 15345.52122798094,
+    "per_card": 1918.1901534976175,
+    "cached": {
+      "130944": 1536
+    },
+    "spec": {
+      "correct": 1202161,
+      "proposed": 1491308,
+      "verify": 372827,
+      "acceptance": 0.8061118159360776,
+      "AL_mean": 4.273146693360891,
+      "output_per_verify": 4.21875025145711
+    },
+    "delta": {
+      "num_requests_total": 1536,
+      "prompt_tokens_total": 201326592,
+      "cached_tokens_total": 201129984,
+      "generation_tokens_total": 1572864
+    },
+    "accept_histogram": [
+      9005,
+      5856,
+      5248,
+      225063,
+      127655
+    ],
+    "phase": "profile",
+    "cpu_seq_lens": 1,
+    "failures": 0,
+    "command": "ais_bench gprobe512.py --mode perf --num-warmups 0 --debug --work-dir gprobe",
+    "tpot_ge20": 915
+  },
+  {
+    "case": "gstack",
+    "n": 1024,
+    "c": 512,
+    "peak": 512,
+    "seconds": 72.28889456996694,
+    "ttft_ms": 5666.089670193514,
+    "tpot_ms": 21.430113770105102,
+    "e2e_ms": 27589.096057011033,
+    "output_tps": 14505.35391691603,
+    "per_card": 1813.1692396145038,
+    "cached": {
+      "130944": 1024
+    },
+    "spec": {
+      "correct": 803379,
+      "proposed": 986516,
+      "verify": 246629,
+      "acceptance": 0.8143598279196688,
+      "AL_mean": 4.307573439203325,
+      "output_per_verify": 4.251633019636782
+    },
+    "delta": {
+      "num_requests_total": 1024,
+      "prompt_tokens_total": 134217728,
+      "cached_tokens_total": 134086656,
+      "generation_tokens_total": 1048576
+    },
+    "accept_histogram": [
+      5815,
+      3844,
+      3083,
+      142179,
+      91708
+    ],
+    "phase": "profile",
+    "cpu_seq_lens": 1,
+    "failures": 0,
+    "command": "ais_bench gstack512.py --mode perf --num-warmups 0 --debug --work-dir gstack",
+    "tpot_ge20": 720
+  },
+  {
+    "case": "profprime448",
+    "n": 448,
+    "c": 448,
+    "peak": 448,
+    "seconds": 31.783609180012718,
+    "ttft_ms": 3111.9359517628513,
+    "tpot_ms": 16.30538598842594,
+    "e2e_ms": 19792.34581792259,
+    "output_tps": 14433.60310032029,
+    "per_card": 1804.2003875400362,
+    "cached": {
+      "130944": 448
+    },
+    "spec": {
+      "correct": 352929,
+      "proposed": 425708,
+      "verify": 106427,
+      "acceptance": 0.82904009320943,
+      "AL_mean": 4.366229796256469,
+      "output_per_verify": 4.310485121256824
+    },
+    "delta": {
+      "num_requests_total": 448,
+      "prompt_tokens_total": 58720256,
+      "cached_tokens_total": 58662912,
+      "generation_tokens_total": 458752
+    },
+    "accept_histogram": [
+      2317,
+      1353,
+      1078,
+      57296,
+      44383
+    ],
+    "phase": "warmup",
+    "cpu_seq_lens": 0,
+    "failures": 0,
+    "command": "ais_bench d448.py --mode perf --num-warmups 0 --debug --work-dir profprime448",
+    "tpot_ge20": 0
+  },
+  {
+    "case": "mirrorprime448",
+    "n": 448,
+    "c": 448,
+    "peak": 448,
+    "seconds": 35.26782641001046,
+    "ttft_ms": 3243.848228169554,
+    "tpot_ms": 17.5000718554071,
+    "e2e_ms": 21146.421736251017,
+    "output_tps": 13007.662980607938,
+    "per_card": 1625.9578725759923,
+    "cached": {
+      "130944": 448
+    },
+    "spec": {
+      "correct": 351550,
+      "proposed": 431276,
+      "verify": 107819,
+      "acceptance": 0.8151392611691817,
+      "AL_mean": 4.310049260833978,
+      "output_per_verify": 4.254834491137926
+    },
+    "delta": {
+      "num_requests_total": 448,
+      "prompt_tokens_total": 58720256,
+      "cached_tokens_total": 58662912,
+      "generation_tokens_total": 458752
+    },
+    "accept_histogram": [
+      2428,
+      1409,
+      1194,
+      63399,
+      39389
+    ],
+    "phase": "warmup",
+    "cpu_seq_lens": 1,
+    "failures": 0,
+    "command": "ais_bench d448.py --mode perf --num-warmups 0 --debug --work-dir mirrorprime448",
+    "tpot_ge20": 1
+  },
+  {
+    "case": "restored448",
+    "n": 448,
+    "c": 448,
+    "peak": 448,
+    "seconds": 32.01352361997124,
+    "ttft_ms": 3081.352027874995,
+    "tpot_ms": 16.145597055819728,
+    "e2e_ms": 19598.297815978574,
+    "output_tps": 14329.943977607429,
+    "per_card": 1791.2429972009286,
+    "cached": {
+      "130944": 448
+    },
+    "spec": {
+      "correct": 353468,
+      "proposed": 423604,
+      "verify": 105901,
+      "acceptance": 0.8344302697802665,
+      "AL_mean": 4.390130468234416,
+      "output_per_verify": 4.331894882956724
+    },
+    "delta": {
+      "num_requests_total": 448,
+      "prompt_tokens_total": 58720256,
+      "cached_tokens_total": 58662912,
+      "generation_tokens_total": 458752
+    },
+    "accept_histogram": [
+      2283,
+      1296,
+      1169,
+      54778,
+      46375
+    ],
+    "phase": "warmup",
+    "cpu_seq_lens": 0,
+    "failures": 0,
+    "command": "ais_bench d448.py --mode perf --num-warmups 0 --debug --work-dir restored448",
+    "tpot_ge20": 0
+  }
+]
