@@ -1,0 +1,22 @@
+{
+  "case": "balance20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 74.26980074867606,
+  "ttft_ms": 27930.24626220722,
+  "tpot_ms": 15.856233371786217,
+  "e2e_ms": 44151.17300154452,
+  "output_tps": 14118.47062237732,
+  "per_card": 1764.808827797165,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}
