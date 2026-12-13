@@ -1,0 +1,36 @@
+{
+  "success": 448,
+  "input_each": 131072,
+  "output_each": 1024,
+  "metrics_delta": {
+    "prompt_tokens": 58720256,
+    "generation_tokens": 458752,
+    "num_requests": 448,
+    "cached_tokens": 57853440
+  },
+  "peak": 448,
+  "window_s": 67.0476966300048,
+  "mean_in_flight": 338.55427738633466,
+  "ttft_ms": 44086.428384130806,
+  "tpot_ms": 6.433643535511054,
+  "e2e_ms": 50668.04572095862,
+  "tpot_ge_20ms": 16,
+  "output_tps": 6842.173900940573,
+  "per_npu_tps": 855.2717376175716,
+  "batch_log_sequences_by_dp_130944_cached_128_new": {
+    "(0, True)": 56,
+    "(1, True)": 56,
+    "(2, False)": 33,
+    "(2, True)": 53,
+    "(3, False)": 33,
+    "(3, True)": 56,
+    "(4, False)": 33,
+    "(4, True)": 53,
+    "(5, False)": 33,
+    "(5, True)": 55,
+    "(6, False)": 33,
+    "(6, True)": 51,
+    "(7, False)": 33,
+    "(7, True)": 56
+  }
+}

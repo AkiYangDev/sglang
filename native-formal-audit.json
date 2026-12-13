@@ -1,0 +1,30 @@
+{
+  "success": 3072,
+  "input_each": 131072,
+  "output_each": 1024,
+  "metrics_delta": {
+    "prompt_tokens": 402653184,
+    "generation_tokens": 3145728,
+    "num_requests": 3072,
+    "cached_tokens": 402259968
+  },
+  "peak": 512,
+  "window_s": 358.4454827399459,
+  "mean_in_flight": 490.5482301972679,
+  "ttft_ms": 43209.48257367032,
+  "tpot_ms": 13.713007950590384,
+  "e2e_ms": 57237.88970712428,
+  "tpot_ge_20ms": 204,
+  "output_tps": 8776.029135460587,
+  "per_npu_tps": 1097.0036419325734,
+  "batch_log_sequences_by_dp_130944_cached_128_new": {
+    "(0, True)": 391,
+    "(1, True)": 384,
+    "(2, True)": 378,
+    "(3, True)": 400,
+    "(4, True)": 389,
+    "(5, True)": 376,
+    "(6, True)": 373,
+    "(7, True)": 381
+  }
+}
