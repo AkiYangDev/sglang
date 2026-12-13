@@ -1,0 +1,64 @@
+datasets = [
+    dict(
+        abbr='128k1k-fixed-ids',
+        infer_cfg=dict(
+            inferencer=dict(
+                type='ais_bench.benchmark.openicl.icl_inferencer.GenInferencer'
+            ),
+            prompt_template=dict(
+                template='{question}',
+                type=
+                'ais_bench.benchmark.openicl.icl_prompt_template.PromptTemplate'
+            ),
+            retriever=dict(
+                type='ais_bench.benchmark.openicl.icl_retriever.ZeroRetriever')
+        ),
+        path='/a3/ais_samples.jsonl',
+        reader_cfg=dict(
+            input_columns=[
+                'question',
+                'max_out_len',
+            ],
+            output_column='answer'),
+        type='ais_bench.benchmark.datasets.CustomDataset'),
+]
+models = [
+    dict(
+        abbr='dsv41-a3',
+        api_key='',
+        attr='service',
+        batch_size=240,
+        generation_kwargs=dict(
+            prompt=__import__('json').loads(open('/a3/prompt.ids.json').read()),
+            ignore_eos=True,
+            return_cached_tokens_details=True,
+            return_spec_tokens_details=True,
+            temperature=0),
+        host_ip='127.0.0.1',
+        host_port=30000,
+        max_out_len=1024,
+        model='dsv4',
+        path='/a3/tokenizer',
+        request_rate=15,
+        retry=1,
+        stream=True,
+        trust_remote_code=False,
+        type='ais_bench.benchmark.models.api_models.vllm_custom_api.VLLMCustomAPI',
+        url='',
+        use_timestamp=False),
+]
+summarizer = dict(
+    attr='performance',
+    calculator=dict(
+        stats_list=[
+            'Average',
+            'Min',
+            'Max',
+            'Median',
+            'P75',
+            'P90',
+            'P95',
+            'P99',
+        ],
+        type='ais_bench.benchmark.calculators.DefaultPerfMetricCalculator'),
+    type='ais_bench.benchmark.summarizers.DefaultPerfSummarizer')

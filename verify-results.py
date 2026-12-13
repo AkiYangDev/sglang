@@ -1,0 +1,34 @@
+"""Recompute the client metrics from exported per-request AISBench timestamps."""
+import csv
+import json
+from pathlib import Path
+from statistics import mean
+
+with open("results.csv", encoding="utf-8") as f:
+    runs = list(csv.DictReader(f))
+
+for run in runs:
+    name = run["run"]
+    with open(name + "-rows.csv", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    report = json.loads(Path(name + "-verified.json").read_text())
+    counts = report["delta"]
+    assert len(rows) == len({x["id"] for x in rows}) == counts["num_requests_total"] == 1024
+    assert counts["prompt_tokens_total"] == 1024 * 131072
+    assert counts["cached_tokens_total"] == 1024 * 130944
+    assert counts["generation_tokens_total"] == 1024 * 1024
+    seconds = max(float(x["end"]) for x in rows) - min(float(x["start"]) for x in rows)
+    rate = counts["generation_tokens_total"] / seconds
+    e2e = [1000 * (float(x["end"]) - float(x["start"])) for x in rows]
+    ttft = [float(x["ttft_ms"]) for x in rows]
+    tpot = [(duration - first) / 1023 for duration, first in zip(e2e, ttft)]
+    for key, value in (
+        ("ttft_ms", mean(ttft)),
+        ("tpot_ms", mean(tpot)),
+        ("e2e_ms", mean(e2e)),
+        ("output_tps", rate),
+        ("per_card", rate / 8),
+    ):
+        assert abs(value - float(run[key])) < 1e-5, (name, key)
+    print(f"{name}: TTFT {mean(ttft):.2f} ms, TPOT {mean(tpot):.2f} ms, "
+          f"E2E {mean(e2e):.2f} ms, output {rate:.2f} tok/s, {rate / 8:.2f} tok/s/card")

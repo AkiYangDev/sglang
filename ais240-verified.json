@@ -1,0 +1,22 @@
+{
+  "case": "ais240",
+  "n": 1024,
+  "c": 240,
+  "peak": 240,
+  "seconds": 106.72509800922126,
+  "ttft_ms": 2444.1259182885915,
+  "tpot_ms": 18.382084800198392,
+  "e2e_ms": 21248.998668891545,
+  "output_tps": 9825.017915742752,
+  "per_card": 1228.127239467844,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}

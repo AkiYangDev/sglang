@@ -1,0 +1,124 @@
+--- a/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
++++ b/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
+@@ -3,6 +3,7 @@
+ import functools
+ import logging
+ import math
++import os
+ from contextlib import contextmanager
+ from copy import copy
+ from types import SimpleNamespace
+@@ -1832,9 +1833,46 @@
+             )
+         q_packed, descale_q, w = self._dsv41_index_q(layer, x, q_lora, pos)
+         if not is_npu_arch35():
++            key = self.token_to_kv_pool.get_index_k(layer.layer_id)
++            # The page table below is only valid for C1 on A3. Other layouts
++            # and context-parallel slices keep the original sparse indexer.
++            mode = forward_batch.forward_mode
++            hot = (
++                mode == ForwardMode.EXTEND
++                and 0 < t <= 512
++                and forward_batch.extend_prefix_lens_cpu is not None
++                and len(forward_batch.extend_prefix_lens_cpu) > 0
++                and min(forward_batch.extend_prefix_lens_cpu) >= 32768
++                and self._dsv41_query_row_count(forward_batch) == t
++            )
++            if (
++                ratio == 1
++                and getattr(fm, "dsv41_cp_kv_lens", None) is None
++                and ((mode.is_target_verify() and os.getenv("SGLANG_OPT_DSV41_A3_PAGED_VERIFY_INDEXER") == "1")
++                     or (hot and os.getenv("SGLANG_OPT_DSV41_A3_PAGED_EXTEND_INDEXER") == "1"))
++                and indexer.candidate_block_size == 8
++                and self._dsv4_index_topk == 512
++                and key.ndim == 4 and key.shape[1:] == (64, 1, 128)
++                and key.is_contiguous()
++                and candidate_indices.shape == (t, 1, 2048)
++                and candidate_indices.is_contiguous()
++            ):
++                from .paged import prepare_pages, score_pages
++                # Candidate consumers share the source tensor in a single forward.
++                plan = getattr(fm, "_a3_candidate_plan", None)
++                if plan is None or plan[0] is not candidate_indices:
++                    args = self._dsv41_a3_index_kwargs(forward_batch, ratio)
++                    pages = prepare_pages(
++                        candidate_indices, args["cu_seqlens_q"], args["seqused_k"], args["block_table"]
++                    )
++                    fm._a3_candidate_plan = plan = (candidate_indices, pages)
++                    if not getattr(self, "_logged_candidate_" + mode.name, False):
++                        logger.info("A3 paged candidate scoring mode=%s rows=%s", mode.name, t)
++                        setattr(self, "_logged_candidate_" + mode.name, True)
++                return score_pages(q_packed, key, w, plan[1], self._dsv4_index_topk)
+             indices, _ = _dsv41_a3_ops().sparse_indexer(
+                 q_packed,
+-                self.token_to_kv_pool.get_index_k(layer.layer_id),
++                key,
+                 w,
+                 self._dsv4_index_topk,
+                 candidate_indices,
+--- /dev/null
++++ b/python/sglang/srt/hardware_backend/npu/attention/paged.py
+@@ -0,0 +1,63 @@
++"""Candidate-only paging on A3 using device-side compaction by scatter."""
++
++import torch
++from sgl_kernel_npu.operators.indexer import lightning_indexer_v2
++
++
++def prepare_pages(blocks, bounds, lengths, table):
++    rows, _, width = blocks.shape
++    q_bounds = torch.arange(rows + 1, dtype=torch.int32, device=blocks.device)
++    q_rows = q_bounds[:-1]
++    matches = (q_rows[:, None] >= bounds[None, 1:]).sum(dim=1)
++    request = matches.clamp(max=lengths.numel() - 1)
++    end = lengths[request] - bounds[request + 1] + q_rows + 1
++    end = end.masked_fill(matches >= lengths.numel(), 0).clamp(min=0)
++
++    ids = blocks.squeeze(1)
++    in_range = (ids >= 0) & (ids < table.shape[1] * 8) & (ids * 8 < end[:, None])
++    full = in_range & ((ids + 1) * 8 <= end[:, None])
++    prefix = torch.cumsum(full, dim=1, dtype=torch.int32)
++    full_pages = prefix[:, -1]
++    dst = torch.where(full, prefix - 1, full_pages[:, None]).masked_fill(~in_range, width).long()
++    # Source TopK returns each logical block at most once. Move its last
++    # partial block behind the complete pages so seqused_k can mask the tail.
++    safe = ids.masked_fill(~in_range, 0)
++    physical = table.index_select(0, request).gather(1, (safe // 8).long()) * 8 + safe % 8
++    logical_out = torch.zeros((rows, width + 1), dtype=torch.int32, device=blocks.device)
++    physical_out = torch.zeros_like(logical_out)
++    logical_out.scatter_(1, dst, safe)
++    physical_out.scatter_(1, dst, physical)
++    partial = (end[:, None] - ids * 8).masked_fill(~(in_range & ~full), 0)
++    used = full_pages * 16 + partial.amax(dim=1) * 2
++    return (
++        logical_out[:, :width].contiguous(),
++        physical_out[:, :width].contiguous(),
++        used, used.clamp(min=1), q_bounds,
++    )
++
++
++def score_pages(q, k, w, prepared, topk):
++    logical, physical, used, nonempty, q_bounds = prepared
++    rows, width = physical.shape
++    key = k.view(-1, 8, 1, 128).repeat_interleave(2, dim=1)
++    selected, _ = lightning_indexer_v2(
++        q, key, w, 2 * topk,
++        cu_seqlens_q=q_bounds, seqused_k=nonempty, block_table=physical,
++        layout_q="TND", layout_k="PA_BBND",
++    )
++    selected = selected.squeeze(1)
++    capacity = width * 16
++    valid = (selected >= 0) & (selected < used[:, None])
++    idx = selected.masked_fill(~valid, capacity).long()
++    order = torch.arange(1, 2 * topk + 1, dtype=torch.int32, device=q.device).expand_as(selected)
++    ranks = torch.zeros((rows, capacity + 1), dtype=torch.int32, device=q.device)
++    ranks.scatter_(1, idx, order.masked_fill(~valid, 0))
++    partner_rank = ranks.gather(1, (idx ^ 1).clamp(max=capacity))
++    keep = valid & ((partner_rank == 0) | (order < partner_rank))
++    dst = torch.cumsum(keep, dim=1, dtype=torch.int32) - 1
++    dst = dst.masked_fill(~keep | (dst >= topk), topk).long()
++    pos = selected.clamp(min=0) // 2
++    ids = logical.gather(1, (pos // 8).clamp(max=width - 1).long()) * 8 + pos % 8
++    out = torch.full((rows, topk + 1), -1, dtype=torch.int32, device=q.device)
++    out.scatter_(1, dst, ids)
++    return out[:, :topk].contiguous()

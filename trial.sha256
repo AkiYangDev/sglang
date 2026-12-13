@@ -1,0 +1,2 @@
+08077440b41edf7094a7aef0b2716da8e16a4338d0f0f3cfa763bafba45bce94  python/sglang/srt/hardware_backend/npu/attention/paged.py
+3272808e29ecb4a9898a4423bdcf58a20abefc4c548190fd37b7070bfccd6d19  python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
