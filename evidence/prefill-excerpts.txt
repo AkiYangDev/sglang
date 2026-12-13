@@ -1,0 +1,18 @@
+[2026-12-13 10:40:34 DP0 TP0 EP0 PID50402] Creating storage backend 'file' (sglang.srt.mem_cache.hicache_storage.HiCacheFile)
+[2026-12-13 10:40:34 DP0 TP0 EP0 PID50402] HiCacheFile eviction enabled: cap=42949672960 B, watermark=0.90, min_free=32212254720 B, existing=0 B (0 entries)
+[2026-12-13 10:40:34 DP0 TP0 EP0 PID50402] Allocating 0.84 GB host memory for V4 paged pool 'swa' (layers=40, pages=303, item_bytes=69632, layout=layer_first).
+[2026-12-13 10:40:34 DP0 TP0 EP0 PID50402] Allocating 0.25 GB host memory for V4 paged pool 'deepseek_v4_c1' (layers=1, pages=6144, item_bytes=40960, layout=layer_first).
+[2026-12-13 10:40:34 DP0 TP0 EP0 PID50402] Allocating 0.05 GB host memory for V4 paged pool 'deepseek_v4_c1_indexer' (layers=1, pages=6144, item_bytes=8192, layout=layer_first).
+[2026-12-13 10:40:34 DP0 TP0 EP0 PID50402] Allocating 0.00 GB host memory for V4 paged pool 'deepseek_v4_c1_indexer_scale' (layers=1, pages=6144, item_bytes=512, layout=layer_first).
+[2026-12-13 10:40:34 DP0 TP0 EP0 PID50402] Allocating 0.38 GB host memory for V4 paged pool 'deepseek_v4_c2' (layers=3, pages=6144, item_bytes=20480, layout=layer_first).
+[2026-12-13 10:40:34 DP0 TP0 EP0 PID50402] Allocating 0.08 GB host memory for V4 paged pool 'deepseek_v4_c2_indexer' (layers=3, pages=6144, item_bytes=4096, layout=layer_first).
+[2026-12-13 10:40:34 DP0 TP0 EP0 PID50402] Allocating 0.00 GB host memory for V4 paged pool 'deepseek_v4_c2_indexer_scale' (layers=3, pages=6144, item_bytes=256, layout=layer_first).
+[2026-12-13 10:40:34 DP0 TP0 EP0 PID50402] Allocating 0.07 GB host memory for V4 paged pool 'draft_swa' (layers=3, pages=303, item_bytes=77824, layout=layer_first).
+2026-12-13 10:24:37.562247 INFO [44832-44832][HYBM device_urma_transport_manager.cpp:340 SelectUrmaProtocol] device_urma UBoE sub-protocol enabled by environment variable, mainboardId=39
+send 0
+PASS 128 torch.uint8 320 40960
+PASS 128 torch.int8 64 8192
+PASS 128 torch.float32 1 512
+PASS 64 torch.uint8 320 20480
+PASS 64 torch.int8 64 4096
+PASS 64 torch.float32 1 256

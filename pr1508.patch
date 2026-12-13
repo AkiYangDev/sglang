@@ -1,0 +1,503 @@
+diff --git a/python/sglang/srt/mem_cache/hicache_auto_size.py b/python/sglang/srt/mem_cache/hicache_auto_size.py
+index c2d1786c1ed8..f53dc823ee05 100644
+--- a/python/sglang/srt/mem_cache/hicache_auto_size.py
++++ b/python/sglang/srt/mem_cache/hicache_auto_size.py
+@@ -6,6 +6,12 @@
+ 
+ import torch
+ 
++from sglang.srt.mem_cache.deepseek_v4_buffer_info import (
++    DSV4CheckpointBufferInfo,
++    DSV4CompressedBufferInfo,
++    DSV4IndexerBufferInfo,
++    DSV4PagedBufferInfo,
++)
+ from sglang.srt.mem_cache.deepseek_v4_memory_pool import DeepSeekV4TokenToKVPool
+ from sglang.srt.mem_cache.kv.alloc.id_space import IdSpaceKind
+ from sglang.srt.mem_cache.memory_pool import (
+@@ -90,20 +96,64 @@ def _draft_bytes(target, draft) -> int:
+     return total
+ 
+ 
++def _paged_info_bytes(region: DSV4PagedBufferInfo) -> int:
++    return region.page_bytes * sum(buffer.shape[0] for buffer in region.buffers)
++
++
++def _dsv4_pool_bytes(pool: DeepSeekV4TokenToKVPool) -> int:
++    """Device bytes of every V4 paged pool mirrored into HiCache."""
++    total = 0
++    for info in pool.get_device_pool_infos():
++        region = info.buffer_info
++        if isinstance(region, DSV4PagedBufferInfo):
++            total += _paged_info_bytes(region)
++        elif isinstance(region, DSV4CompressedBufferInfo):
++            total += _paged_info_bytes(region.kv)
++            if region.rope is not None:
++                total += _paged_info_bytes(region.rope)
++        elif isinstance(region, DSV4IndexerBufferInfo):
++            total += _paged_info_bytes(region.key)
++            if region.scale is not None:
++                total += _paged_info_bytes(region.scale)
++        elif isinstance(region, DSV4CheckpointBufferInfo):
++            raise ValueError(
++                "HiCache auto-sizing does not support DeepSeek V4 persistent "
++                "state; set --hicache-ratio explicitly."
++            )
++        else:
++            raise ValueError(
++                "HiCache auto-sizing does not support DeepSeek V4 region "
++                f"{type(region).__name__}; set --hicache-ratio explicitly."
++            )
++    return total
++
++
+ def _estimate_hicache_bytes(
+     params: CacheInitParams, draft_plan: HiCacheDraftPlan | None
+ ) -> int:
+     """Device bytes whose host mirrors scale with the HiCache ratio."""
+     # Every token KV view the pool routes to, and the recurrent state beside it.
+     pool = params.token_to_kv_pool_allocator.get_kvcache()
+-    if not (isinstance(pool, _SIZEABLE_POOLS) or _sub_pool_views(pool)):
+-        raise ValueError(
+-            f"HiCache auto-sizing does not support {type(pool).__name__}; "
+-            "set --hicache-ratio or --hicache-size explicitly."
+-        )
+-    total = _pool_bytes(pool)
++    if isinstance(pool, DeepSeekV4TokenToKVPool):
++        if params.mtp_draft_device_pools or (
++            draft_plan is not None and draft_plan.mode == "sidecar"
++        ):
++            raise ValueError(
++                "HiCache auto-sizing with DeepSeek V4 draft pools is not "
++                "supported; set --hicache-ratio explicitly."
++            )
++        total = _dsv4_pool_bytes(pool)
++    else:
++        if not (isinstance(pool, _SIZEABLE_POOLS) or _sub_pool_views(pool)):
++            raise ValueError(
++                f"HiCache auto-sizing does not support {type(pool).__name__}; "
++                "set --hicache-ratio or --hicache-size explicitly."
++            )
++        total = _pool_bytes(pool)
+     if params.req_to_token_pool.holds_state_slots:
+         total += _leaf_bytes(params.token_to_kv_pool_allocator.state.pool)
++    if isinstance(pool, DeepSeekV4TokenToKVPool):
++        return total
+     drafts = params.mtp_draft_device_pools
+     if draft_plan is not None and draft_plan.mode == "sidecar":
+         drafts = draft_plan.device_pools
+diff --git a/python/sglang/srt/mem_cache/hybrid_cache/hybrid_pool_assembler.py b/python/sglang/srt/mem_cache/hybrid_cache/hybrid_pool_assembler.py
+index d6ed3de66388..96eb723219af 100644
+--- a/python/sglang/srt/mem_cache/hybrid_cache/hybrid_pool_assembler.py
++++ b/python/sglang/srt/mem_cache/hybrid_cache/hybrid_pool_assembler.py
+@@ -5,6 +5,8 @@
+ from functools import partial
+ from typing import TYPE_CHECKING, Any, Callable, Optional
+ 
++import torch
++
+ from sglang.srt.layers.dcp.layout import dsa_shards_index_k
+ from sglang.srt.mem_cache.device_pool_info import (
+     IndexKeyLayout,
+@@ -597,13 +599,47 @@ def _check_dsv4_indexer_page_size(key: DSV4PagedBufferInfo, page_size: int) -> N
+         )
+ 
+ 
++def _dsv4_full_page_index_row(
++    buffer: torch.Tensor,
++    *,
++    full_pages: int,
++    index_pages_per_full_page: int,
++    slots_per_full_page: int,
++) -> torch.Tensor:
++    """One full-page row per buffer, preserving an NPU PA_ND view.
++
++    GPU index buffers are 2-D rows; NPU buffers are 4-D PA_ND pages whose
++    native K slots must be folded into one full logical page.
++    """
++    page = buffer[: full_pages * index_pages_per_full_page]
++    if page.ndim == 4:
++        return page.reshape(full_pages, slots_per_full_page, *page.shape[2:])
++    return page.view(torch.uint8).reshape(full_pages, -1)
++
++
++def _dsv4_full_page_bytes(buffers: list[torch.Tensor]) -> int:
++    """Bytes in one full logical page, for either 2-D or 4-D device rows."""
++    return buffers[0][0].numel() * buffers[0].element_size()
++
++
++def _check_dsv4_draft_swa_row_bytes(
++    draft_buffers: list[torch.Tensor], target_page_bytes: int
++) -> None:
++    """Packed draft rows share the target pool's host item_bytes."""
++    for buffer in draft_buffers:
++        draft_page_bytes = buffer[0].numel() * buffer.element_size()
++        if draft_page_bytes != target_page_bytes:
++            raise ValueError(
++                "packed DSV4 draft SWA rows do not match the target's "
++                f"{target_page_bytes} B pages: {tuple(buffer.shape)}"
++            )
++
++
+ def _dsv4_low_ratio_regions(
+     kvcache: Any, infos: dict[PoolName, DevicePoolInfo], page_size: int
+ ) -> list[tuple[PoolName, Any, list, dict[int, int]]]:
+     """(name, device_pool, buffers, layer_mapping) per shared source KV and
+     indexer buffer group, in FULL-page units."""
+-    import torch
+-
+     regions = []
+     for ratio, names in (
+         (
+@@ -649,9 +685,12 @@ def _dsv4_low_ratio_regions(
+             for buffer in index.buffer_info.buffers:
+                 full_pages = buffer.shape[0] // index_pages_per_full_page
+                 rows.append(
+-                    buffer[: full_pages * index_pages_per_full_page]
+-                    .view(torch.uint8)
+-                    .reshape(full_pages, -1)
++                    _dsv4_full_page_index_row(
++                        buffer,
++                        full_pages=full_pages,
++                        index_pages_per_full_page=index_pages_per_full_page,
++                        slots_per_full_page=slots_per_page,
++                    )
+                 )
+             regions.append((name, kvcache.index_pools[ratio], rows, layer_mapping))
+     return regions
+@@ -675,7 +714,7 @@ def _dsv4_low_ratio_entries(
+                 host_pool=DeepSeekV4PagedHostPool(
+                     pool_name=str(name),
+                     device_buffers=buffers,
+-                    item_bytes=buffers[0].shape[1] * buffers[0].element_size(),
++                    item_bytes=_dsv4_full_page_bytes(buffers),
+                     num_host_pages=num_host_pages,
+                     slot_page_size=page_size,
+                     layout=get_memory().hicache_mem_layout,
+@@ -785,6 +824,26 @@ def _build_dsv4_rope_entry(
+     )
+ 
+ 
++def _sidecar_draft_swa_layer_bytes(
++    params: CacheInitParams, *, swa_num_host_pages: int
++) -> list[int]:
++    """Host bytes of each sidecar DSpark SWA layer, matching build_swa_draft_pools."""
++    from sglang.srt.mem_cache.deepseek_v4_memory_pool import DeepSeekV4TokenToKVPool
++
++    layer_bytes = []
++    for pool in params.sidecar_draft_device_pools:
++        if not isinstance(pool, DeepSeekV4TokenToKVPool):
++            continue
++        draft_swa = _dsv4_pool_infos(pool).get(PoolName.SWA)
++        if draft_swa is None or not draft_swa.layer_ids:
++            continue
++        layer_bytes.extend(
++            [swa_num_host_pages * draft_swa.buffer_info.page_bytes]
++            * len(draft_swa.buffer_info.buffers)
++        )
++    return layer_bytes
++
++
+ def build_deepseek_v4_hicache_stack(
+     *,
+     params: CacheInitParams,
+@@ -820,14 +879,22 @@ def build_deepseek_v4_hicache_stack(
+             DeepSeekV4TokenToKVPool,
+         )
+ 
++        # Sidecar drafts get their own DRAFT_SWA host pool; only packed drafts
++        # share the target's SWA rows.
++        sidecar_draft_ids = {id(pool) for pool in params.sidecar_draft_device_pools}
+         # NextN has one layer per pool, while DSpark keeps all stages in one pool.
+         for pool in params.mtp_draft_device_pools:
++            if id(pool) in sidecar_draft_ids:
++                continue
+             if isinstance(pool, DeepSeekV4TokenToKVPool) and not pool.swa_layer_ids():
+                 # A draft with no SWA layer has no SWA buffer to pack.
+                 continue
+             draft_swa = _dsv4_pool_infos(pool).get(PoolName.SWA)
+             if draft_swa is None:
+                 raise ValueError("Packed DSV4 draft requires paged SWA storage")
++            _check_dsv4_draft_swa_row_bytes(
++                draft_swa.buffer_info.buffers, swa_info.page_bytes
++            )
+             mtp_swa_device_buffers.extend(draft_swa.buffer_info.buffers)
+         # Map the SWA layers alone; the MLA layers own no SWA buffer.
+         swa_layer_mapping = with_packed_draft_layer_mapping(
+@@ -863,6 +930,9 @@ def build_deepseek_v4_hicache_stack(
+         swa_num_host_pages=swa_num_host_pages,
+         c128_num_host_pages=c128_num_host_pages,
+         num_draft_swa_layers=len(mtp_swa_device_buffers),
++        sidecar_draft_swa_layer_bytes=_sidecar_draft_swa_layer_bytes(
++            params, swa_num_host_pages=swa_num_host_pages
++        ),
+     )
+ 
+     logical_host_pool = LogicalHostPool(
+diff --git a/python/sglang/srt/mem_cache/memory_pool_host.py b/python/sglang/srt/mem_cache/memory_pool_host.py
+index 63a7d7df71a5..98f40c622557 100644
+--- a/python/sglang/srt/mem_cache/memory_pool_host.py
++++ b/python/sglang/srt/mem_cache/memory_pool_host.py
+@@ -427,13 +427,13 @@ def get_contiguous_buf_infos(self):
+     def _to_page_indices(self, indices: torch.Tensor) -> torch.Tensor:
+         return indices.reshape(-1, self.slot_page_size)[:, 0] // self.slot_page_size
+ 
+-    def _to_native_page_indices(
+-        self, indices: torch.Tensor, native_page_size: int
++    def _to_page_slots(
++        self, indices: torch.Tensor, slots_per_page: int
+     ) -> torch.Tensor:
+-        """Expand logical page indices into a device buffer's native slots."""
++        """Expand logical page indices into one page's token slots."""
+         rows = self._to_page_indices(indices)
+-        offsets = torch.arange(native_page_size, dtype=rows.dtype, device=rows.device)
+-        return (rows[:, None] * native_page_size + offsets).reshape(-1)
++        offsets = torch.arange(slots_per_page, dtype=rows.dtype, device=rows.device)
++        return (rows[:, None] * slots_per_page + offsets).reshape(-1)
+ 
+     def _unaligned_transfer_error(
+         self, host_indices: torch.Tensor, device_indices: torch.Tensor
+@@ -584,40 +584,35 @@ def backup_from_device_all_layer(
+             )
+         elif io_backend == "kernel_ascend":
+             # HiCache keeps KV-derived pools in the FULL logical coordinate
+-            # space. Ascend consumes the native slots of the shaped device
+-            # buffer, so translate the already resolved page rows only at this
+-            # backend boundary.
+-            native_page_size = int(self.device_buffers[0].shape[1])
+-            native_device_indices = self._to_native_page_indices(
+-                device_indices, native_page_size
+-            )
+-            native_host_indices = self._to_native_page_indices(
+-                host_indices, native_page_size
+-            )
++            # space. Ascend consumes one full page's slots, so translate the
++            # already resolved page rows only at this backend boundary.
++            page_slots = int(self.device_buffers[0].shape[1])
++            page_device_indices = self._to_page_slots(device_indices, page_slots)
++            page_host_indices = self._to_page_slots(host_indices, page_slots)
+             for l in range(self.layer_num):
+                 dev_view = self.device_buffers[l].unsqueeze(0)
+-                # dev_view: [1, dev_pages, native_page_size, 1, kv_dim]
++                # dev_view: [1, dev_pages, page_slots, 1, kv_dim]
+                 host_view = self._host_page_view(l)
+                 if self.layout == "layer_first":
+                     transfer_kv_all_layer_kv_split(
+-                        device_indices=native_device_indices,
+-                        host_indices=native_host_indices,
++                        device_indices=page_device_indices,
++                        host_indices=page_host_indices,
+                         device_k=dev_view,
+                         host_k=host_view,
+                         device_v=torch.empty(0, device=dev_view.device),
+                         host_v=torch.empty(0, device="cpu"),
+-                        page_size=native_page_size,
++                        page_size=page_slots,
+                         impl="auto",
+                     )
+                 else:
+                     transfer_kv_all_layer_kv_split_lf_pf(
+-                        device_indices=native_device_indices,
+-                        host_indices=native_host_indices,
++                        device_indices=page_device_indices,
++                        host_indices=page_host_indices,
+                         device_k=dev_view,
+                         host_k=host_view,
+                         device_v=torch.empty(0, device=dev_view.device),
+                         host_v=torch.empty(0, device="cpu"),
+-                        page_size=native_page_size,
++                        page_size=page_slots,
+                         host_layer_start=0,
+                         impl="auto",
+                     )
+@@ -694,38 +689,34 @@ def load_to_device_per_layer(
+             )
+         elif io_backend == "kernel_ascend":
+             # NPU whole-page H2D via Ascend dim-exchange op, for layer_id only.
+-            native_page_size = int(self.device_buffers[layer_id].shape[1])
+-            native_device_indices = self._to_native_page_indices(
+-                device_indices, native_page_size
+-            )
+-            native_host_indices = self._to_native_page_indices(
+-                host_indices, native_page_size
+-            )
++            page_slots = int(self.device_buffers[layer_id].shape[1])
++            page_device_indices = self._to_page_slots(device_indices, page_slots)
++            page_host_indices = self._to_page_slots(host_indices, page_slots)
+             dev_view = self.device_buffers[layer_id].unsqueeze(0)
+-            # dev_view: [1, dev_pages, native_page_size, 1, kv_dim]
++            # dev_view: [1, dev_pages, page_slots, 1, kv_dim]
+             host_view = self._host_page_view(layer_id)
+             if self.layout == "layer_first":
+                 transfer_kv_per_layer_kv_split(
+-                    device_indices=native_device_indices,
+-                    host_indices=native_host_indices,
++                    device_indices=page_device_indices,
++                    host_indices=page_host_indices,
+                     device_k=dev_view,
+                     host_k=host_view,
+                     device_v=torch.empty(0, device=dev_view.device),
+                     host_v=torch.empty(0, device="cpu"),
+-                    page_size=native_page_size,
++                    page_size=page_slots,
+                     device_layer_id=0,
+                     host_layer_id=0,
+                     impl="auto",
+                 )
+             else:
+                 transfer_kv_per_layer_kv_split_pf_lf(
+-                    device_indices=native_device_indices,
+-                    host_indices=native_host_indices,
++                    device_indices=page_device_indices,
++                    host_indices=page_host_indices,
+                     device_k=dev_view,
+                     host_k=host_view,
+                     device_v=torch.empty(0, device=dev_view.device),
+                     host_v=torch.empty(0, device="cpu"),
+-                    page_size=native_page_size,
++                    page_size=page_slots,
+                     device_layer_id=0,
+                     host_layer_id=0,
+                     impl="auto",
+diff --git a/python/sglang/srt/mem_cache/pool_host/npu_host_memory.py b/python/sglang/srt/mem_cache/pool_host/npu_host_memory.py
+index 9f2a5abc435f..72377cf2987c 100644
+--- a/python/sglang/srt/mem_cache/pool_host/npu_host_memory.py
++++ b/python/sglang/srt/mem_cache/pool_host/npu_host_memory.py
+@@ -27,7 +27,7 @@
+ import logging
+ import math
+ import os
+-from collections.abc import Mapping
++from collections.abc import Mapping, Sequence
+ from functools import lru_cache
+ from typing import TYPE_CHECKING
+ 
+@@ -368,6 +368,7 @@ def reserve_dsv4_paged_host_memory(
+     swa_num_host_pages: int,
+     c128_num_host_pages: int,
+     num_draft_swa_layers: int,
++    sidecar_draft_swa_layer_bytes: Sequence[int] = (),
+ ) -> None:
+     """Reserve DSV4 paged buffers before constructing the host pools."""
+     if not is_npu():
+@@ -398,6 +399,47 @@ def add_paged(name: PoolName, pages: int, draft_layers: int = 0) -> None:
+             )
+ 
+     add_paged(PoolName.SWA, swa_num_host_pages, num_draft_swa_layers)
++    # Sidecar DSpark SWA rows can differ from the target's, so reserve them
++    # with the draft's own page bytes instead of the target SWA block.
++    add_blocks(list(sidecar_draft_swa_layer_bytes))
++
++    # V4.1 indexer pages are K-slot native pages; one host full page covers I.
++    for kv_name, index_names in (
++        (
++            PoolName.DEEPSEEK_V4_C1,
++            (
++                PoolName.DEEPSEEK_V4_C1_INDEXER,
++                PoolName.DEEPSEEK_V4_C1_INDEXER_SCALE,
++            ),
++        ),
++        (
++            PoolName.DEEPSEEK_V4_C2,
++            (
++                PoolName.DEEPSEEK_V4_C2_INDEXER,
++                PoolName.DEEPSEEK_V4_C2_INDEXER_SCALE,
++            ),
++        ),
++    ):
++        kv = infos.get(kv_name)
++        if kv is None or not kv.layer_ids:
++            continue
++        add_paged(kv_name, num_host_pages)
++        slots_per_full_page = kv.buffer_info.page_slots
++        for name in index_names:
++            index = infos.get(name)
++            if index is None:
++                continue
++            native_slots = index.buffer_info.page_slots
++            if slots_per_full_page % native_slots:
++                raise ValueError(
++                    f"{name}: {slots_per_full_page} slots per full page is not "
++                    f"tiled by native pages of {native_slots} slots"
++                )
++            add_paged(
++                name,
++                num_host_pages * (slots_per_full_page // native_slots),
++            )
++
+     c4 = infos.get(PoolName.DEEPSEEK_V4_C4)
+     if c4 is not None and c4.layer_ids:
+         for name in (
+diff --git a/python/sglang/srt/speculative/base_spec_worker.py b/python/sglang/srt/speculative/base_spec_worker.py
+index 29a22dc29f3a..2085dc02345c 100644
+--- a/python/sglang/srt/speculative/base_spec_worker.py
++++ b/python/sglang/srt/speculative/base_spec_worker.py
+@@ -1,5 +1,6 @@
+ from __future__ import annotations
+ 
++import logging
+ from abc import ABC, abstractmethod
+ from dataclasses import dataclass
+ from enum import Enum
+@@ -31,6 +32,8 @@
+     )
+     from sglang.srt.speculative.spec_info import SpeculativeAlgorithm
+ 
++logger = logging.getLogger(__name__)
++
+ 
+ class HiCacheDraftMode(str, Enum):
+     NONE = "none"
+@@ -63,6 +66,32 @@ def _can_pack_hicache_mtp(
+     return is_nextn_mtp or is_dspark_compressed_kv
+ 
+ 
++def _packed_swa_rows_match_target(target_pool, draft_pools) -> bool:
++    """Whether every packed draft SWA row fits the target SWA host pages.
++
++    A DSpark draft keeps its own architecture: a V4 draft under a V4.1 target
++    has 608 B rows against the target's 544 B pages, so it needs a DRAFT_SWA
++    sidecar instead of the target's packed SWA rows.
++    """
++    from sglang.srt.mem_cache.deepseek_v4_memory_pool import DeepSeekV4TokenToKVPool
++
++    if not isinstance(target_pool, DeepSeekV4TokenToKVPool):
++        return True
++    target_swa = target_pool.swa_kv_pool
++    if target_swa is None:
++        return True
++    target_row_bytes = target_swa.paged_buffer_info().page_bytes
++    for draft in draft_pools:
++        if not isinstance(draft, DeepSeekV4TokenToKVPool):
++            continue
++        draft_swa = draft.swa_kv_pool
++        if draft_swa is None:
++            continue
++        if draft_swa.paged_buffer_info().page_bytes != target_row_bytes:
++            return False
++    return True
++
++
+ def _check_hicache_draft_dcp_layout(
+     mode: HiCacheDraftMode, draft_pools: tuple[object, ...]
+ ) -> None:
+@@ -327,9 +356,18 @@ def _build_hicache_draft_plan(self) -> HiCacheDraftPlan:
+             return HiCacheDraftPlan(
+                 mode=HiCacheDraftMode.FUSED, device_pools=draft_pools
+             )
+-        if _can_pack_hicache_mtp(spec_algorithm, draft_runners):
++        pack_eligible = _can_pack_hicache_mtp(spec_algorithm, draft_runners)
++        if pack_eligible and not _packed_swa_rows_match_target(
++            target_model_runner.token_to_kv_pool, draft_pools
++        ):
++            logger.info(
++                "HiCache draft SWA rows differ from the target's; using a "
++                "DRAFT_SWA sidecar instead of the target SWA host pool."
++            )
++            pack_eligible = False
++        if pack_eligible:
+             _check_hicache_draft_dcp_layout(HiCacheDraftMode.PACKED, draft_pools)
+             target_model_runner.mtp_draft_device_pools = draft_pools
+             target_mamba_pool = (
+                 target_model_runner.token_to_kv_pool.layer_router.part_view(STATE_PART)
+             )

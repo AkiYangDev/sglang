@@ -1,0 +1,8 @@
+P only 76684 objects {'backuped_tokens_total': 1393920.0, 'storage_prefetch_hit_tokens_total': 575232.0, 'prefetched_tokens_total': 575232.0, 'num_running_reqs': 0.0, 'num_queue_reqs': 0.0}
+L1/L2 flushed, retaining L3
+retained L3 files 76684 bytes 3394750464 requested local file eviction True
+nvme3n1 read sectors 1102786588
+P processes read_bytes 602722304
+P only 80332 objects {'backuped_tokens_total': 1459456.0, 'storage_prefetch_hit_tokens_total': 1165056.0, 'prefetched_tokens_total': 1165056.0, 'num_running_reqs': 0.0, 'num_queue_reqs': 0.0}
+nvme3n1 read sectors 1103995716
+P processes read_bytes 1221795840

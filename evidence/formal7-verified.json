@@ -1,0 +1,49 @@
+{
+  "case": "formal7",
+  "n": 5,
+  "c": 5,
+  "peak": 5,
+  "seconds": 12.692056569969282,
+  "ttft_ms": 4667.37650600262,
+  "tpot_ms": 7.28450381426452,
+  "e2e_ms": 12119.423907995224,
+  "output_tps": 403.40192086083584,
+  "per_card": 25.21262005380224,
+  "per_decode_card": 50.42524010760448,
+  "cached": {
+    "118784": 4,
+    "114688": 1
+  },
+  "spec": {
+    "correct": 3879,
+    "proposed": 6235,
+    "verify": 1247,
+    "acceptance": 0.6221331194867682,
+    "AL_mean": 4.109651324867259,
+    "output_per_verify": 4.105854049719326
+  },
+  "delta": {
+    "31151": {
+      "num_requests_total": 5,
+      "prompt_tokens_total": 655360,
+      "cached_tokens_total": 589824,
+      "generation_tokens_total": 5
+    },
+    "31152": {
+      "num_requests_total": 5,
+      "prompt_tokens_total": 655360,
+      "cached_tokens_total": 589824,
+      "generation_tokens_total": 5120
+    }
+  },
+  "tiers": {
+    "device": 0,
+    "host": 0,
+    "storage": 589824,
+    "cached": 589824
+  },
+  "failures": 0,
+  "expected_l3": 589824,
+  "l3_confirmed": true,
+  "latency_pass": true
+}
