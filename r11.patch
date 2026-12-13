@@ -1,0 +1,294 @@
+diff --git a/python/sglang/srt/environ.py b/python/sglang/srt/environ.py
+--- a/python/sglang/srt/environ.py
++++ b/python/sglang/srt/environ.py
+@@ -1367,6 +1367,8 @@
+     # the vendored arch22 ascendc op and standard NPU TopK contract are active.
+     # Opt-in for A/B; unsupported configurations fall back to the full prep path.
+     SGLANG_NPU_MEGA_MOE_FAST_PREP = EnvBool(False)
++    # Opt in to paged C1 rescoring for arch22 verification and hot extends.
++    SGLANG_NPU_DSV41_PAGED_INDEXER = EnvBool(False)
+ 
+     # ===================================================================
+     # MUSA
+diff --git a/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py b/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
+--- a/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
++++ b/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
+@@ -27,6 +27,12 @@
+     MAX_PREFILL_GRAPH_REQS,
+     Dsv4PrefillGraphMetadata,
+ )
++from sglang.srt.hardware_backend.npu.attention.dsv41_a3_paged_indexer import (
++    A3_CANDIDATE_BLOCK_SIZE,
++    A3_INDEX_PAGE_SIZE,
++    build_a3_candidate_page_plan,
++    score_a3_candidate_pages,
++)
+ from sglang.srt.hardware_backend.npu.dsv4.dsv4_rope import Dsv4NpuRoPE, rope_cos_sin
+ from sglang.srt.hardware_backend.npu.dsv4.npu_request_window import (
+     NPURequestWindowController,
+@@ -36,7 +42,7 @@
+     ring_req_positions,
+     ring_row_loc,
+ )
+-from sglang.srt.hardware_backend.npu.utils import is_npu_arch35
++from sglang.srt.hardware_backend.npu.utils import is_npu_arch22, is_npu_arch35
+ from sglang.srt.layers.attention.deepseek_v4_backend import (
+     SWA_WINDOW,
+     LateLayerTail,
+@@ -1563,6 +1569,9 @@
+                 layer, x, q_lora, pos, forward_batch, candidate=True
+             )
+             fm.dsv41_candidate_blocks = blocks
++            # A publisher may reuse the same storage for different block IDs.
++            if self._dsv41_a3_paged_indexer:
++                fm.dsv41_a3_candidate_page_plan = None
+         elif indexer.uses_candidates:
+             topk = self._dsv41_index_qsli_topk(layer, x, q_lora, pos, forward_batch)
+         else:
+@@ -1806,6 +1815,25 @@
+             cmp_ratio=ratio,
+         )
+ 
++    def _dsv41_use_candidate_pages(self, forward_batch, rows):
++        if not self._dsv41_a3_paged_indexer or not rows:
++            return False
++        if getattr(self.forward_metadata, "dsv41_cp_kv_lens", None) is not None:
++            return False
++        mode = forward_batch.forward_mode
++        if mode.is_target_verify():
++            return True
++        # Keep full prefills and padded queries on the native sparse indexer.
++        if mode != ForwardMode.EXTEND or rows > 512:
++            return False
++        prefix = forward_batch.extend_prefix_lens_cpu
++        return (
++            prefix is not None
++            and len(prefix) > 0
++            and min(prefix) >= 32768
++            and self._dsv41_query_row_count(forward_batch) == rows
++        )
++
+     def _dsv41_index_qsli_topk(self, layer, x, q_lora, pos, forward_batch):
+         """Level two: rescore the published candidate blocks with this layer's Q.
+ 
+@@ -1832,14 +1860,46 @@
+             )
+         q_packed, descale_q, w = self._dsv41_index_q(layer, x, q_lora, pos)
+         if not is_npu_arch35():
+-            indices, _ = _dsv41_a3_ops().sparse_indexer(
++            ops = _dsv41_a3_ops()
++            k = self.token_to_kv_pool.get_index_k(layer.layer_id)
++            kwargs = self._dsv41_a3_index_kwargs(forward_batch, ratio)
++            if (
++                ratio == 1
++                and self._dsv41_use_candidate_pages(forward_batch, t)
++                and indexer.candidate_block_size == A3_CANDIDATE_BLOCK_SIZE
++                and self._dsv4_index_topk == 512
++                and candidate_indices.shape == (t, 1, 2048)
++                and candidate_indices.dtype == torch.int32
++                and candidate_indices.is_contiguous()
++                and candidate_lengths is not None
++                and candidate_lengths.numel() == 0
++                and k.shape[1:] == (A3_INDEX_PAGE_SIZE, 1, 128)
++                and k.shape[0] > 0
++                and k.dtype == torch.bfloat16
++                and k.is_contiguous()
++            ):
++                plan = fm.dsv41_a3_candidate_page_plan
++                if plan is None or plan.num_key_pages != k.shape[0]:
++                    plan = build_a3_candidate_page_plan(
++                        candidate_indices,
++                        kwargs["cu_seqlens_q"],
++                        kwargs["seqused_k"],
++                        kwargs["block_table"],
++                        k.shape[0],
++                    )
++                    fm.dsv41_a3_candidate_page_plan = plan
++                if plan is not None:
++                    return score_a3_candidate_pages(
++                        ops.indexer, q_packed, k, w, plan, self._dsv4_index_topk
++                    )
++            indices, _ = ops.sparse_indexer(
+                 q_packed,
+-                self.token_to_kv_pool.get_index_k(layer.layer_id),
++                k,
+                 w,
+                 self._dsv4_index_topk,
+                 candidate_indices,
+                 candidate_block_size=indexer.candidate_block_size,
+-                **self._dsv41_a3_index_kwargs(forward_batch, ratio),
++                **kwargs,
+             )
+             return indices.view(t, -1)
+         page_table = getattr(fm, f"c{ratio}_index_page_table", None)
+@@ -3047,6 +3107,9 @@
+         )
+         self._dsv41_candidate_topk_blocks = int(getattr(hf, "candidate_topk_blocks", 0))
+         self._dsv41_candidate_block_size = int(getattr(hf, "candidate_block_size", 0))
++        self._dsv41_a3_paged_indexer = (
++            envs.SGLANG_NPU_DSV41_PAGED_INDEXER.get() and is_npu_arch22()
++        )
+         # A candidate publisher is only useful with a later consumer layer;
+         # resolved lazily because a draft worker empties the ratio list below.
+         self._dsv41_index_source_layers = tuple(
+diff --git a/python/sglang/srt/hardware_backend/npu/attention/dsv41_a3_paged_indexer.py b/python/sglang/srt/hardware_backend/npu/attention/dsv41_a3_paged_indexer.py
+new file mode 100644
+--- /dev/null
++++ b/python/sglang/srt/hardware_backend/npu/attention/dsv41_a3_paged_indexer.py
+@@ -0,0 +1,156 @@
++"""Paged rescoring of DSV4.1's eight-token candidate blocks on Ascend arch22."""
++
++from collections.abc import Callable
++from typing import NamedTuple
++
++import torch
++
++A3_CANDIDATE_BLOCK_SIZE = 8
++A3_INDEX_PAGE_SIZE = 64
++_BLOCKS_PER_INDEX_PAGE = A3_INDEX_PAGE_SIZE // A3_CANDIDATE_BLOCK_SIZE
++# LI V2 requires PA pages of at least 16 rows. Duplicate each key within its page.
++_KEY_COPIES = 2
++_PAGED_BLOCK_SIZE = A3_CANDIDATE_BLOCK_SIZE * _KEY_COPIES
++
++
++class A3CandidatePagePlan(NamedTuple):
++    num_key_pages: int
++    logical_blocks: torch.Tensor
++    physical_pages: torch.Tensor
++    query_offsets: torch.Tensor
++    used_key_rows: torch.Tensor
++    launch_key_rows: torch.Tensor
++
++
++def build_a3_candidate_page_plan(
++    candidate_blocks: torch.Tensor,
++    query_offsets: torch.Tensor,
++    final_kv_lengths: torch.Tensor,
++    block_table: torch.Tensor,
++    num_key_pages: int,
++) -> A3CandidatePagePlan | None:
++    """Compact each query's candidates into virtual pages in duplicated key units."""
++    requests = final_kv_lengths.numel()
++    if (
++        not requests
++        or final_kv_lengths.ndim != 1
++        or query_offsets is None
++        or query_offsets.shape != (requests + 1,)
++        or block_table.ndim != 2
++        or block_table.shape[0] != requests
++        or block_table.shape[1] == 0
++    ):
++        return None
++
++    rows, _, width = candidate_blocks.shape
++    one_query_offsets = torch.arange(
++        rows + 1, dtype=torch.int32, device=candidate_blocks.device
++    )
++    query_rows = one_query_offsets[:-1]
++    request = (query_rows[:, None] >= query_offsets[None, 1:]).sum(dim=1)
++    owner = request.clamp(max=final_kv_lengths.numel() - 1)
++    # Right-aligned causality uses the individual query's visible prefix.
++    visible = final_kv_lengths[owner] - query_offsets[owner + 1] + query_rows + 1
++    visible = visible.masked_fill(request >= final_kv_lengths.numel(), 0).clamp_min(0)
++
++    blocks = candidate_blocks.squeeze(1)
++    block_capacity = block_table.shape[1] * _BLOCKS_PER_INDEX_PAGE
++    safe_blocks = blocks.clamp(0, block_capacity - 1)
++    start = safe_blocks * A3_CANDIDATE_BLOCK_SIZE
++    # Read only the required page-table entries. Several query rows can belong
++    # to one request, so copying the whole table row for each query is wasteful.
++    logical_page = (safe_blocks // _BLOCKS_PER_INDEX_PAGE).long()
++    page = block_table[owner[:, None], logical_page]
++    valid = (
++        (blocks >= 0)
++        & (blocks < block_capacity)
++        & (start < visible[:, None])
++        & (page >= 0)
++        & (page < num_key_pages)
++    )
++    full = valid & (start + A3_CANDIDATE_BLOCK_SIZE <= visible[:, None])
++    offsets = torch.cumsum(full, dim=1, dtype=torch.int32)
++    num_full = offsets[:, -1]
++    # LI V3 publishes unique block IDs and uses -1 for unused slots. The only
++    # partial block is at the causal boundary. Place it after all full pages.
++    destinations = torch.where(full, offsets - 1, num_full[:, None])
++    destinations = destinations.masked_fill(~valid, width).long()
++    physical = page * _BLOCKS_PER_INDEX_PAGE + safe_blocks % _BLOCKS_PER_INDEX_PAGE
++    logical_blocks = candidate_blocks.new_zeros((rows, width + 1))
++    physical_pages = torch.zeros_like(logical_blocks)
++    logical_blocks.scatter_(1, destinations, safe_blocks)
++    physical_pages.scatter_(1, destinations, physical.masked_fill(~valid, 0))
++    partial_rows = (
++        (visible[:, None] - start).masked_fill(~(valid & ~full), 0).amax(dim=1)
++    )
++    used_key_rows = num_full * _PAGED_BLOCK_SIZE + partial_rows * _KEY_COPIES
++    return A3CandidatePagePlan(
++        num_key_pages,
++        logical_blocks[:, :width].contiguous(),
++        physical_pages[:, :width].contiguous(),
++        one_query_offsets,
++        used_key_rows,
++        # Give a fully masked row a legal dummy page to read. It is removed
++        # from the result by used_key_rows.
++        used_key_rows.clamp_min(1),
++    )
++
++
++def score_a3_candidate_pages(
++    indexer: Callable,
++    q: torch.Tensor,
++    k: torch.Tensor,
++    weights: torch.Tensor,
++    plan: A3CandidatePagePlan,
++    topk: int,
++) -> torch.Tensor:
++    """Score the compacted pages and map Top-K back to logical token IDs."""
++    virtual_keys = k.view(-1, A3_CANDIDATE_BLOCK_SIZE, *k.shape[2:]).repeat_interleave(
++        _KEY_COPIES, dim=1
++    )
++    selected, scores = indexer(
++        q,
++        virtual_keys,
++        weights,
++        _KEY_COPIES * topk,
++        cu_seqlens_q=plan.query_offsets,
++        seqused_k=plan.launch_key_rows,
++        block_table=plan.physical_pages,
++        layout_q="TND",
++        layout_k="PA_BBND",
++        return_value=1,
++    )
++    selected = selected.squeeze(1)
++    valid = (selected >= 0) & (selected < plan.used_key_rows[:, None])
++    # LI V2 does not guarantee output slot ordering. Sort scores before taking
++    # the first K distinct keys. Ties can select a different valid Top-K set.
++    order = (
++        scores.squeeze(1)
++        .masked_fill(~valid, -torch.inf)
++        .argsort(dim=1, descending=True)
++    )
++    # Sort the invalid sentinel along with the IDs. Gathering the boolean
++    # mask separately would dispatch to AI CPU on arch22.
++    rows, width = plan.logical_blocks.shape
++    capacity = width * _PAGED_BLOCK_SIZE
++    selected = selected.masked_fill(~valid, capacity).gather(1, order)
++    valid = selected != capacity
++    safe = selected.long()
++    slot = torch.arange(
++        1, selected.shape[1] + 1, device=q.device, dtype=torch.int32
++    ).expand_as(selected)
++    ranks = selected.new_zeros((rows, capacity + 1))
++    ranks.scatter_(1, safe, slot.masked_fill(~valid, 0))
++    # Adjacent even/odd positions correspond to the same key, even when ties
++    # put their copies far apart in the selected slots.
++    twin_rank = ranks.gather(1, (safe ^ 1).clamp_max(capacity))
++    keep = valid & ((twin_rank == 0) | (slot < twin_rank))
++    destinations = torch.cumsum(keep, dim=1, dtype=torch.int32) - 1
++    destinations = destinations.masked_fill(~keep | (destinations >= topk), topk).long()
++    token = selected.masked_fill(~valid, 0) // _KEY_COPIES
++    block = plan.logical_blocks.gather(1, (token // A3_CANDIDATE_BLOCK_SIZE).long())
++    logical = block * A3_CANDIDATE_BLOCK_SIZE + token % A3_CANDIDATE_BLOCK_SIZE
++    # All rejected slots scatter into the last column, which is discarded.
++    result = selected.new_full((rows, topk + 1), -1)
++    result.scatter_(1, destinations, logical)
++    return result[:, :topk].contiguous()

@@ -1,0 +1,22 @@
+{
+  "case": "gate320",
+  "n": 1024,
+  "c": 320,
+  "peak": 320,
+  "seconds": 103.97131480742246,
+  "ttft_ms": 7845.564473698687,
+  "tpot_ms": 18.809174756713066,
+  "e2e_ms": 27087.350249816154,
+  "output_tps": 10085.243241774824,
+  "per_card": 1260.655405221853,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}

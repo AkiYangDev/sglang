@@ -2,28 +2,21 @@
 set -euo pipefail
 cd /a3
 sha256sum -c SHA256SUMS
-case "${1:-pr}" in
-  pr) checkout=r11
-      url=https://github.com/AkiYangDev/sglang.git
-      revision=7d26a5fdd5f137ac023521e1945f9b2c1e3876f0 ;;
-  initial) checkout=trial
-      url=https://github.com/Ascend/sglang.git
-      revision=c5b9a8f3641f29042ac182c0427de5c7bbc9279f ;;
-  *) echo 'Choose pr or initial' >&2; exit 2 ;;
+case "${1:-}" in
+  page320) src=r18 ;;
+  cad320|gate320|big256|buffer320) src=r11 ;;
+  *) echo 'Specify the result name from results.csv.' >&2; exit 2 ;;
 esac
-if [[ ! -e "$checkout" ]]; then
-  git init -q "$checkout"
-  git -C "$checkout" fetch --depth 1 "$url" "$revision"
-  git -C "$checkout" -c core.autocrlf=false checkout --detach FETCH_HEAD
+test -s "start-$1.sh"
+revision=176f8847eb0f25a8f8c2e25c5c98e218778797f9
+if [[ ! -e "$src" ]]; then
+  git init -q "$src"
+  git -C "$src" fetch --depth 1 https://github.com/Ascend/sglang.git "$revision"
+  git -C "$src" -c core.autocrlf=false checkout --detach FETCH_HEAD
 fi
-test "$(git -C "$checkout" rev-parse HEAD)" = "$revision"
-if [[ "$checkout" = trial ]]; then
-  if git -C trial apply --reverse --check ../initial.patch 2>/dev/null; then
-    echo 'Initial patch already present'
-  else
-    git -C trial apply --check ../initial.patch
-    git -C trial apply ../initial.patch
-  fi
+test "$(git -C "$src" rev-parse HEAD)" = "$revision"
+if ! git -C "$src" apply --reverse --check "../$src.patch" 2>/dev/null; then
+  git -C "$src" apply --check "../$src.patch"
+  git -C "$src" apply "../$src.patch"
 fi
-(cd "$checkout" && sha256sum -c "../$checkout.sha256")
-echo "$checkout at $revision"
+(cd "$src" && sha256sum -c "../$src.sha256")

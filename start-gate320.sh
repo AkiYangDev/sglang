@@ -2,14 +2,14 @@
 set -eo pipefail
 cd /a3
 source env.sh
-export PYTHONPATH=/a3/trial/python:$PYTHONPATH
-export SGLANG_OPT_DSV41_A3_PAGED_VERIFY_INDEXER=1
-export SGLANG_OPT_DSV41_A3_PAGED_EXTEND_INDEXER=1
+export PYTHONPATH=/a3/r11/python:$PYTHONPATH
+export SGLANG_NPU_MEGA_MOE_FAST_PREP=1
+export SGLANG_NPU_DSV41_PAGED_INDEXER=1
 umask 077
 if [ ! -s /a3/.admin ];then python3 -c "import secrets; print(secrets.token_hex(32))" > /a3/.admin;fi
 export SGLANG_ADMIN_API_KEY=$(cat /a3/.admin)
 export MODEL_PATH=/weights
-export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=128
+export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=160
 export HCCL_CONNECT_TIMEOUT=300
 export HCCL_EXEC_TIMEOUT=${HCCL_EXEC_TIMEOUT:-1800}
 export HCCL_OP_EXPANSION_MODE=AIV
@@ -61,14 +61,14 @@ export CHUNKED_PREFILL_SIZE=${CHUNKED_PREFILL_SIZE:-8192}
 export SPEC_BLOCK_SIZE=${SPEC_BLOCK_SIZE:-7}
 export NUM_DRAFT_TOKENS=${NUM_DRAFT_TOKENS:-8}
 export PD_INTERVAL=${PD_INTERVAL:-25}
-export MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-159744}
+export MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-172032}
 export CONTEXT_LENGTH=139264
 PORT=30000
 SERVED_MODEL_NAME=dsv4
 TP_SIZE=16
 ATTN_DP_SIZE=16
 TOKENIZER_WORKERS=16
-GRAPH_BS="1 4 8 12 14 16"
+GRAPH_BS="1 4 8 10 12 14 16"
 echo $$ > /a3/launch.pid
 exec python3 -m sglang.launch_server \
   --model-path "$MODEL_PATH" \
@@ -102,7 +102,7 @@ exec python3 -m sglang.launch_server \
   --speculative-draft-attention-backend ascend \
   --speculative-num-draft-tokens "$NUM_DRAFT_TOKENS" \
   --speculative-dspark-block-size "$SPEC_BLOCK_SIZE" \
-  --prefill-decode-interval "$PD_INTERVAL" \
+  --prefill-decode-interval "$PD_INTERVAL" --prefill-decode-interval-min-bs 6 \
   --cuda-graph-bs-decode $GRAPH_BS \
   --tokenizer-worker-num "$TOKENIZER_WORKERS" \
   --ep-size 16 \

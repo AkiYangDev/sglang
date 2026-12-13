@@ -1,88 +1,37 @@
-# Ascend 910C · DeepSeek V4.1 Flash Decode
+# Ascend 910C · DeepSeek V4.1 Flash 128K/1K
 
-从 issue 的环境说明开始，在两只容器共用的 /a3 下操作。服务容器使用 CANN 9.2、匹配的 torch-npu 和 sgl-kernel-npu。客户端预装 AISBench 3.1.0。两边都挂载 /weights，共享本机网络。模型权重、驱动、容器和凭据均未包含。
+单机 8 张物理卡，CANN 9.2。服务环境和 AISBench 3.1.0 客户端共享网络和工作目录 `/a3`，两边把权重挂载到 `/weights`。在空目录解压复测文件，使用 [issue #15](https://github.com/AkiYangDev/sglang/issues/15) 中的配置。每次只启动一个服务。
 
-## 运行
-
-选择一版运行。每次换服务后都要在客户端重新预热。请在专用空目录准备源码，不覆盖运行中的源码目录。
-
-### 最高吞吐 C320，服务端上限 256
-
-服务端运行
+## 服务端
 
 ```bash
 cd /a3
-bash setup-source.sh pr
-bash start-high.sh
+bash setup-source.sh page320
+bash start-page320.sh
 ```
 
-服务就绪后在客户端运行
+## 客户端
+
+服务就绪后运行。每次切换服务都要重新预热。
 
 ```bash
 cd /a3
 python3 prepare.py
 python3 warm.py
-ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir cad320
+ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir page320
 ```
 
-### C320 对照组，服务端上限 256
+## 对照组
 
-服务端运行
+每行依次列出源码准备、启动和已预热后的压测命令。不同服务复测时使用各自的结果目录名。
 
-```bash
-cd /a3
-bash setup-source.sh pr
-bash start-fill.sh
-```
+- `bash setup-source.sh page320` → `bash start-page320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir page320`
+- `bash setup-source.sh cad320` → `bash start-cad320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir cad320`
+- `bash setup-source.sh gate320` → `bash start-gate320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir gate320`
+- `bash setup-source.sh big256` → `bash start-big256.sh` → `ais_bench z256.py --mode perf --num-warmups 0 --debug --work-dir big256`
 
-服务就绪后在客户端运行
+## 证据
 
-```bash
-cd /a3
-python3 prepare.py
-python3 warm.py
-ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir fill320
-```
+`python3 verify-results.py` 根据 results.csv 和按请求导出的时间戳独立复算指标。每轮保留原始日志、终端录制、现场 SSH 截图及服务计数器汇总。整机吞吐只计输出，全场含爬升、排队、收尾，单卡按 8 张物理卡折算。100% 指请求命中，每条复用 130944 个 token，重算末尾 128 个。
 
-### C256，服务端上限 320
-
-服务端运行
-
-```bash
-cd /a3
-bash setup-source.sh pr
-bash start-pr.sh
-```
-
-服务就绪后在客户端运行
-
-```bash
-cd /a3
-python3 prepare.py
-python3 warm.py
-ais_bench z256.py --mode perf --num-warmups 0 --debug --work-dir big256
-```
-
-
-### 早期实验版本
-
-服务端运行
-
-```bash
-cd /a3
-bash setup-source.sh initial
-bash start-initial.sh
-```
-
-服务就绪后在客户端运行
-
-```bash
-cd /a3
-python3 prepare.py
-python3 warm.py
-ais_bench n240.py --mode perf --num-warmups 0 --debug --work-dir ais240
-```
-
-## 核对结果
-
-results.csv 按全场输出吞吐降序排列。每行用同名的 .cmd、.tty、.log 和 .png 对照。ais240 是保存原始命令和结果表后的终端回放截图，PR 版本为现场 SSH 终端截图。逐请求时间来自 AISBench SQLite 时间点，记录在 -rows.csv 中。-verified.json 中的 delta 为服务端计数器差值，原生接口不提供逐条缓存及草稿统计。用全场 1048576 个输出 token 除以 Benchmark Duration（秒），然后除以 8 张物理卡。每个请求的 TPOT 取首个 token 到末个 token 的时长除以 1023，再对 1024 条取平均。只验证过固定合成前缀，不代表多样化输入下的准确率或吞吐。
+两个 patch 都在 release/20261215 的 176f8847 上独立应用，无需互相叠加。r11 是 7d26a5fd 的运行时改动。r18 额外优化候选页和回放页表。这里保留实测代码，未加入随后修复 lint 的单行导入。
