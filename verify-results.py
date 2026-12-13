@@ -29,6 +29,17 @@ for run in runs:
         n = int(x['requests'])
         assert n > 0 and int(x['fresh_tokens']) == n * 128
         assert int(x['cached_tokens']) == n * 130944
+    if name in ('jointeven512', 'jointthree1024', 'jointconfirm1024'):
+        def total(stage, key):
+            lines = Path(f"{name}-{stage}.prom").read_text().splitlines()
+            values = [int(float(s.split()[-1])) for s in lines if s.startswith("sglang:" + key + "{")]
+            assert values
+            return sum(values)
+
+        for key, value in counts.items():
+            assert total("after", key) - total("before", key) == value
+        for stage in ("before", "after"):
+            assert total(stage, "spec_verify_calls_total") == int(run["verify_" + stage])
     seconds = max(float(x["end"]) for x in rows) - min(float(x["start"]) for x in rows)
     rate = counts["generation_tokens_total"] / seconds
     e2e = [1000 * (float(x["end"]) - float(x["start"])) for x in rows]

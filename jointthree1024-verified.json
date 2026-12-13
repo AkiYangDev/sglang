@@ -1,0 +1,22 @@
+{
+  "case": "jointthree1024",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 68.7166130375117,
+  "ttft_ms": 22410.025108815717,
+  "tpot_ms": 15.469852239214704,
+  "e2e_ms": 38235.68394953236,
+  "output_tps": 15259.424957798676,
+  "per_card": 1907.4281197248345,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}
