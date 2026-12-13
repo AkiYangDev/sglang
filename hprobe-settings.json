@@ -1,0 +1,11 @@
+{
+  "num_steps": 24,
+  "activities": [
+    "CPU",
+    "GPU"
+  ],
+  "with_stack": false,
+  "record_shapes": false,
+  "profile_by_stage": false,
+  "merge_profiles": false
+}
