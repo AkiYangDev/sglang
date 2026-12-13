@@ -1,0 +1,22 @@
+{
+  "case": "confirm20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 67.16278558131307,
+  "ttft_ms": 22024.446123897178,
+  "tpot_ms": 15.012278291311981,
+  "e2e_ms": 37382.006815909335,
+  "output_tps": 15612.45548296241,
+  "per_card": 1951.5569353703013,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}

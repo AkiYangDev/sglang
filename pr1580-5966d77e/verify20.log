@@ -1,0 +1,83 @@
+ais_bench z1024.py --mode perf --num-warmups 0 --work-dir verify20
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+/a3/ais-venv/lib/python3.12/site-packages/fuzzywuzzy/fuzz.py:11: UserWarning: Using slow pure-python SequenceMatcher. Install python-Levenshtein to remove this warning
+  warnings.warn('Using slow pure-python SequenceMatcher. Install python-Levenshtein to remove this warning')
+[2026-12-13 21:51:25,932] [ais_bench] [[32mINFO[0m] Current exp folder: verify20/20261213_215118
+[2026-12-13 21:51:44,671] [ais_bench] [[32mINFO[0m] Starting inference tasks...
+[2026-12-13 21:51:44,763] [ais_bench] [[32mINFO[0m] Partitioned into 1 tasks.
+[2026-12-13 21:51:44,763] [ais_bench] [[32mINFO[0m] Merging datasets with the same model and inferencer...
+[2026-12-13 21:51:44,881] [ais_bench] [[33mWARNING[0m] Can't set cursor because of setupterm: could not find terminal, running in background mode
+[2026-12-13 21:51:44,881] [ais_bench] [[32mINFO[0m] Launch TasksMonitor, PID: 17201, Refresh interval: 0.5, Run in background: True
+Monitoring tasks progress:   0%|                                                                                                                                                                       | 0/1 [00:00<?, ?it/s][2026-12-13 21:51:44,883] [ais_bench] [[33mWARNING[0m] Failed to read status file 'verify20/20261213_215118/status_tmp/tmp_dsv41-a3_128k1k-fixed-ids.json': [Errno 2] No such file or directory: 'verify20/20261213_215118/status_tmp/tmp_dsv41-a3_128k1k-fixed-ids.json'. Attempting to clear and continuing.
+Monitoring tasks progress: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [02:12<00:00, 132.12s/it]Monitoring tasks progress: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [02:12<00:00, 132.12s/it]
+[2026-12-13 21:53:57,725] [ais_bench] [[32mINFO[0m] Inference tasks completed.
+[2026-12-13 21:53:57,873] [ais_bench] [[32mINFO[0m] Summarizing performance results...
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   1%|██                                                                                                                                                   | 14/1024 [00:00<00:57, 17.42it/s]Calculating performance details: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1024/1024 [00:00<00:00, 1132.95it/s]Calculating performance details: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1024/1024 [00:01<00:00, 1019.87it/s]Calculating performance details: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1024/1024 [00:01<00:00, 1019.65it/s]
+/usr/local/python3.12.15/lib/python3.12/site-packages/plotly/offline/offline.py:150: UserWarning: 
+Unrecognized config options supplied: ['showLink']
+  warnings.warn(
+[2026-12-13 21:54:00,182] [ais_bench] [[32mINFO[0m] Request timeline and concurrency chart saved to verify20/20261213_215118/performances/dsv41-a3/128k1k-fixed-ids_plot.html
+[2026-12-13 21:54:00,182] [ais_bench] [[32mINFO[0m] The 128k1k-fixed-ids_plot has been saved in verify20/20261213_215118/performances/dsv41-a3/128k1k-fixed-ids_plot.html
+[2026-12-13 21:54:00,184] [ais_bench] [[32mINFO[0m] Converting performance results for stage...
+[2026-12-13 21:54:00,185] [ais_bench] [[32mINFO[0m] Performance results conversion completed!
+[2026-12-13 21:54:00,185] [ais_bench] [[32mINFO[0m] Starting metrics calculation...
+[2026-12-13 21:54:00,199] [ais_bench] [[32mINFO[0m] Starting common metrics calculation...
+[2026-12-13 21:54:00,199] [ais_bench] [[32mINFO[0m] Adding units to metrics...
+[2026-12-13 21:54:00,199] [ais_bench] [[32mINFO[0m] Performance data calculation completed!
+[2026-12-13 21:54:00,200] [ais_bench] [[32mINFO[0m] Performance Results of task [dsv41-a3/128k1k-fixed-ids]: 
+╒══════════════════════════╤═════════╤═══════════════════╤═══════════════════╤═════════════════════╤═══════════════════╤═══════════════════╤════════════════════╤═══════════════════╤════════════════════╤══════╕
+│ Performance Parameters   │ Stage   │ Average           │ Min               │ Max                 │ Median            │ P75               │ P90                │ P95               │ P99                │  N   │
+╞══════════════════════════╪═════════╪═══════════════════╪═══════════════════╪═════════════════════╪═══════════════════╪═══════════════════╪════════════════════╪═══════════════════╪════════════════════╪══════╡
+│ E2EL                     │ total   │ 50945.8 ms        │ 28871.6 ms        │ 71167.1 ms          │ 51077.6 ms        │ 62303.5 ms        │ 70348.1 ms         │ 70441.7 ms        │ 70571.3 ms         │ 1024 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼─────────────────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼──────┤
+│ TTFT                     │ total   │ 33945.1 ms        │ 440.8 ms          │ 57644.5 ms          │ 35400.3 ms        │ 46442.6 ms        │ 56330.8 ms         │ 57015.4 ms        │ 57507.9 ms         │ 1024 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼─────────────────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼──────┤
+│ TPOT                     │ total   │ 16.6 ms           │ 12.5 ms           │ 27.8 ms             │ 15.4 ms           │ 15.6 ms           │ 23.2 ms            │ 25.4 ms           │ 26.7 ms            │ 1024 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼─────────────────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼──────┤
+│ ITL                      │ total   │ 288.0 ms          │ 0.0 ms            │ 2400.4 ms           │ 244.6 ms          │ 255.3 ms          │ 392.0 ms           │ 458.3 ms          │ 2106.2 ms          │ 1024 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼─────────────────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼──────┤
+│ InputTokens              │ total   │ 131072.0          │ 131072.0          │ 131072.0            │ 131072.0          │ 131072.0          │ 131072.0           │ 131072.0          │ 131072.0           │ 1024 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼─────────────────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼──────┤
+│ OutputTokens             │ total   │ 1024.0            │ 1024.0            │ 1024.0              │ 1024.0            │ 1024.0            │ 1024.0             │ 1024.0            │ 1024.0             │ 1024 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼─────────────────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼──────┤
+│ OutputTokenThroughput    │ total   │ 22.1181 token/s   │ 14.3887 token/s   │ 35.4674 token/s     │ 20.2323 token/s   │ 26.0094 token/s   │ 33.4011 token/s    │ 34.2588 token/s   │ 34.8065 token/s    │ 1024 │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼─────────────────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼──────┤
+│ PrefillTokenThroughput   │ total   │ 8380.5951 token/s │ 2273.7996 token/s │ 297376.0431 token/s │ 3774.6686 token/s │ 5683.1008 token/s │ 18704.5156 token/s │ 33943.682 token/s │ 62149.9242 token/s │ 1024 │
+╘══════════════════════════╧═════════╧═══════════════════╧═══════════════════╧═════════════════════╧═══════════════════╧═══════════════════╧════════════════════╧═══════════════════╧════════════════════╧══════╛
+╒═════════════════════════╤═════════╤══════════════════════╕
+│ Common Metric           │ Stage   │ Value                │
+╞═════════════════════════╪═════════╪══════════════════════╡
+│ Benchmark Duration      │ total   │ 80885.9575 ms        │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Total Requests          │ total   │ 1024                 │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Failed Requests         │ total   │ 0                    │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Success Requests        │ total   │ 1024                 │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Concurrency             │ total   │ 644.9642             │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Max Concurrency         │ total   │ 1024                 │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Request Throughput      │ total   │ 12.6598 req/s        │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Total Input Tokens      │ total   │ 134217728            │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Total Generated Tokens  │ total   │ 1048576              │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Input Token Throughput  │ total   │ 1659345.2323 token/s │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Output Token Throughput │ total   │ 12963.6346 token/s   │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Total Token Throughput  │ total   │ 1672308.8669 token/s │
+╘═════════════════════════╧═════════╧══════════════════════╛
+[2026-12-13 21:54:00,204] [ais_bench] [[32mINFO[0m] Performance Result files located in verify20/20261213_215118/performances/dsv41-a3.
