@@ -1,0 +1,8 @@
+sglang:prompt_tokens_total{engine_type="unified",is_streaming="true",model_name="dsv4"} 1.34217728e+08
+sglang:prompt_tokens_total{engine_type="unified",is_streaming="false",model_name="dsv4"} 4.456448e+06
+sglang:generation_tokens_total{engine_type="unified",is_streaming="true",model_name="dsv4"} 1.048576e+06
+sglang:generation_tokens_total{engine_type="unified",is_streaming="false",model_name="dsv4"} 3072.0
+sglang:spec_verify_calls_total{engine_type="unified",model_name="dsv4"} 55687.0
+sglang:cached_tokens_total{cache_source="device",engine_type="unified",model_name="dsv4"} 1.36443648e+08
+sglang:num_requests_total{engine_type="unified",is_streaming="true",model_name="dsv4"} 1024.0
+sglang:num_requests_total{engine_type="unified",is_streaming="false",model_name="dsv4"} 34.0

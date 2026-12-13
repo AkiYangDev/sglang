@@ -1,0 +1,31 @@
+{
+  "attn_dp_size": 16,
+  "tp_size": 16,
+  "ep_size": 16,
+  "enable_eplb": false,
+  "init_expert_location": "trivial",
+  "ep_num_redundant_experts": 0,
+  "ep_dispatch_algorithm": null,
+  "max_running_requests": 256,
+  "chunked_prefill_size": 256,
+  "prefill_decode_interval": 1,
+  "min_free_slots_delay": 1,
+  "load_balance_method": "round_robin",
+  "speculative_algorithm": "DSPARK",
+  "speculative_dspark_block_size": 21,
+  "speculative_num_draft_tokens": 22,
+  "moe_ascend_ops_config": "{\"prefill\":\"fused_op\",\"decode\":\"fused_op\",\"fused_op_max_tokens_per_rank\":352}",
+  "speculative_moe_ascend_ops_config": "{\"prefill\":\"alltoallv\",\"decode\":\"low_latency\"}",
+  "disable_radix_cache": false,
+  "page_size": 128,
+  "max_total_tokens": 159744,
+  "cuda_graph_bs_decode": [
+    1,
+    4,
+    8,
+    10,
+    12,
+    14,
+    16
+  ]
+}
