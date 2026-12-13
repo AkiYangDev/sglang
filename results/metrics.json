@@ -1,0 +1,299 @@
+[
+  {
+    "case": "mini",
+    "n": 8,
+    "c": 8,
+    "peak": 8,
+    "seconds": 9.124347180011682,
+    "ttft_ms": 736.257745003968,
+    "tpot_ms": 7.653807668610923,
+    "e2e_ms": 8566.102989992942,
+    "output_tps": 897.8176562533553,
+    "per_card": 112.22720703166941,
+    "cached": {
+      "130944": 8
+    },
+    "spec": {
+      "correct": 6200,
+      "proposed": 8012,
+      "verify": 2003,
+      "acceptance": 0.7738392411382926,
+      "AL_mean": 4.129307882247984,
+      "output_per_verify": 4.089865202196705
+    },
+    "delta": {
+      "num_requests_total": 8,
+      "prompt_tokens_total": 1048576,
+      "cached_tokens_total": 1047552,
+      "generation_tokens_total": 8192
+    },
+    "count_tpot_ge_20ms": 0,
+    "command": "ais_bench d8.py --mode perf --num-warmups 0 --debug --work-dir mini",
+    "failures": 0,
+    "stage": "A"
+  },
+  {
+    "case": "heat448",
+    "n": 448,
+    "c": 448,
+    "peak": 448,
+    "seconds": 62.68980405002367,
+    "ttft_ms": 8372.930560197607,
+    "tpot_ms": 32.208499728870876,
+    "e2e_ms": 41322.22578283251,
+    "output_tps": 7317.808804027149,
+    "per_card": 914.7261005033936,
+    "cached": {
+      "130944": 448
+    },
+    "spec": {
+      "correct": 353201,
+      "proposed": 424540,
+      "verify": 106135,
+      "acceptance": 0.8319616526122391,
+      "AL_mean": 4.3785913173543864,
+      "output_per_verify": 4.322344184293589
+    },
+    "delta": {
+      "num_requests_total": 448,
+      "prompt_tokens_total": 58720256,
+      "cached_tokens_total": 58662912,
+      "generation_tokens_total": 458752
+    },
+    "count_tpot_ge_20ms": 357,
+    "command": "ais_bench d448.py --mode perf --num-warmups 0 --debug --work-dir heat448",
+    "failures": 0,
+    "stage": "A"
+  },
+  {
+    "case": "base320",
+    "n": 3072,
+    "c": 320,
+    "peak": 320,
+    "seconds": 209.86672028998146,
+    "ttft_ms": 2387.407982141743,
+    "tpot_ms": 17.595452251455548,
+    "e2e_ms": 20387.55563538077,
+    "output_tps": 14989.17024887709,
+    "per_card": 1873.6462811096362,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2417467,
+      "proposed": 2929364,
+      "verify": 732341,
+      "acceptance": 0.8252531948914509,
+      "AL_mean": 4.352038928215468,
+      "output_per_verify": 4.295441604389212
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "count_tpot_ge_20ms": 266,
+    "command": "ais_bench d320.py --mode perf --num-warmups 0 --debug --work-dir base320",
+    "failures": 0,
+    "stage": "A"
+  },
+  {
+    "case": "test384",
+    "n": 3072,
+    "c": 384,
+    "peak": 384,
+    "seconds": 183.44429646001663,
+    "ttft_ms": 2411.2693763214374,
+    "tpot_ms": 18.5302064504361,
+    "e2e_ms": 21367.67057511757,
+    "output_tps": 17148.137394861118,
+    "per_card": 2143.5171743576398,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2420953,
+      "proposed": 2915332,
+      "verify": 728833,
+      "acceptance": 0.8304210292344062,
+      "AL_mean": 4.37299901944184,
+      "output_per_verify": 4.316116311967213
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "count_tpot_ge_20ms": 1316,
+    "command": "ais_bench d384.py --mode perf --num-warmups 0 --debug --work-dir test384",
+    "failures": 0,
+    "stage": "A"
+  },
+  {
+    "case": "main448",
+    "n": 3072,
+    "c": 448,
+    "peak": 448,
+    "seconds": 181.98829369997839,
+    "ttft_ms": 2663.2825564971845,
+    "tpot_ms": 21.302196727011168,
+    "e2e_ms": 24455.429808229608,
+    "output_tps": 17285.331578447418,
+    "per_card": 2160.6664473059272,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2413956,
+      "proposed": 2943532,
+      "verify": 735883,
+      "acceptance": 0.8200882477241627,
+      "AL_mean": 4.330594490808657,
+      "output_per_verify": 4.274766505001474
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "count_tpot_ge_20ms": 1836,
+    "command": "ais_bench d448.py --mode perf --num-warmups 0 --debug --work-dir main448",
+    "failures": 0,
+    "stage": "A"
+  },
+  {
+    "case": "primeB448",
+    "n": 448,
+    "c": 448,
+    "peak": 448,
+    "seconds": 33.15188538999064,
+    "ttft_ms": 2947.3963555802975,
+    "tpot_ms": 16.608101376095455,
+    "e2e_ms": 19937.48406332595,
+    "output_tps": 13837.885676888482,
+    "per_card": 1729.7357096110602,
+    "cached": {
+      "130944": 448
+    },
+    "spec": {
+      "correct": 353916,
+      "proposed": 421660,
+      "verify": 105415,
+      "acceptance": 0.8393397524071526,
+      "AL_mean": 4.409806781368978,
+      "output_per_verify": 4.351866432670873
+    },
+    "delta": {
+      "num_requests_total": 448,
+      "prompt_tokens_total": 58720256,
+      "cached_tokens_total": 58662912,
+      "generation_tokens_total": 458752
+    },
+    "count_tpot_ge_20ms": 1,
+    "command": "ais_bench d448.py --mode perf --num-warmups 0 --debug --work-dir primeB448",
+    "failures": 0,
+    "stage": "B"
+  },
+  {
+    "case": "tune448",
+    "n": 3072,
+    "c": 448,
+    "peak": 448,
+    "seconds": 179.93916983000236,
+    "ttft_ms": 3891.6538734338815,
+    "tpot_ms": 19.250025661704907,
+    "e2e_ms": 23584.430125358,
+    "output_tps": 17482.174686989656,
+    "per_card": 2185.271835873707,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2419378,
+      "proposed": 2921644,
+      "verify": 730411,
+      "acceptance": 0.8280878847662481,
+      "AL_mean": 4.365392100005734,
+      "output_per_verify": 4.306791655656884
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "count_tpot_ge_20ms": 1345,
+    "command": "ais_bench d448.py --mode perf --num-warmups 0 --debug --work-dir tune448",
+    "failures": 0,
+    "stage": "B"
+  },
+  {
+    "case": "full768",
+    "n": 3072,
+    "c": 768,
+    "peak": 768,
+    "seconds": 174.0708173700259,
+    "ttft_ms": 17001.490027733933,
+    "tpot_ms": 19.109625120697526,
+    "e2e_ms": 36550.636526207505,
+    "output_tps": 18071.541499762487,
+    "per_card": 2258.942687470311,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2420835,
+      "proposed": 2915984,
+      "verify": 728996,
+      "acceptance": 0.8301948844712453,
+      "AL_mean": 4.371941086055903,
+      "output_per_verify": 4.315151249115221
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "count_tpot_ge_20ms": 1321,
+    "command": "ais_bench d768.py --mode perf --num-warmups 0 --debug --work-dir ../full768",
+    "failures": 0,
+    "stage": "B"
+  },
+  {
+    "case": "mid512",
+    "n": 3072,
+    "c": 512,
+    "peak": 512,
+    "seconds": 175.67357492999872,
+    "ttft_ms": 6504.966042603902,
+    "tpot_ms": 19.24522587386895,
+    "e2e_ms": 26192.832111571835,
+    "output_tps": 17906.665821843093,
+    "per_card": 2238.3332277303866,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2422393,
+      "proposed": 2909556,
+      "verify": 727389,
+      "acceptance": 0.8325644875025605,
+      "AL_mean": 4.38164685117155,
+      "output_per_verify": 4.324684591051006
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "count_tpot_ge_20ms": 1305,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir ../mid512",
+    "failures": 0,
+    "stage": "B"
+  }
+]
