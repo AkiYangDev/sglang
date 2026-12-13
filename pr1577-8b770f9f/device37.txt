@@ -1,0 +1,29 @@
+exact order vs PR 16 16
+16 16 agreement 1.0 order 0.99993896484375
+full rescore ms 16 16 5.011 4.8644
+plan reuse ms 16 16 3.6012 3.4536
+exact order vs PR 8 6
+8 6 agreement 1.0 order 1.0
+full rescore ms 8 6 2.6521 2.5316
+plan reuse ms 8 6 1.2244 1.1221
+exact order vs PR 1 128
+1 128 agreement 1.0 order 0.999908447265625
+full rescore ms 1 128 3.1767 3.0472
+plan reuse ms 1 128 2.1703 2.0384
+exact order vs PR 16 8
+16 8 agreement 1.0 order 0.99993896484375
+full rescore ms 16 8 3.1965 3.0592
+plan reuse ms 16 8 2.1772 2.0475
+exact order vs PR 16 10
+16 10 agreement 1.0 order 0.9999023675918579
+full rescore ms 16 10 3.5933 3.4552
+plan reuse ms 16 10 2.5071 2.3726
+exact order vs PR 2 128
+2 128 agreement 1.0 order 0.99993896484375
+full rescore ms 2 128 5.0047 4.8592
+plan reuse ms 2 128 3.6024 3.4521
+exact order vs PR 4 128
+4 128 agreement 1.0 order 0.999908447265625
+full rescore ms 4 128 8.6351 8.4892
+plan reuse ms 4 128 6.4129 6.2519
+PASSED

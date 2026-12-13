@@ -1,0 +1,22 @@
+{
+  "case": "pagecheck512",
+  "n": 1024,
+  "c": 512,
+  "peak": 512,
+  "seconds": 70.17879910673946,
+  "ttft_ms": 12548.683220158637,
+  "tpot_ms": 15.711730333532081,
+  "e2e_ms": 28621.783351361955,
+  "output_tps": 14941.4924926993,
+  "per_card": 1867.6865615874126,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}
