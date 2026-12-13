@@ -1,0 +1,49 @@
+{
+  "case": "mcf1",
+  "n": 5,
+  "c": 5,
+  "peak": 5,
+  "seconds": 13.211086419876665,
+  "ttft_ms": 4812.437445949763,
+  "tpot_ms": 7.288863474160856,
+  "e2e_ms": 12268.944780016318,
+  "output_tps": 387.5532895081765,
+  "per_card": 24.22208059426103,
+  "per_decode_card": 48.44416118852206,
+  "cached": {
+    "118784": 4,
+    "114688": 1
+  },
+  "spec": {
+    "correct": 3901,
+    "proposed": 6140,
+    "verify": 1228,
+    "acceptance": 0.635342019543974,
+    "AL_mean": 4.173128026591482,
+    "output_per_verify": 4.169381107491857
+  },
+  "delta": {
+    "31151": {
+      "num_requests_total": 5,
+      "prompt_tokens_total": 655360,
+      "cached_tokens_total": 589824,
+      "generation_tokens_total": 5
+    },
+    "31152": {
+      "num_requests_total": 5,
+      "prompt_tokens_total": 655360,
+      "cached_tokens_total": 589824,
+      "generation_tokens_total": 5120
+    }
+  },
+  "tiers": {
+    "device": 0,
+    "host": 0,
+    "storage": 589824,
+    "cached": 589824
+  },
+  "failures": 0,
+  "expected_l3": 589824,
+  "l3_confirmed": true,
+  "latency_pass": true
+}

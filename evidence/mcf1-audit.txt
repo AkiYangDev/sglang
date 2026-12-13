@@ -1,0 +1,12 @@
+AISBench table 1: 19 lines
+AISBench table 2: 27 lines
+row  success   input  output   cached   device     host  storage  source
+  1  True     131072    1024   118784        0        0   118784 N/A
+  2  True     131072    1024   118784        0        0   118784 N/A
+  3  True     131072    1024   114688        0        0   114688 N/A
+  4  True     131072    1024   118784        0        0   118784 N/A
+  5  True     131072    1024   118784        0        0   118784 N/A
+P worker metrics over the benchmark window (tokens)
+storage_prefetch_hit_tokens_total       589824.0
+prefetched_tokens_total                 589824.0
+backuped_tokens_total                   65536.0

@@ -1,0 +1,5 @@
+{'master_allocated_bytes': 0, 'master_allocated_file_size_bytes': 1608763392, 'master_key_count': 31420, 'master_offload_enqueued_total': 33889, 'master_offload_completed_total': 33585, 'sglang:num_running_reqs': 0, 'sglang:num_queue_reqs': 0, 'sglang:backuped_tokens_total': 656384, 'sglang:storage_prefetch_hit_tokens_total': 'NOT_OBSERVED'}
+L1/L2 flushed. Mooncake Store retained.
+bucket_count 104 bytes 1612659652
+{'master_allocated_bytes': 0, 'master_allocated_file_size_bytes': 1608763392, 'master_key_count': 31420, 'master_offload_enqueued_total': 33889, 'master_offload_completed_total': 33585, 'sglang:num_running_reqs': 0, 'sglang:num_queue_reqs': 0, 'sglang:backuped_tokens_total': 656384, 'sglang:storage_prefetch_hit_tokens_total': 'NOT_OBSERVED'}
+P worker read_bytes 2850115584

@@ -1,0 +1,6 @@
+I1213 21:19:42.519129 78398 memfabric_transport.cpp:173] MemFabricTransport installed; native initialization is deferred until the first memory registration
+I1213 21:19:42.519398 78398 transfer_engine_impl.cpp:592] Transfer Engine <endpoint> started successfully
+2026-12-13 21:22:45.980736 INFO [77925-77925][HYBM device_urma_transport_manager.cpp:1639 RegisterMemoryRegionLocked] device_urma registerMem success, addr: <addr> len: 134217728 endpoint:<addr> loc
+[2026-12-13 21:29:55] The server is fired up and ready to roll!
+[2026-12-13 21:22:45 DP0 TP0 EP0 PID77924] Creating storage backend 'mooncake' (sglang.srt.mem_cache.storage.mooncake_store.mooncake_store.MooncakeStore)
+[2026-12-13 21:22:48 DP0 TP0 EP0 PID77924] Mooncake store warmup successfully.
