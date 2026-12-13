@@ -3,9 +3,9 @@ set -euo pipefail
 cd /a3
 sha256sum -c SHA256SUMS
 case "${1:-pr}" in
-  pr) checkout=r9
+  pr) checkout=r11
       url=https://github.com/AkiYangDev/sglang.git
-      revision=898038b4db41c9044db662babac85a470592897b ;;
+      revision=7d26a5fdd5f137ac023521e1945f9b2c1e3876f0 ;;
   initial) checkout=trial
       url=https://github.com/Ascend/sglang.git
       revision=c5b9a8f3641f29042ac182c0427de5c7bbc9279f ;;
