@@ -1,0 +1,59 @@
+datasets = [
+    dict(
+        abbr='normal',
+        infer_cfg=dict(
+            inferencer=dict(
+                type='ais_bench.benchmark.openicl.icl_inferencer.GenInferencer'
+            ),
+            prompt_template=dict(
+                template='{question}',
+                type=
+                'ais_bench.benchmark.openicl.icl_prompt_template.PromptTemplate'
+            ),
+            retriever=dict(
+                type='ais_bench.benchmark.openicl.icl_retriever.ZeroRetriever')
+        ),
+        path='{{fileDirname}}/normal.jsonl',
+        reader_cfg=dict(
+            input_columns=[
+                'question',
+                'max_out_len',
+            ],
+            output_column='answer'),
+        type='ais_bench.benchmark.datasets.CustomDataset'),
+]
+models = [
+    dict(
+        abbr='dsv41-chat',
+        api_key='',
+        attr='service',
+        batch_size=8,
+        generation_kwargs=dict(
+            ignore_eos=True, return_cached_tokens_details=True, temperature=0),
+        host_ip='127.0.0.1',
+        host_port=30000,
+        max_out_len=1,
+        model='dsv4',
+        path='{{fileDirname}}/tokenizer',
+        request_rate=0.8,
+        retry=1,
+        stream=True,
+        trust_remote_code=False,
+        type=
+        'ais_bench.benchmark.models.api_models.vllm_custom_api_chat.VLLMCustomAPIChat',
+        url='',
+        use_timestamp=False),
+]
+summarizer = dict(
+    attr='performance',
+    calculator=dict(
+        stats_list=[
+            'Average',
+            'Min',
+            'Max',
+            'Median',
+            'P95',
+            'P99',
+        ],
+        type='ais_bench.benchmark.calculators.DefaultPerfMetricCalculator'),
+    type='ais_bench.benchmark.summarizers.DefaultPerfSummarizer')

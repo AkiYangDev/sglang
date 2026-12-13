@@ -1,0 +1,186 @@
+ais_bench <WORKDIR>/c92/p92/portable/outputs/p_20261213_080501_970625/run_config.py --mode perf --num-warmups 0 --debug --work-dir <WORKDIR>/c92/p92/portable/outputs/p_20261213_080501_970625
+/usr/local/python3.12.16/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.16/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.16/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+<WORKDIR>/ais-venv/lib/python3.12/site-packages/fuzzywuzzy/fuzz.py:11: UserWarning: Using slow pure-python SequenceMatcher. Install python-Levenshtein to remove this warning
+  warnings.warn('Using slow pure-python SequenceMatcher. Install python-Levenshtein to remove this warning')
+[2026-12-13 08:05:10,300] [ais_bench] [[32mINFO[0m] Current exp folder: <WORKDIR>/c92/p92/portable/outputs/p_20261213_080501_970625/20261213_080502
+[2026-12-13 08:05:10,602] [ais_bench] [[32mINFO[0m] Starting inference tasks...
+[2026-12-13 08:05:10,603] [ais_bench] [[32mINFO[0m] Partitioned into 1 tasks.
+[2026-12-13 08:05:10,603] [ais_bench] [[32mINFO[0m] Merging datasets with the same model and inferencer...
+[2026-12-13 08:05:10,632] [ais_bench] [[32mINFO[0m] Launch TasksMonitor, PID: 5745, Refresh interval: 0.5, Run in background: True
+/usr/local/python3.12.16/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.16/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.16/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+<WORKDIR>/ais-venv/lib/python3.12/site-packages/fuzzywuzzy/fuzz.py:11: UserWarning: Using slow pure-python SequenceMatcher. Install python-Levenshtein to remove this warning
+  warnings.warn('Using slow pure-python SequenceMatcher. Install python-Levenshtein to remove this warning')
+[2026-12-13 08:05:19,844] [ais_bench] [[32mINFO[0m] Debug mode, print progress directly
+[2026-12-13 08:05:19,845] [ais_bench] [[32mINFO[0m] Task [dsv41-chat/normal]
+[2026-12-13 08:05:19,909] [ais_bench] [[32mINFO[0m] Zero Retriever initialized, returning empty shot case for all queries
+[2026-12-13 08:05:19,932] [ais_bench] [[32mINFO[0m] Apply ice template finished
+[2026-12-13 08:05:19,933] [ais_bench] [[33mWARNING[0m] Dataset-specified max_out_len has highest priority, use dataset-specified max_out_len
+[2026-12-13 08:05:19,935] [ais_bench] [[32mINFO[0m] Warmup size is 0, skip...
+[2026-12-13 08:05:19,942] [ais_bench] [[32mINFO[0m] Dataset needed memory size: 6.12286949 MB
+[2026-12-13 08:05:19,942] [ais_bench] [[32mINFO[0m] Memory usage check passed: 7.98% < 80% (Available: 2080.86 GB)
+[2026-12-13 08:05:19,946] [ais_bench] [[32mINFO[0m] Traffic request rate: 0.8 RPS with burstiness 1.0.
+[2026-12-13 08:05:19,947] [ais_bench] [[32mINFO[0m] Begin to draw RPS distribution plot...
+/usr/local/python3.12.16/lib/python3.12/site-packages/plotly/offline/offline.py:150: UserWarning: 
+Unrecognized config options supplied: ['showLink']
+  warnings.warn(
+[2026-12-13 08:05:20,117] [ais_bench] [[32mINFO[0m] Successfully saved RPS distribution HTML chart to <WORKDIR>/c92/p92/portable/outputs/p_20261213_080501_970625/20261213_080502/performances/dsv41-chat/normal_rps_distribution_plot.html
+[2026-12-13 08:05:20,122] [ais_bench] [[32mINFO[0m] Successfully saved RPS distribution JSON data to <WORKDIR>/c92/p92/portable/outputs/p_20261213_080501_970625/20261213_080502/performances/dsv41-chat/normal_rps_distribution_plot.json
+[2026-12-13 08:05:20,123] [ais_bench] [[32mINFO[0m] 
+Request Per Second (RPS) Distribution Summary
+Metric                   Value
+-----------------------  ---------------------------------------------------------------------------------------------
+Total Requests           12
+Request Classification   Normal: 4 | Timing Anomaly: 0 | Burstiness Anomaly: 8 | Infinite RPS Anomaly: 0
+Target Rate              0.80 RPS
+Burstiness               1.000
+Normal RPS               1.01 ± 0.34
+Normal RPS Range         0.54-1.42
+Interval Stats           Avg: 1.250s | Min: 0.193s | Max: 2.713s
+Interval Classification  Normal (Normal + Burstiness Anomaly): 12 | Anomaly (Timing Anomaly + Infinite RPS Anomaly): 0
+
+[2026-12-13 08:05:20,123] [ais_bench] [[32mINFO[0m] RPS distribution charts saved to <WORKDIR>/c92/p92/portable/outputs/p_20261213_080501_970625/20261213_080502/performances/dsv41-chat/normal_rps_distribution_plot.html
+[2026-12-13 08:05:20,125] [ais_bench] [[32mINFO[0m] Debug mode, run with concurrency: 8
+[2026-12-13 08:05:20,225] [ais_bench] [[32mINFO[0m] All subprocesses have finished deserializing the first batch of data
+[2026-12-13 08:05:20,325] [ais_bench] [[32mINFO[0m] Starting progress bar Total data num: 12 Finished data num: 0 Left data num: 12
+Progress:   0%|          | 0/12 [00:00<?, ?case/s]
+[A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=1 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=1 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=2 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=2 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (2.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=4 (2.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=5 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=5 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=5 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=5 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=6 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=6 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=7 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=7 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (1.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=8 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [AProgress:   8%|▊         | 1/12 [00:14<02:43, 14.82s/case]
+POST=9 (1.0/s)  RECV=1 (1.0/s)  FAIL=0 (0.0/s)  FIN=1 (1.0/s)   [A
+POST=9 (1.0/s)  RECV=1 (1.0/s)  FAIL=0 (0.0/s)  FIN=1 (1.0/s)   [A
+POST=9 (0.0/s)  RECV=1 (0.0/s)  FAIL=0 (0.0/s)  FIN=1 (0.0/s)   [A
+POST=9 (0.0/s)  RECV=1 (0.0/s)  FAIL=0 (0.0/s)  FIN=1 (0.0/s)   [AProgress:  17%|█▋        | 2/12 [00:16<01:12,  7.28s/case]
+POST=10 (1.0/s)  RECV=2 (1.0/s)  FAIL=0 (0.0/s)  FIN=2 (1.0/s)   [A
+POST=10 (1.0/s)  RECV=2 (1.0/s)  FAIL=0 (0.0/s)  FIN=2 (1.0/s)   [AProgress:  25%|██▌       | 3/12 [00:17<00:39,  4.41s/case]
+POST=11 (1.0/s)  RECV=3 (1.0/s)  FAIL=0 (0.0/s)  FIN=3 (1.0/s)   [A
+POST=11 (1.0/s)  RECV=3 (1.0/s)  FAIL=0 (0.0/s)  FIN=3 (1.0/s)   [AProgress:  42%|████▏     | 5/12 [00:18<00:15,  2.20s/case]
+POST=12 (1.0/s)  RECV=5 (2.0/s)  FAIL=0 (0.0/s)  FIN=5 (2.0/s)   [A
+POST=12 (1.0/s)  RECV=5 (2.0/s)  FAIL=0 (0.0/s)  FIN=5 (2.0/s)   [A
+POST=12 (0.0/s)  RECV=5 (0.0/s)  FAIL=0 (0.0/s)  FIN=5 (0.0/s)   [A
+POST=12 (0.0/s)  RECV=5 (0.0/s)  FAIL=0 (0.0/s)  FIN=5 (0.0/s)   [AProgress:  50%|█████     | 6/12 [00:20<00:12,  2.14s/case]
+POST=12 (0.0/s)  RECV=6 (1.0/s)  FAIL=0 (0.0/s)  FIN=6 (1.0/s)   [A
+POST=12 (0.0/s)  RECV=6 (1.0/s)  FAIL=0 (0.0/s)  FIN=6 (1.0/s)   [AProgress:  58%|█████▊    | 7/12 [00:21<00:09,  1.81s/case]
+POST=12 (0.0/s)  RECV=7 (1.0/s)  FAIL=0 (0.0/s)  FIN=7 (1.0/s)   [A
+POST=12 (0.0/s)  RECV=7 (1.0/s)  FAIL=0 (0.0/s)  FIN=7 (1.0/s)   [AProgress:  67%|██████▋   | 8/12 [00:22<00:06,  1.57s/case]
+POST=12 (0.0/s)  RECV=8 (1.0/s)  FAIL=0 (0.0/s)  FIN=8 (1.0/s)   [A
+POST=12 (0.0/s)  RECV=8 (1.0/s)  FAIL=0 (0.0/s)  FIN=8 (1.0/s)   [A
+POST=12 (0.0/s)  RECV=8 (0.0/s)  FAIL=0 (0.0/s)  FIN=8 (0.0/s)   [A
+POST=12 (0.0/s)  RECV=8 (0.0/s)  FAIL=0 (0.0/s)  FIN=8 (0.0/s)   [A
+POST=12 (0.0/s)  RECV=8 (0.0/s)  FAIL=0 (0.0/s)  FIN=8 (0.0/s)   [A
+POST=12 (0.0/s)  RECV=8 (0.0/s)  FAIL=0 (0.0/s)  FIN=8 (0.0/s)   [A
+POST=12 (0.0/s)  RECV=8 (0.0/s)  FAIL=0 (0.0/s)  FIN=8 (0.0/s)   [A
+POST=12 (0.0/s)  RECV=8 (0.0/s)  FAIL=0 (0.0/s)  FIN=8 (0.0/s)   [A
+POST=12 (0.0/s)  RECV=8 (0.0/s)  FAIL=0 (0.0/s)  FIN=8 (0.0/s)   [A
+POST=12 (0.0/s)  RECV=8 (0.0/s)  FAIL=0 (0.0/s)  FIN=8 (0.0/s)   [A
+POST=12 (0.0/s)  RECV=8 (0.0/s)  FAIL=0 (0.0/s)  FIN=8 (0.0/s)   [A
+POST=12 (0.0/s)  RECV=8 (0.0/s)  FAIL=0 (0.0/s)  FIN=8 (0.0/s)   [AProgress:  75%|███████▌  | 9/12 [00:28<00:08,  2.88s/case]
+POST=12 (0.0/s)  RECV=9 (1.0/s)  FAIL=0 (0.0/s)  FIN=9 (1.0/s)   [A
+POST=12 (0.0/s)  RECV=9 (1.0/s)  FAIL=0 (0.0/s)  FIN=9 (1.0/s)   [AProgress:  83%|████████▎ | 10/12 [00:29<00:04,  2.33s/case]
+POST=12 (0.0/s)  RECV=10 (1.0/s)  FAIL=0 (0.0/s)  FIN=10 (1.0/s)   [A
+POST=12 (0.0/s)  RECV=10 (1.0/s)  FAIL=0 (0.0/s)  FIN=10 (1.0/s)   [AProgress: 100%|██████████| 12/12 [00:30<00:00,  1.49s/case]
+POST=12 (0.0/s)  RECV=12 (2.0/s)  FAIL=0 (0.0/s)  FINISH=12 (2.0/s)   [A
+POST=12 (0.0/s)  RECV=12 (2.0/s)  FAIL=0 (0.0/s)  FINISH=12 (2.0/s)   [AProgress: 100%|██████████| 12/12 [00:31<00:00,  2.59s/case]
+POST=12 (0.0/s)  RECV=12 (2.0/s)  FAIL=0 (0.0/s)  FINISH=12 (2.0/s)   
+[2026-12-13 08:05:51,885] [ais_bench] [[32mINFO[0m] Api infer task time elapsed: 32.04s
+[2026-12-13 08:05:53,212] [ais_bench] [[32mINFO[0m] Inference tasks completed.
+[2026-12-13 08:05:53,213] [ais_bench] [[32mINFO[0m] Summarizing performance results...
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Calculating performance details:   0%|          | 0/12 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/12 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/12 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/12 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/12 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/12 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/12 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/12 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/12 [00:00<?, ?it/s]Calculating performance details:   0%|          | 0/12 [00:00<?, ?it/s]Calculating performance details: 100%|██████████| 12/12 [00:00<00:00, 13.20it/s]Calculating performance details: 100%|██████████| 12/12 [00:01<00:00, 11.89it/s]Calculating performance details: 100%|██████████| 12/12 [00:01<00:00, 11.88it/s]
+/usr/local/python3.12.16/lib/python3.12/site-packages/plotly/offline/offline.py:150: UserWarning: 
+Unrecognized config options supplied: ['showLink']
+  warnings.warn(
+[2026-12-13 08:05:55,393] [ais_bench] [[32mINFO[0m] Successfully saved RPS distribution HTML chart to <WORKDIR>/c92/p92/portable/outputs/p_20261213_080501_970625/20261213_080502/performances/dsv41-chat/normal_rps_distribution_plot_with_actual_rps.html
+[2026-12-13 08:05:55,393] [ais_bench] [[32mINFO[0m] Updated chart with actual RPS saved to <WORKDIR>/c92/p92/portable/outputs/p_20261213_080501_970625/20261213_080502/performances/dsv41-chat/normal_rps_distribution_plot_with_actual_rps.html
+[2026-12-13 08:05:55,440] [ais_bench] [[32mINFO[0m] Request timeline and concurrency chart saved to <WORKDIR>/c92/p92/portable/outputs/p_20261213_080501_970625/20261213_080502/performances/dsv41-chat/normal_plot.html
+[2026-12-13 08:05:55,440] [ais_bench] [[32mINFO[0m] The normal_plot has been saved in <WORKDIR>/c92/p92/portable/outputs/p_20261213_080501_970625/20261213_080502/performances/dsv41-chat/normal_plot.html
+[2026-12-13 08:05:55,444] [ais_bench] [[32mINFO[0m] Converting performance results for stage...
+[2026-12-13 08:05:55,444] [ais_bench] [[32mINFO[0m] Performance results conversion completed!
+[2026-12-13 08:05:55,444] [ais_bench] [[32mINFO[0m] Starting metrics calculation...
+[2026-12-13 08:05:55,446] [ais_bench] [[32mINFO[0m] Starting common metrics calculation...
+[2026-12-13 08:05:55,446] [ais_bench] [[32mINFO[0m] Adding units to metrics...
+[2026-12-13 08:05:55,446] [ais_bench] [[32mINFO[0m] Performance data calculation completed!
+[2026-12-13 08:05:55,447] [ais_bench] [[32mINFO[0m] Performance Results of task [dsv41-chat/normal]: 
+╒══════════════════════════╤═════════╤═══════════════════╤═══════════════════╤════════════════════╤═══════════════════╤════════════════════╤════════════════════╤═════╕
+│ Performance Parameters   │ Stage   │ Average           │ Min               │ Max                │ Median            │ P95                │ P99                │  N  │
+╞══════════════════════════╪═════════╪═══════════════════╪═══════════════════╪════════════════════╪═══════════════════╪════════════════════╪════════════════════╪═════╡
+│ E2EL                     │ total   │ 13639.3 ms        │ 12177.1 ms        │ 14416.3 ms         │ 13809.6 ms        │ 14385.6 ms         │ 14410.2 ms         │ 12  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼────────────────────┼─────┤
+│ TTFT                     │ total   │ 13639.1 ms        │ 12177.0 ms        │ 14416.2 ms         │ 13809.5 ms        │ 14385.4 ms         │ 14410.0 ms         │ 12  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼────────────────────┼─────┤
+│ ITL                      │ total   │ 0.1 ms            │ 0.0 ms            │ 0.4 ms             │ 0.0 ms            │ 0.2 ms             │ 0.4 ms             │ 12  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼────────────────────┼─────┤
+│ InputTokens              │ total   │ 131072.0          │ 131072.0          │ 131072.0           │ 131072.0          │ 131072.0           │ 131072.0           │ 12  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼────────────────────┼─────┤
+│ OutputTokens             │ total   │ 1.0               │ 1.0               │ 1.0                │ 1.0               │ 1.0                │ 1.0                │ 12  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼────────────────────┼─────┤
+│ OutputTokenThroughput    │ total   │ 0.0735 token/s    │ 0.0694 token/s    │ 0.0821 token/s     │ 0.0724 token/s    │ 0.0796 token/s     │ 0.0816 token/s     │ 12  │
+├──────────────────────────┼─────────┼───────────────────┼───────────────────┼────────────────────┼───────────────────┼────────────────────┼────────────────────┼─────┤
+│ PrefillTokenThroughput   │ total   │ 9633.8148 token/s │ 9091.9956 token/s │ 10763.8877 token/s │ 9492.7446 token/s │ 10428.8759 token/s │ 10696.8853 token/s │ 12  │
+╘══════════════════════════╧═════════╧═══════════════════╧═══════════════════╧════════════════════╧═══════════════════╧════════════════════╧════════════════════╧═════╛
+╒═════════════════════════╤═════════╤════════════════════╕
+│ Common Metric           │ Stage   │ Value              │
+╞═════════════════════════╪═════════╪════════════════════╡
+│ Benchmark Duration      │ total   │ 28518.3684 ms      │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Requests          │ total   │ 12                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Failed Requests         │ total   │ 0                  │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Success Requests        │ total   │ 12                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Concurrency             │ total   │ 5.7392             │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Max Concurrency         │ total   │ 8                  │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Request Throughput      │ total   │ 0.4208 req/s       │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Input Tokens      │ total   │ 1572864            │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Generated Tokens  │ total   │ 12                 │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Input Token Throughput  │ total   │ 55152.6643 token/s │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Output Token Throughput │ total   │ 0.4208 token/s     │
+├─────────────────────────┼─────────┼────────────────────┤
+│ Total Token Throughput  │ total   │ 55153.0851 token/s │
+╘═════════════════════════╧═════════╧════════════════════╛
+[2026-12-13 08:05:55,451] [ais_bench] [[32mINFO[0m] Performance Result files located in <WORKDIR>/c92/p92/portable/outputs/p_20261213_080501_970625/20261213_080502/performances/dsv41-chat.
