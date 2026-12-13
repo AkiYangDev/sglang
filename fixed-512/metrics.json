@@ -1,0 +1,482 @@
+[
+  {
+    "case": "mid512",
+    "n": 3072,
+    "c": 512,
+    "peak": 512,
+    "seconds": 175.67357492999872,
+    "ttft_ms": 6504.966042603902,
+    "tpot_ms": 19.24522587386895,
+    "e2e_ms": 26192.832111571835,
+    "output_tps": 17906.665821843093,
+    "per_card": 2238.3332277303866,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2422393,
+      "proposed": 2909556,
+      "verify": 727389,
+      "acceptance": 0.8325644875025605,
+      "AL_mean": 4.38164685117155,
+      "output_per_verify": 4.324684591051006
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "accept_histogram": [
+      16160,
+      9485,
+      8097,
+      377874,
+      315773
+    ],
+    "prompt_sha256": "c1064f39716624d1dba3bf35313dab80f00562efb8ba521c87f16e2251261c71",
+    "new_requests_by_dp_rank": [
+      390,
+      391,
+      388,
+      377,
+      379,
+      371,
+      389,
+      387
+    ],
+    "gamma": 4,
+    "mean_tpot_ge_20_count": 1305,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir ../mid512",
+    "failures": 0,
+    "stage": "B"
+  },
+  {
+    "case": "primeC448",
+    "n": 448,
+    "c": 448,
+    "peak": 448,
+    "seconds": 55.15993928996613,
+    "ttft_ms": 4616.68697823669,
+    "tpot_ms": 28.825833081447918,
+    "e2e_ms": 34105.51422055791,
+    "output_tps": 8316.760422603462,
+    "per_card": 1039.5950528254327,
+    "cached": {
+      "130944": 448
+    },
+    "spec": {
+      "correct": 341889,
+      "proposed": 352506,
+      "verify": 117502,
+      "acceptance": 0.9698813637214686,
+      "AL_mean": 3.9081504887681895,
+      "output_per_verify": 3.904205885857262
+    },
+    "delta": {
+      "num_requests_total": 448,
+      "prompt_tokens_total": 58720256,
+      "cached_tokens_total": 58662912,
+      "generation_tokens_total": 458752
+    },
+    "accept_histogram": [
+      2564,
+      1285,
+      355,
+      113298
+    ],
+    "prompt_sha256": "c1064f39716624d1dba3bf35313dab80f00562efb8ba521c87f16e2251261c71",
+    "gamma": 3,
+    "mean_tpot_ge_20_count": 447,
+    "command": "ais_bench d448.py --mode perf --num-warmups 0 --debug --work-dir primeC448",
+    "failures": 0,
+    "stage": "C"
+  },
+  {
+    "case": "gamma3c512",
+    "n": 3072,
+    "c": 512,
+    "peak": 512,
+    "seconds": 180.87433823000174,
+    "ttft_ms": 6613.29675137057,
+    "tpot_ms": 19.55697568268779,
+    "e2e_ms": 26620.082874760177,
+    "output_tps": 17391.787197583875,
+    "per_card": 2173.9733996979844,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2345516,
+      "proposed": 2412858,
+      "verify": 804286,
+      "acceptance": 0.9720903592337385,
+      "AL_mean": 3.9131446691643768,
+      "output_per_verify": 3.9112057153798525
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "accept_histogram": [
+      17512,
+      6523,
+      1760,
+      778491
+    ],
+    "prompt_sha256": "c1064f39716624d1dba3bf35313dab80f00562efb8ba521c87f16e2251261c71",
+    "new_requests_by_dp_rank": [
+      385,
+      388,
+      381,
+      382,
+      387,
+      388,
+      379,
+      382
+    ],
+    "gamma": 3,
+    "mean_tpot_ge_20_count": 952,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir ../gamma3c512",
+    "failures": 0,
+    "stage": "C"
+  },
+  {
+    "case": "primeD448",
+    "n": 448,
+    "c": 448,
+    "peak": 448,
+    "seconds": 29.90734481997788,
+    "ttft_ms": 2780.8314781477748,
+    "tpot_ms": 16.197784721167295,
+    "e2e_ms": 19351.165247901918,
+    "output_tps": 15339.108261244146,
+    "per_card": 1917.3885326555182,
+    "cached": {
+      "130944": 448
+    },
+    "spec": {
+      "correct": 352799,
+      "proposed": 426148,
+      "verify": 106537,
+      "acceptance": 0.8278790467161643,
+      "AL_mean": 4.363306884232799,
+      "output_per_verify": 4.306034523217286
+    },
+    "delta": {
+      "num_requests_total": 448,
+      "prompt_tokens_total": 58720256,
+      "cached_tokens_total": 58662912,
+      "generation_tokens_total": 458752
+    },
+    "accept_histogram": [
+      2519,
+      1469,
+      1257,
+      56352,
+      44940
+    ],
+    "prompt_sha256": "c1064f39716624d1dba3bf35313dab80f00562efb8ba521c87f16e2251261c71",
+    "gamma": 4,
+    "mean_tpot_ge_20_count": 1,
+    "command": "ais_bench d448.py --mode perf --num-warmups 0 --debug --work-dir primeD448",
+    "failures": 0,
+    "stage": "D"
+  },
+  {
+    "case": "greedy512",
+    "n": 3072,
+    "c": 512,
+    "peak": 512,
+    "seconds": 174.34884490002878,
+    "ttft_ms": 6460.581078414482,
+    "tpot_ms": 19.112911619538213,
+    "e2e_ms": 26013.089665202075,
+    "output_tps": 18042.723493830734,
+    "per_card": 2255.3404367288417,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2414320,
+      "proposed": 2942208,
+      "verify": 735552,
+      "acceptance": 0.8205810058296354,
+      "AL_mean": 4.333249867659665,
+      "output_per_verify": 4.276690159227356
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "accept_histogram": [
+      17031,
+      9753,
+      8433,
+      413639,
+      286696
+    ],
+    "prompt_sha256": "c1064f39716624d1dba3bf35313dab80f00562efb8ba521c87f16e2251261c71",
+    "new_requests_by_dp_rank": [
+      392,
+      377,
+      379,
+      393,
+      389,
+      381,
+      381,
+      380
+    ],
+    "gamma": 4,
+    "mean_tpot_ge_20_count": 1459,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir ../greedy512",
+    "failures": 0,
+    "stage": "D"
+  },
+  {
+    "case": "primeE448",
+    "n": 448,
+    "c": 448,
+    "peak": 448,
+    "seconds": 64.82215587003157,
+    "ttft_ms": 5260.944787680013,
+    "tpot_ms": 34.16599245459147,
+    "e2e_ms": 40212.755068727085,
+    "output_tps": 7077.0864350731845,
+    "per_card": 884.6358043841481,
+    "cached": {
+      "130944": 448
+    },
+    "spec": {
+      "correct": 355680,
+      "proposed": 518830,
+      "verify": 103766,
+      "acceptance": 0.6855424705587572,
+      "AL_mean": 4.584546704229183,
+      "output_per_verify": 4.421024227588998
+    },
+    "delta": {
+      "num_requests_total": 448,
+      "prompt_tokens_total": 58720256,
+      "cached_tokens_total": 58662912,
+      "generation_tokens_total": 458752
+    },
+    "accept_histogram": [
+      2893,
+      5090,
+      110,
+      63957,
+      81,
+      31635
+    ],
+    "prompt_sha256": "c1064f39716624d1dba3bf35313dab80f00562efb8ba521c87f16e2251261c71",
+    "gamma": 5,
+    "mean_tpot_ge_20_count": 399,
+    "command": "ais_bench d448.py --mode perf --num-warmups 0 --debug --work-dir primeE448",
+    "failures": 0,
+    "stage": "E"
+  },
+  {
+    "case": "gamma5c512",
+    "n": 3072,
+    "c": 512,
+    "peak": 512,
+    "seconds": 189.93782642000588,
+    "ttft_ms": 6808.811001080888,
+    "tpot_ms": 20.762233358293635,
+    "e2e_ms": 28048.57572661528,
+    "output_tps": 16561.882692307492,
+    "per_card": 2070.2353365384365,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2458340,
+      "proposed": 3459100,
+      "verify": 691820,
+      "acceptance": 0.7106877511491428,
+      "AL_mean": 4.728357927203973,
+      "output_per_verify": 4.547032465092076
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "accept_histogram": [
+      18708,
+      33145,
+      3022,
+      382240,
+      1094,
+      253611
+    ],
+    "prompt_sha256": "c1064f39716624d1dba3bf35313dab80f00562efb8ba521c87f16e2251261c71",
+    "new_requests_by_dp_rank": [
+      393,
+      410,
+      402,
+      372,
+      374,
+      387,
+      384,
+      350
+    ],
+    "gamma": 5,
+    "mean_tpot_ge_20_count": 1707,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir ../gamma5c512",
+    "failures": 0,
+    "stage": "E"
+  },
+  {
+    "case": "primeF448",
+    "n": 448,
+    "c": 448,
+    "peak": 448,
+    "seconds": 32.53436576999957,
+    "ttft_ms": 3071.0268632812067,
+    "tpot_ms": 16.330391796101633,
+    "e2e_ms": 19777.017670693178,
+    "output_tps": 14100.536129799775,
+    "per_card": 1762.567016224972,
+    "cached": {
+      "130944": 448
+    },
+    "spec": {
+      "correct": 352671,
+      "proposed": 426736,
+      "verify": 106684,
+      "acceptance": 0.8264383600164973,
+      "AL_mean": 4.3572633818529285,
+      "output_per_verify": 4.300101233549548
+    },
+    "delta": {
+      "num_requests_total": 448,
+      "prompt_tokens_total": 58720256,
+      "cached_tokens_total": 58662912,
+      "generation_tokens_total": 458752
+    },
+    "accept_histogram": [
+      2456,
+      1318,
+      1137,
+      58013,
+      43760
+    ],
+    "prompt_sha256": "c1064f39716624d1dba3bf35313dab80f00562efb8ba521c87f16e2251261c71",
+    "gamma": 4,
+    "mean_tpot_ge_20_count": 0,
+    "command": "ais_bench d448.py --mode perf --num-warmups 0 --debug --work-dir primeF448",
+    "failures": 0,
+    "stage": "F"
+  },
+  {
+    "case": "int70c512",
+    "n": 3072,
+    "c": 512,
+    "peak": 512,
+    "seconds": 172.33330192998983,
+    "ttft_ms": 6052.526621826644,
+    "tpot_ms": 19.199433390637463,
+    "e2e_ms": 25693.54698044877,
+    "output_tps": 18253.74413865724,
+    "per_card": 2281.718017332155,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2410866,
+      "proposed": 2956336,
+      "verify": 739084,
+      "acceptance": 0.8154912026237884,
+      "AL_mean": 4.311481521921002,
+      "output_per_verify": 4.256252333970157
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "accept_histogram": [
+      17422,
+      9917,
+      9912,
+      426207,
+      275626
+    ],
+    "prompt_sha256": "c1064f39716624d1dba3bf35313dab80f00562efb8ba521c87f16e2251261c71",
+    "new_requests_by_dp_rank": [
+      385,
+      381,
+      390,
+      383,
+      385,
+      383,
+      380,
+      385
+    ],
+    "gamma": 4,
+    "mean_tpot_ge_20_count": 1587,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir ../int70c512",
+    "failures": 0,
+    "stage": "F"
+  },
+  {
+    "case": "int70repeat",
+    "n": 3072,
+    "c": 512,
+    "peak": 512,
+    "seconds": 173.15760745998705,
+    "ttft_ms": 5988.0566286518615,
+    "tpot_ms": 19.115857466840147,
+    "e2e_ms": 25543.578817229332,
+    "output_tps": 18166.84837671316,
+    "per_card": 2270.856047089145,
+    "cached": {
+      "130944": 3072
+    },
+    "spec": {
+      "correct": 2409704,
+      "proposed": 2960748,
+      "verify": 740187,
+      "acceptance": 0.8138835186243476,
+      "AL_mean": 4.30521657225507,
+      "output_per_verify": 4.249909820086005
+    },
+    "delta": {
+      "num_requests_total": 3072,
+      "prompt_tokens_total": 402653184,
+      "cached_tokens_total": 402259968,
+      "generation_tokens_total": 3145728
+    },
+    "accept_histogram": [
+      17635,
+      10482,
+      9722,
+      429614,
+      272734
+    ],
+    "prompt_sha256": "c1064f39716624d1dba3bf35313dab80f00562efb8ba521c87f16e2251261c71",
+    "new_requests_by_dp_rank": [
+      383,
+      388,
+      386,
+      386,
+      385,
+      376,
+      381,
+      387
+    ],
+    "gamma": 4,
+    "mean_tpot_ge_20_count": 1534,
+    "command": "ais_bench d512.py --mode perf --num-warmups 0 --debug --work-dir ../int70repeat",
+    "failures": 0,
+    "stage": "F"
+  }
+]
