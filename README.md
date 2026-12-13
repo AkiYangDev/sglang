@@ -6,8 +6,8 @@
 
 ```bash
 cd /a3
-bash setup-source.sh page320
-bash start-page320.sh
+bash setup-source.sh mix320
+bash start-mix320.sh
 ```
 
 ## 客户端
@@ -18,13 +18,15 @@ bash start-page320.sh
 cd /a3
 python3 prepare.py
 python3 warm.py
-ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir page320
+ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir mix320
 ```
 
 ## 对照组
 
 每行依次列出源码准备、启动和已预热后的压测命令。不同服务复测时使用各自的结果目录名。
 
+- `bash setup-source.sh mix320` → `bash start-mix320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir mix320`
+- `bash setup-source.sh buffer320` → `bash start-buffer320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir buffer320`
 - `bash setup-source.sh page320` → `bash start-page320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir page320`
 - `bash setup-source.sh cad320` → `bash start-cad320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir cad320`
 - `bash setup-source.sh gate320` → `bash start-gate320.sh` → `ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir gate320`
@@ -34,4 +36,4 @@ ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir page320
 
 `python3 verify-results.py` 根据 results.csv 和按请求导出的时间戳独立复算指标。每轮保留原始日志、终端录制、现场 SSH 截图及服务计数器汇总。整机吞吐只计输出，全场含爬升、排队、收尾，单卡按 8 张物理卡折算。100% 指请求命中，每条复用 130944 个 token，重算末尾 128 个。
 
-两个 patch 都在 release/20261215 的 176f8847 上独立应用，无需互相叠加。r11 是 7d26a5fd 的运行时改动。r18 额外优化候选页和回放页表。这里保留实测代码，未加入随后修复 lint 的单行导入。
+三个 patch 均在 release/20261215 的 176f8847 上独立应用，无需互相叠加。r11 是 7d26a5fd 的运行时改动。r18 额外优化候选页和回放页表。r20 对应 PR 2aa6d7c8 的运行时代码，包含修复 lint 所需的单行导入。

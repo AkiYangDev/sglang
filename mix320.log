@@ -1,0 +1,274 @@
+ais_bench z320.py --mode perf --num-warmups 0 --debug --work-dir mix320
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+/a3/ais-venv/lib/python3.12/site-packages/fuzzywuzzy/fuzz.py:11: UserWarning: Using slow pure-python SequenceMatcher. Install python-Levenshtein to remove this warning
+  warnings.warn('Using slow pure-python SequenceMatcher. Install python-Levenshtein to remove this warning')
+[2026-12-13 17:51:58,381] [ais_bench] [[32mINFO[0m] Current exp folder: mix320/20261213_175151
+[2026-12-13 17:52:17,360] [ais_bench] [[32mINFO[0m] Starting inference tasks...
+[2026-12-13 17:52:17,452] [ais_bench] [[32mINFO[0m] Partitioned into 1 tasks.
+[2026-12-13 17:52:17,452] [ais_bench] [[32mINFO[0m] Merging datasets with the same model and inferencer...
+[2026-12-13 17:52:17,569] [ais_bench] [[32mINFO[0m] Launch TasksMonitor, PID: 10188, Refresh interval: 0.5, Run in background: True
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:13: FutureWarning: triton.language.extra.cann.extension.atan2 is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.atan2 instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.atan2")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:35: FutureWarning: triton.language.extra.cann.extension.isfinited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.isfinited")
+/usr/local/python3.12.15/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.
+  @_deprecated(replacement="triton.language.extra.cann.libdevice.finitef")
+/a3/ais-venv/lib/python3.12/site-packages/fuzzywuzzy/fuzz.py:11: UserWarning: Using slow pure-python SequenceMatcher. Install python-Levenshtein to remove this warning
+  warnings.warn('Using slow pure-python SequenceMatcher. Install python-Levenshtein to remove this warning')
+[2026-12-13 17:53:05,920] [ais_bench] [[32mINFO[0m] Debug mode, print progress directly
+[2026-12-13 17:53:06,157] [ais_bench] [[32mINFO[0m] Task [dsv41-a3/128k1k-fixed-ids]
+[2026-12-13 17:53:06,575] [ais_bench] [[32mINFO[0m] Zero Retriever initialized, returning empty shot case for all queries
+[2026-12-13 17:53:06,638] [ais_bench] [[32mINFO[0m] Apply ice template finished
+[2026-12-13 17:53:06,662] [ais_bench] [[33mWARNING[0m] Dataset-specified max_out_len has highest priority, use dataset-specified max_out_len
+[2026-12-13 17:53:06,867] [ais_bench] [[32mINFO[0m] Warmup size is 0, skip...
+[2026-12-13 17:53:06,869] [ais_bench] [[32mINFO[0m] Dataset needed memory size: 0.09733009 MB
+[2026-12-13 17:53:06,869] [ais_bench] [[32mINFO[0m] Memory usage check passed: 7.59% < 80% (Available: 1860.56 GB)
+[2026-12-13 17:53:06,871] [ais_bench] [[33mWARNING[0m] The request rate is below 0.1, resulting in an excessively long interval between two consecutive requests.
+[2026-12-13 17:53:06,871] [ais_bench] [[32mINFO[0m] Traffic request rate: 0 RPS with burstiness 1.0.
+[2026-12-13 17:53:06,872] [ais_bench] [[32mINFO[0m] Request rate (0.0) or ramp end rps (None) < 0.001, sending all requests simultaneously
+[2026-12-13 17:53:06,873] [ais_bench] [[32mINFO[0m] Debug mode, run with concurrency: 320
+[2026-12-13 17:53:06,973] [ais_bench] [[32mINFO[0m] All subprocesses have finished deserializing the first batch of data
+[2026-12-13 17:53:07,088] [ais_bench] [[32mINFO[0m] Starting progress bar Total data num: 1024 Finished data num: 0 Left data num: 1024
+Progress:   0%|                                                                                                                                                                                   | 0/1024 [00:00<?, ?case/s]
+[A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=0 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=29 (28.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=29 (28.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=59 (28.5/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=59 (28.5/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=92 (32.2/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=92 (32.2/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=122 (28.8/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=122 (28.8/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=154 (30.8/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=154 (30.8/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=187 (31.6/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=187 (31.6/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=219 (30.6/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=219 (30.6/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=249 (28.4/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=249 (28.4/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=281 (29.8/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=281 (29.8/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=313 (30.6/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=313 (30.6/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=320 (7.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)    [A
+POST=320 (7.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=320 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=320 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=320 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=320 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=320 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=320 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=320 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [A
+POST=320 (0.0/s)  RECV=0 (0.0/s)  FAIL=0 (0.0/s)  FIN=0 (0.0/s)   [AProgress:   0%|▏                                                                                                                                                                        | 1/1024 [00:15<4:31:54, 15.95s/case]
+POST=321 (1.0/s)  RECV=1 (1.0/s)  FAIL=0 (0.0/s)  FIN=1 (1.0/s)   [A
+POST=321 (1.0/s)  RECV=1 (1.0/s)  FAIL=0 (0.0/s)  FIN=1 (1.0/s)   [A
+POST=321 (0.0/s)  RECV=1 (0.0/s)  FAIL=0 (0.0/s)  FIN=1 (0.0/s)   [A
+POST=321 (0.0/s)  RECV=1 (0.0/s)  FAIL=0 (0.0/s)  FIN=1 (0.0/s)   [AProgress:   3%|█████▎                                                                                                                                                                    | 32/1024 [00:17<06:53,  2.40case/s]
+POST=334 (12.3/s)  RECV=32 (29.2/s)  FAIL=0 (0.0/s)  FIN=32 (29.2/s)   [A
+POST=334 (12.3/s)  RECV=32 (29.2/s)  FAIL=0 (0.0/s)  FIN=32 (29.2/s)   [A
+POST=352 (18.0/s)  RECV=32 (0.0/s)  FAIL=0 (0.0/s)  FIN=32 (0.0/s)     [A
+POST=352 (18.0/s)  RECV=32 (0.0/s)  FAIL=0 (0.0/s)  FIN=32 (0.0/s)   [A
+POST=353 (0.9/s)  RECV=33 (0.9/s)  FAIL=0 (0.0/s)  FIN=33 (0.9/s)    [A
+POST=353 (0.9/s)  RECV=33 (0.9/s)  FAIL=0 (0.0/s)  FIN=33 (0.9/s)   [AProgress:   8%|█████████████▉                                                                                                                                                            | 84/1024 [00:20<02:34,  6.10case/s]
+POST=385 (30.8/s)  RECV=84 (49.1/s)  FAIL=0 (0.0/s)  FIN=84 (49.1/s)   [A
+POST=385 (30.8/s)  RECV=84 (49.1/s)  FAIL=0 (0.0/s)  FIN=84 (49.1/s)   [A
+POST=404 (18.5/s)  RECV=84 (0.0/s)  FAIL=0 (0.0/s)  FIN=84 (0.0/s)     [A
+POST=404 (18.5/s)  RECV=84 (0.0/s)  FAIL=0 (0.0/s)  FIN=84 (0.0/s)   [AProgress:  10%|████████████████▉                                                                                                                                                        | 103/1024 [00:22<02:17,  6.72case/s]
+POST=422 (17.4/s)  RECV=103 (18.3/s)  FAIL=0 (0.0/s)  FIN=103 (18.3/s)   [A
+POST=422 (17.4/s)  RECV=103 (18.3/s)  FAIL=0 (0.0/s)  FIN=103 (18.3/s)   [AProgress:  13%|██████████████████████▊                                                                                                                                                  | 138/1024 [00:23<01:28, 10.04case/s]
+POST=455 (32.5/s)  RECV=138 (34.5/s)  FAIL=0 (0.0/s)  FIN=138 (34.5/s)   [A
+POST=455 (32.5/s)  RECV=138 (34.5/s)  FAIL=0 (0.0/s)  FIN=138 (34.5/s)   [AProgress:  14%|███████████████████████▎                                                                                                                                                 | 141/1024 [00:25<01:38,  8.99case/s]Progress:  17%|█████████████████████████████▍                                                                                                                                           | 178/1024 [00:25<01:00, 13.96case/s]
+POST=494 (34.0/s)  RECV=178 (34.8/s)  FAIL=0 (0.0/s)  FIN=178 (34.8/s)   [A
+POST=494 (34.0/s)  RECV=178 (34.8/s)  FAIL=0 (0.0/s)  FIN=178 (34.8/s)   [AProgress:  20%|█████████████████████████████████▏                                                                                                                                       | 201/1024 [00:26<00:52, 15.62case/s]
+POST=521 (25.9/s)  RECV=201 (22.1/s)  FAIL=0 (0.0/s)  FIN=201 (22.1/s)   [A
+POST=521 (25.9/s)  RECV=201 (22.1/s)  FAIL=0 (0.0/s)  FIN=201 (22.1/s)   [AProgress:  24%|████████████████████████████████████████                                                                                                                                 | 243/1024 [00:28<00:36, 21.21case/s]
+POST=541 (19.2/s)  RECV=243 (40.3/s)  FAIL=0 (0.0/s)  FIN=243 (40.3/s)   [A
+POST=541 (19.2/s)  RECV=243 (40.3/s)  FAIL=0 (0.0/s)  FIN=243 (40.3/s)   [AProgress:  25%|██████████████████████████████████████████▎                                                                                                                              | 256/1024 [00:29<00:40, 18.98case/s]
+POST=576 (32.9/s)  RECV=256 (12.2/s)  FAIL=0 (0.0/s)  FIN=256 (12.2/s)   [A
+POST=576 (32.9/s)  RECV=256 (12.2/s)  FAIL=0 (0.0/s)  FIN=256 (12.2/s)   [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)      [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)   [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)   [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)   [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)   [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)   [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)   [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)   [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)   [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)   [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)   [A
+POST=576 (0.0/s)  RECV=256 (0.0/s)  FAIL=0 (0.0/s)  FIN=256 (0.0/s)   [AProgress:  26%|███████████████████████████████████████████▍                                                                                                                             | 263/1024 [00:36<01:59,  6.39case/s]
+POST=581 (5.0/s)  RECV=263 (7.0/s)  FAIL=0 (0.0/s)  FIN=263 (7.0/s)   [A
+POST=581 (5.0/s)  RECV=263 (7.0/s)  FAIL=0 (0.0/s)  FIN=263 (7.0/s)   [A
+POST=583 (2.0/s)  RECV=263 (0.0/s)  FAIL=0 (0.0/s)  FIN=263 (0.0/s)   [A
+POST=583 (2.0/s)  RECV=263 (0.0/s)  FAIL=0 (0.0/s)  FIN=263 (0.0/s)   [A
+POST=583 (0.0/s)  RECV=263 (0.0/s)  FAIL=0 (0.0/s)  FIN=263 (0.0/s)   [A
+POST=583 (0.0/s)  RECV=263 (0.0/s)  FAIL=0 (0.0/s)  FIN=263 (0.0/s)   [AProgress:  30%|██████████████████████████████████████████████████▏                                                                                                                      | 304/1024 [00:39<01:24,  8.54case/s]
+POST=607 (23.1/s)  RECV=304 (39.5/s)  FAIL=0 (0.0/s)  FIN=304 (39.5/s)   [A
+POST=607 (23.1/s)  RECV=304 (39.5/s)  FAIL=0 (0.0/s)  FIN=304 (39.5/s)   [AProgress:  31%|█████████████████████████████████████████████████████▏                                                                                                                   | 322/1024 [00:39<01:10,  9.92case/s]
+POST=640 (31.4/s)  RECV=322 (17.1/s)  FAIL=0 (0.0/s)  FIN=322 (17.1/s)   [A
+POST=640 (31.4/s)  RECV=322 (17.1/s)  FAIL=0 (0.0/s)  FIN=322 (17.1/s)   [AProgress:  34%|██████████████████████████████████████████████████████████▎                                                                                                              | 353/1024 [00:41<00:51, 13.08case/s]
+POST=651 (10.1/s)  RECV=353 (28.4/s)  FAIL=0 (0.0/s)  FIN=353 (28.4/s)   [A
+POST=651 (10.1/s)  RECV=353 (28.4/s)  FAIL=0 (0.0/s)  FIN=353 (28.4/s)   [AProgress:  38%|███████████████████████████████████████████████████████████████▌                                                                                                         | 385/1024 [00:42<00:39, 16.15case/s]
+POST=684 (31.5/s)  RECV=385 (30.5/s)  FAIL=0 (0.0/s)  FIN=385 (30.5/s)   [A
+POST=684 (31.5/s)  RECV=385 (30.5/s)  FAIL=0 (0.0/s)  FIN=385 (30.5/s)   [A
+POST=705 (20.5/s)  RECV=385 (0.0/s)  FAIL=0 (0.0/s)  FIN=385 (0.0/s)     [A
+POST=705 (20.5/s)  RECV=385 (0.0/s)  FAIL=0 (0.0/s)  FIN=385 (0.0/s)   [AProgress:  43%|███████████████████████████████████████████████████████████████████████▉                                                                                                 | 436/1024 [00:44<00:31, 18.94case/s]
+POST=733 (25.8/s)  RECV=436 (47.0/s)  FAIL=0 (0.0/s)  FIN=436 (47.0/s)   [A
+POST=733 (25.8/s)  RECV=436 (47.0/s)  FAIL=0 (0.0/s)  FIN=436 (47.0/s)   [AProgress:  44%|█████████████████████████████████████████████████████████████████████████▉                                                                                               | 448/1024 [00:45<00:31, 18.19case/s]
+POST=766 (31.8/s)  RECV=448 (11.6/s)  FAIL=0 (0.0/s)  FIN=448 (11.6/s)   [A
+POST=766 (31.8/s)  RECV=448 (11.6/s)  FAIL=0 (0.0/s)  FIN=448 (11.6/s)   [AProgress:  45%|████████████████████████████████████████████████████████████████████████████▏                                                                                            | 462/1024 [00:46<00:32, 17.05case/s]
+POST=780 (13.0/s)  RECV=462 (13.0/s)  FAIL=0 (0.0/s)  FIN=462 (13.0/s)   [A
+POST=780 (13.0/s)  RECV=462 (13.0/s)  FAIL=0 (0.0/s)  FIN=462 (13.0/s)   [AProgress:  50%|████████████████████████████████████████████████████████████████████████████████████▎                                                                                    | 511/1024 [00:47<00:21, 23.92case/s]
+POST=814 (30.4/s)  RECV=511 (43.8/s)  FAIL=0 (0.0/s)  FIN=511 (43.8/s)   [A
+POST=814 (30.4/s)  RECV=511 (43.8/s)  FAIL=0 (0.0/s)  FIN=511 (43.8/s)   [A
+POST=831 (17.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)     [A
+POST=831 (17.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)    [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [A
+POST=831 (0.0/s)  RECV=511 (0.0/s)  FAIL=0 (0.0/s)  FIN=511 (0.0/s)   [AProgress:  51%|█████████████████████████████████████████████████████████████████████████████████████▍                                                                                   | 518/1024 [00:55<01:08,  7.34case/s]
+POST=838 (7.0/s)  RECV=518 (7.0/s)  FAIL=0 (0.0/s)  FIN=518 (7.0/s)   [A
+POST=838 (7.0/s)  RECV=518 (7.0/s)  FAIL=0 (0.0/s)  FIN=518 (7.0/s)   [A
+POST=838 (0.0/s)  RECV=518 (0.0/s)  FAIL=0 (0.0/s)  FIN=518 (0.0/s)   [A
+POST=838 (0.0/s)  RECV=518 (0.0/s)  FAIL=0 (0.0/s)  FIN=518 (0.0/s)   [AProgress:  53%|████████████████████████████████████████████████████████████████████████████████████████▊                                                                                | 538/1024 [00:57<01:01,  7.87case/s]
+POST=855 (15.6/s)  RECV=538 (18.3/s)  FAIL=0 (0.0/s)  FIN=538 (18.3/s)   [A
+POST=855 (15.6/s)  RECV=538 (18.3/s)  FAIL=0 (0.0/s)  FIN=538 (18.3/s)   [AProgress:  56%|███████████████████████████████████████████████████████████████████████████████████████████████                                                                          | 576/1024 [00:58<00:38, 11.63case/s]
+POST=888 (32.5/s)  RECV=576 (37.4/s)  FAIL=0 (0.0/s)  FIN=576 (37.4/s)   [A
+POST=888 (32.5/s)  RECV=576 (37.4/s)  FAIL=0 (0.0/s)  FIN=576 (37.4/s)   [A
+POST=896 (7.7/s)  RECV=576 (0.0/s)  FAIL=0 (0.0/s)  FIN=576 (0.0/s)      [A
+POST=896 (7.7/s)  RECV=576 (0.0/s)  FAIL=0 (0.0/s)  FIN=576 (0.0/s)   [AProgress:  61%|███████████████████████████████████████████████████████████████████████████████████████████████████████▏                                                                 | 625/1024 [01:00<00:26, 14.92case/s]
+POST=928 (30.0/s)  RECV=625 (45.9/s)  FAIL=0 (0.0/s)  FIN=625 (45.9/s)   [A
+POST=928 (30.0/s)  RECV=625 (45.9/s)  FAIL=0 (0.0/s)  FIN=625 (45.9/s)   [AProgress:  62%|█████████████████████████████████████████████████████████████████████████████████████████████████████████▋                                                               | 640/1024 [01:01<00:25, 15.32case/s]
+POST=960 (31.3/s)  RECV=640 (14.7/s)  FAIL=0 (0.0/s)  FIN=640 (14.7/s)   [A
+POST=960 (31.3/s)  RECV=640 (14.7/s)  FAIL=0 (0.0/s)  FIN=640 (14.7/s)   [AProgress:  65%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████▎                                                           | 662/1024 [01:02<00:21, 16.50case/s]
+POST=977 (16.3/s)  RECV=662 (21.1/s)  FAIL=0 (0.0/s)  FIN=662 (21.1/s)   [A
+POST=977 (16.3/s)  RECV=662 (21.1/s)  FAIL=0 (0.0/s)  FIN=662 (21.1/s)   [AProgress:  69%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████▏                                                    | 704/1024 [01:03<00:15, 21.22case/s]Progress:  71%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████▉                                                 | 727/1024 [01:04<00:13, 22.32case/s]
+POST=1024 (39.9/s)  RECV=727 (55.2/s)  FAIL=0 (0.0/s)  FIN=727 (55.2/s)   [A
+POST=1024 (39.9/s)  RECV=727 (55.2/s)  FAIL=0 (0.0/s)  FIN=727 (55.2/s)   [AProgress:  75%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████▌                                          | 767/1024 [01:05<00:09, 26.74case/s]
+POST=1024 (0.0/s)  RECV=767 (40.0/s)  FAIL=0 (0.0/s)  FIN=767 (40.0/s)    [A
+POST=1024 (0.0/s)  RECV=767 (40.0/s)  FAIL=0 (0.0/s)  FIN=767 (40.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)     [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=767 (0.0/s)  FAIL=0 (0.0/s)  FIN=767 (0.0/s)   [AProgress:  76%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████▋                                         | 774/1024 [01:13<00:33,  7.57case/s]
+POST=1024 (0.0/s)  RECV=774 (7.0/s)  FAIL=0 (0.0/s)  FIN=774 (7.0/s)   [A
+POST=1024 (0.0/s)  RECV=774 (7.0/s)  FAIL=0 (0.0/s)  FIN=774 (7.0/s)   [A
+POST=1024 (0.0/s)  RECV=774 (0.0/s)  FAIL=0 (0.0/s)  FIN=774 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=774 (0.0/s)  FAIL=0 (0.0/s)  FIN=774 (0.0/s)   [AProgress:  81%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████▉                                | 830/1024 [01:15<00:16, 11.84case/s]
+POST=1024 (0.0/s)  RECV=830 (55.9/s)  FAIL=0 (0.0/s)  FIN=830 (55.9/s)   [A
+POST=1024 (0.0/s)  RECV=830 (55.9/s)  FAIL=0 (0.0/s)  FIN=830 (55.9/s)   [A
+POST=1024 (0.0/s)  RECV=830 (0.0/s)  FAIL=0 (0.0/s)  FIN=830 (0.0/s)     [A
+POST=1024 (0.0/s)  RECV=830 (0.0/s)  FAIL=0 (0.0/s)  FIN=830 (0.0/s)   [AProgress:  87%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████                      | 891/1024 [01:17<00:08, 16.13case/s]
+POST=1024 (0.0/s)  RECV=891 (60.9/s)  FAIL=0 (0.0/s)  FIN=891 (60.9/s)   [A
+POST=1024 (0.0/s)  RECV=891 (60.9/s)  FAIL=0 (0.0/s)  FIN=891 (60.9/s)   [AProgress:  87%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████▌                     | 894/1024 [01:18<00:09, 14.28case/s]
+POST=1024 (0.0/s)  RECV=894 (3.0/s)  FAIL=0 (0.0/s)  FIN=894 (3.0/s)     [A
+POST=1024 (0.0/s)  RECV=894 (3.0/s)  FAIL=0 (0.0/s)  FIN=894 (3.0/s)   [AProgress:  94%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████           | 958/1024 [01:19<00:02, 22.61case/s]
+POST=1024 (0.0/s)  RECV=958 (63.9/s)  FAIL=0 (0.0/s)  FIN=958 (63.9/s)   [A
+POST=1024 (0.0/s)  RECV=958 (63.9/s)  FAIL=0 (0.0/s)  FIN=958 (63.9/s)   [AProgress:  97%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████▌     | 991/1024 [01:20<00:01, 24.62case/s]
+POST=1024 (0.0/s)  RECV=991 (33.0/s)  FAIL=0 (0.0/s)  FIN=991 (33.0/s)   [A
+POST=1024 (0.0/s)  RECV=991 (33.0/s)  FAIL=0 (0.0/s)  FIN=991 (33.0/s)   [A
+POST=1024 (0.0/s)  RECV=994 (3.0/s)  FAIL=0 (0.0/s)  FIN=994 (3.0/s)     [A
+POST=1024 (0.0/s)  RECV=994 (3.0/s)  FAIL=0 (0.0/s)  FIN=994 (3.0/s)   [A
+POST=1024 (0.0/s)  RECV=994 (0.0/s)  FAIL=0 (0.0/s)  FIN=994 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=994 (0.0/s)  FAIL=0 (0.0/s)  FIN=994 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=994 (0.0/s)  FAIL=0 (0.0/s)  FIN=994 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=994 (0.0/s)  FAIL=0 (0.0/s)  FIN=994 (0.0/s)   [AProgress:  97%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████▋    | 998/1024 [01:24<00:02, 12.61case/s]
+POST=1024 (0.0/s)  RECV=998 (4.0/s)  FAIL=0 (0.0/s)  FIN=998 (4.0/s)   [A
+POST=1024 (0.0/s)  RECV=998 (4.0/s)  FAIL=0 (0.0/s)  FIN=998 (4.0/s)   [AProgress: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1024/1024 [01:25<00:00, 14.72case/s]
+POST=1024 (0.0/s)  RECV=1024 (26.0/s)  FAIL=0 (0.0/s)  FIN=1024 (26.0/s)   [A
+POST=1024 (0.0/s)  RECV=1024 (26.0/s)  FAIL=0 (0.0/s)  FIN=1024 (26.0/s)   [A
+POST=1024 (0.0/s)  RECV=1024 (0.0/s)  FAIL=0 (0.0/s)  FINISH=1024 (0.0/s)   [A
+POST=1024 (0.0/s)  RECV=1024 (0.0/s)  FAIL=0 (0.0/s)  FINISH=1024 (0.0/s)   [AProgress: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1024/1024 [01:25<00:00, 11.99case/s]
+POST=1024 (0.0/s)  RECV=1024 (0.0/s)  FAIL=0 (0.0/s)  FINISH=1024 (0.0/s)   
+[2026-12-13 17:54:32,474] [ais_bench] [[32mINFO[0m] Api infer task time elapsed: 86.55s
+[2026-12-13 17:54:33,881] [ais_bench] [[32mINFO[0m] Inference tasks completed.
+[2026-12-13 17:54:34,023] [ais_bench] [[32mINFO[0m] Summarizing performance results...
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:   0%|                                                                                                                                                              | 0/1024 [00:00<?, ?it/s]Calculating performance details:  36%|████████████████████████████████████████████████████▉                                                                                              | 369/1024 [00:00<00:01, 459.32it/s]Calculating performance details: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1024/1024 [00:00<00:00, 1133.02it/s]Calculating performance details: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1024/1024 [00:01<00:00, 1019.94it/s]Calculating performance details: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1024/1024 [00:01<00:00, 1019.75it/s]
+/usr/local/python3.12.15/lib/python3.12/site-packages/plotly/offline/offline.py:150: UserWarning: 
+Unrecognized config options supplied: ['showLink']
+  warnings.warn(
+[2026-12-13 17:54:36,125] [ais_bench] [[32mINFO[0m] Request timeline and concurrency chart saved to mix320/20261213_175151/performances/dsv41-a3/128k1k-fixed-ids_plot.html
+[2026-12-13 17:54:36,125] [ais_bench] [[32mINFO[0m] The 128k1k-fixed-ids_plot has been saved in mix320/20261213_175151/performances/dsv41-a3/128k1k-fixed-ids_plot.html
+[2026-12-13 17:54:36,127] [ais_bench] [[32mINFO[0m] Converting performance results for stage...
+[2026-12-13 17:54:36,129] [ais_bench] [[32mINFO[0m] Performance results conversion completed!
+[2026-12-13 17:54:36,129] [ais_bench] [[32mINFO[0m] Starting metrics calculation...
+[2026-12-13 17:54:36,144] [ais_bench] [[32mINFO[0m] Starting common metrics calculation...
+[2026-12-13 17:54:36,145] [ais_bench] [[32mINFO[0m] Adding units to metrics...
+[2026-12-13 17:54:36,145] [ais_bench] [[32mINFO[0m] Performance data calculation completed!
+[2026-12-13 17:54:36,145] [ais_bench] [[32mINFO[0m] Performance Results of task [dsv41-a3/128k1k-fixed-ids]: 
+╒══════════════════════════╤═════════╤════════════════════╤═══════════════════╤═════════════════════╤════════════════════╤════════════════════╤════════════════════╤════════════════════╤═════════════════════╤══════╕
+│ Performance Parameters   │ Stage   │ Average            │ Min               │ Max                 │ Median             │ P75                │ P90                │ P95                │ P99                 │  N   │
+╞══════════════════════════╪═════════╪════════════════════╪═══════════════════╪═════════════════════╪════════════════════╪════════════════════╪════════════════════╪════════════════════╪═════════════════════╪══════╡
+│ E2EL                     │ total   │ 21734.4 ms         │ 15679.7 ms        │ 31851.8 ms          │ 20478.2 ms         │ 22465.0 ms         │ 28891.4 ms         │ 29764.0 ms         │ 31088.7 ms          │ 1024 │
+├──────────────────────────┼─────────┼────────────────────┼───────────────────┼─────────────────────┼────────────────────┼────────────────────┼────────────────────┼────────────────────┼─────────────────────┼──────┤
+│ TTFT                     │ total   │ 5091.3 ms          │ 572.9 ms          │ 14217.7 ms          │ 3536.4 ms          │ 5965.0 ms          │ 12140.5 ms         │ 12683.4 ms         │ 13593.4 ms          │ 1024 │
+├──────────────────────────┼─────────┼────────────────────┼───────────────────┼─────────────────────┼────────────────────┼────────────────────┼────────────────────┼────────────────────┼─────────────────────┼──────┤
+│ TPOT                     │ total   │ 16.3 ms            │ 9.0 ms            │ 18.4 ms             │ 16.6 ms            │ 17.1 ms            │ 17.5 ms            │ 18.0 ms            │ 18.4 ms             │ 1024 │
+├──────────────────────────┼─────────┼────────────────────┼───────────────────┼─────────────────────┼────────────────────┼────────────────────┼────────────────────┼────────────────────┼─────────────────────┼──────┤
+│ ITL                      │ total   │ 180.9 ms           │ 0.0 ms            │ 1967.2 ms           │ 162.4 ms           │ 173.6 ms           │ 319.4 ms           │ 539.2 ms           │ 1476.6 ms           │ 1024 │
+├──────────────────────────┼─────────┼────────────────────┼───────────────────┼─────────────────────┼────────────────────┼────────────────────┼────────────────────┼────────────────────┼─────────────────────┼──────┤
+│ InputTokens              │ total   │ 131072.0           │ 131072.0          │ 131072.0            │ 131072.0           │ 131072.0           │ 131072.0           │ 131072.0           │ 131072.0            │ 1024 │
+├──────────────────────────┼─────────┼────────────────────┼───────────────────┼─────────────────────┼────────────────────┼────────────────────┼────────────────────┼────────────────────┼─────────────────────┼──────┤
+│ OutputTokens             │ total   │ 1024.0             │ 1024.0            │ 1024.0              │ 1024.0             │ 1024.0             │ 1024.0             │ 1024.0             │ 1024.0              │ 1024 │
+├──────────────────────────┼─────────┼────────────────────┼───────────────────┼─────────────────────┼────────────────────┼────────────────────┼────────────────────┼────────────────────┼─────────────────────┼──────┤
+│ OutputTokenThroughput    │ total   │ 48.37 token/s      │ 32.1489 token/s   │ 65.3074 token/s     │ 50.0044 token/s    │ 52.7888 token/s    │ 56.6577 token/s    │ 58.4478 token/s    │ 61.324 token/s      │ 1024 │
+├──────────────────────────┼─────────┼────────────────────┼───────────────────┼─────────────────────┼────────────────────┼────────────────────┼────────────────────┼────────────────────┼─────────────────────┼──────┤
+│ PrefillTokenThroughput   │ total   │ 40651.7634 token/s │ 9218.9309 token/s │ 228769.8734 token/s │ 37063.8767 token/s │ 49639.6164 token/s │ 74595.0695 token/s │ 94869.4559 token/s │ 123290.5064 token/s │ 1024 │
+╘══════════════════════════╧═════════╧════════════════════╧═══════════════════╧═════════════════════╧════════════════════╧════════════════════╧════════════════════╧════════════════════╧═════════════════════╧══════╛
+╒═════════════════════════╤═════════╤══════════════════════╕
+│ Common Metric           │ Stage   │ Value                │
+╞═════════════════════════╪═════════╪══════════════════════╡
+│ Benchmark Duration      │ total   │ 84768.2921 ms        │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Total Requests          │ total   │ 1024                 │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Failed Requests         │ total   │ 0                    │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Success Requests        │ total   │ 1024                 │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Concurrency             │ total   │ 262.5514             │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Max Concurrency         │ total   │ 320                  │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Request Throughput      │ total   │ 12.08 req/s          │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Total Input Tokens      │ total   │ 134217728            │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Total Generated Tokens  │ total   │ 1048576              │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Input Token Throughput  │ total   │ 1583348.2632 token/s │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Output Token Throughput │ total   │ 12369.9083 token/s   │
+├─────────────────────────┼─────────┼──────────────────────┤
+│ Total Token Throughput  │ total   │ 1595718.1715 token/s │
+╘═════════════════════════╧═════════╧══════════════════════╛
+[2026-12-13 17:54:36,150] [ais_bench] [[32mINFO[0m] Performance Result files located in mix320/20261213_175151/performances/dsv41-a3.
