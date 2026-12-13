@@ -1,0 +1,97 @@
+{
+  "runtime": {
+    "tokenizer_worker_num": 8,
+    "prefill_decode_interval": 70,
+    "tp_size": 8,
+    "attn_dp_size": 8,
+    "ep_size": 8,
+    "max_running_requests": 448,
+    "enable_eplb": false,
+    "init_expert_location": "trivial",
+    "speculative_dspark_block_size": 4,
+    "speculative_num_draft_tokens": 5,
+    "attn_cp_size": 1,
+    "stream_interval": 1,
+    "load_balance_method": "total_requests",
+    "pp_max_micro_batch_size_by_rank": [
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48
+    ]
+  },
+  "metrics": {
+    "success": 3072,
+    "input_each": 131072,
+    "output_each": 1024,
+    "metrics_delta": {
+      "prompt_tokens": 402653184,
+      "generation_tokens": 3145728,
+      "cached_tokens": 402259968,
+      "num_requests": 3072
+    },
+    "peak": 512,
+    "window_s": 207.80426749004982,
+    "mean_in_flight": 467.05523230384864,
+    "ttft_ms": 11497.998085451627,
+    "tpot_ms": 19.64396367524442,
+    "e2e_ms": 31593.77292522667,
+    "tpot_ge_20ms": 1201,
+    "output_tps": 15137.9374350463,
+    "per_npu_tps": 1892.2421793807875,
+    "batch_log_sequences_by_dp_130944_cached_128_new": {
+      "(0, True)": 382,
+      "(1, True)": 388,
+      "(2, True)": 382,
+      "(3, True)": 377,
+      "(4, True)": 390,
+      "(5, True)": 386,
+      "(6, True)": 382,
+      "(7, True)": 385
+    }
+  },
+  "server": {
+    "time_to_first_token_seconds": [
+      3072.0,
+      10.654430944153395
+    ],
+    "queue_time_seconds": [
+      3072.0,
+      9.173557736604758
+    ],
+    "e2e_request_latency_seconds": [
+      3072.0,
+      30.76161439401297
+    ],
+    "request_time_per_output_token_seconds": [
+      3072.0,
+      0.01965511578676397
+    ],
+    "spec_verify_calls": 855472.0,
+    "aggregate_output_per_verify": 3.677184057456001,
+    "strict_draft_acceptance": "NOT_OBSERVED",
+    "request_mean_AL": "NOT_OBSERVED",
+    "decode_log_samples": 572,
+    "running_per_rank": {
+      "mean": 37.57867132867133,
+      "median": 42.0,
+      "max": 48.0
+    },
+    "interval_accept_len": {
+      "mean": 3.6368356643356643,
+      "median": 3.69,
+      "max": 5.0
+    },
+    "queue_per_rank": {
+      "mean": 16.676573426573427,
+      "median": 18.0,
+      "max": 33.0
+    },
+    "prefill_batch_log_lines": 287
+  },
+  "command": "ais_bench --mode perf --debug \\\n  --models vllm_api_general_stream --model-name dsv4 \\\n  --host-ip 127.0.0.1 --host-port 30000 --path \"$MODEL_PATH\" \\\n  --custom-dataset-path \"$PWD/prefix.jsonl\" --summarizer default_perf \\\n  --num-prompts 3072 --batch-size 512 --request-rate 0 \\\n  --max-out-len 1024 --num-warmups 0 \\\n  --generation-kwargs '{\"temperature\":0,\"ignore_eos\":true}' \\\n  --work-dir ./formal"
+}

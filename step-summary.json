@@ -1,0 +1,79 @@
+{
+  "512": {
+    "counts": {
+      "prefill_none": 703,
+      "decode_cuda_graph": 51116,
+      "verify": 862471
+    },
+    "window_s": 358.4454827399459,
+    "requests_per_logged_decode": 16.872818686908207,
+    "window_ms_per_mean_logged_decode": 56.0991443367941,
+    "TPOT_times_output_per_verify_ms": 50.016050480995645
+  },
+  "i": {
+    "counts": {
+      "verify": 859722,
+      "prefill_none": 251,
+      "decode_cuda_graph": 19983
+    },
+    "window_s": 197.07526359008625,
+    "requests_per_logged_decode": 43.022669268878545,
+    "window_ms_per_mean_logged_decode": 78.89716802885903,
+    "TPOT_times_output_per_verify_ms": 79.76026295459063
+  },
+  "j": {
+    "counts": {
+      "verify": 861348,
+      "prefill_none": 338,
+      "decode_cuda_graph": 27168
+    },
+    "window_s": 230.44167035003193,
+    "requests_per_logged_decode": 31.704505300353357,
+    "window_ms_per_mean_logged_decode": 67.85679338929091,
+    "TPOT_times_output_per_verify_ms": 66.90628658788484
+  },
+  "k": {
+    "counts": {
+      "verify": 867031,
+      "prefill_none": 307,
+      "decode_cuda_graph": 25055
+    },
+    "window_s": 223.07333784992807,
+    "requests_per_logged_decode": 34.6051087607264,
+    "window_ms_per_mean_logged_decode": 71.22676921969365,
+    "TPOT_times_output_per_verify_ms": 70.6043065641609
+  },
+  "r": {
+    "counts": {
+      "verify": 858414,
+      "prefill_none": 300,
+      "decode_cuda_graph": 24673
+    },
+    "window_s": 222.98321512003895,
+    "requests_per_logged_decode": 34.79163458031046,
+    "window_ms_per_mean_logged_decode": 72.30031698457064,
+    "TPOT_times_output_per_verify_ms": 70.11470218062261
+  },
+  "m": {
+    "counts": {
+      "verify": 855472,
+      "prefill_none": 287,
+      "decode_cuda_graph": 22910
+    },
+    "window_s": 207.80426749004982,
+    "requests_per_logged_decode": 37.34054997817547,
+    "window_ms_per_mean_logged_decode": 72.56369008818851,
+    "TPOT_times_output_per_verify_ms": 72.23447005185358
+  },
+  "n": {
+    "counts": {
+      "verify": 857195,
+      "prefill_none": 288,
+      "decode_cuda_graph": 22540
+    },
+    "window_s": 206.89866609999444,
+    "requests_per_logged_decode": 38.02994676131322,
+    "window_ms_per_mean_logged_decode": 73.43342186335207,
+    "TPOT_times_output_per_verify_ms": 72.99048286853595
+  }
+}
