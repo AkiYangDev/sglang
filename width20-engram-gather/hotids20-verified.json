@@ -1,0 +1,22 @@
+{
+  "case": "hotids20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 62.533244580961764,
+  "ttft_ms": 20120.52670178764,
+  "tpot_ms": 13.885387110086988,
+  "e2e_ms": 34325.27771540663,
+  "output_tps": 16768.2967200336,
+  "per_card": 2096.0370900042,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}
