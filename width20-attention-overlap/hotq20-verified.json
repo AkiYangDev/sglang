@@ -1,0 +1,22 @@
+{
+  "case": "hotq20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 62.17580775078386,
+  "ttft_ms": 20158.815072789366,
+  "tpot_ms": 13.805343974122582,
+  "e2e_ms": 34281.68195831677,
+  "output_tps": 16864.694451625848,
+  "per_card": 2108.086806453231,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}

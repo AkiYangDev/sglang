@@ -1,0 +1,22 @@
+{
+  "case": "overlapq20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 65.77537267748266,
+  "ttft_ms": 22087.874541997735,
+  "tpot_ms": 14.573644081726947,
+  "e2e_ms": 36996.7124376044,
+  "output_tps": 15941.772084538356,
+  "per_card": 1992.7215105672944,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}

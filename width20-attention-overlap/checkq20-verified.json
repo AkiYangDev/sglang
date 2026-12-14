@@ -1,0 +1,22 @@
+{
+  "case": "checkq20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 63.3006299091503,
+  "ttft_ms": 20837.020580531316,
+  "tpot_ms": 14.034681902784785,
+  "e2e_ms": 35194.50016708015,
+  "output_tps": 16565.01683324363,
+  "per_card": 2070.6271041554537,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}
