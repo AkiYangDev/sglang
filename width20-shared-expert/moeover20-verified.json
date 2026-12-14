@@ -1,0 +1,22 @@
+{
+  "case": "moeover20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 66.32245656102896,
+  "ttft_ms": 22126.54142091833,
+  "tpot_ms": 14.697175601986112,
+  "e2e_ms": 37161.75206175012,
+  "output_tps": 15810.270824861796,
+  "per_card": 1976.2838531077246,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}

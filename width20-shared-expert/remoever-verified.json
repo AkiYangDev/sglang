@@ -1,0 +1,22 @@
+{
+  "case": "remoever",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 62.955843213014305,
+  "ttft_ms": 20457.77308153447,
+  "tpot_ms": 13.97894069064463,
+  "e2e_ms": 34758.229408063926,
+  "output_tps": 16655.737521489304,
+  "per_card": 2081.967190186163,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}

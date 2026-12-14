@@ -1,0 +1,22 @@
+{
+  "case": "checkmoe",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 63.59996745735407,
+  "ttft_ms": 21010.01829314191,
+  "tpot_ms": 14.146375014780894,
+  "e2e_ms": 35481.759933262765,
+  "output_tps": 16487.052461199855,
+  "per_card": 2060.881557649982,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}
