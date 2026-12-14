@@ -1,0 +1,22 @@
+{
+  "case": "fastmoe20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 65.93640501704067,
+  "ttft_ms": 22013.97675141925,
+  "tpot_ms": 14.606883077715082,
+  "e2e_ms": 36956.81813992178,
+  "output_tps": 15902.838496108561,
+  "per_card": 1987.8548120135702,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}

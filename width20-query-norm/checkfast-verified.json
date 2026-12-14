@@ -1,0 +1,22 @@
+{
+  "case": "checkfast",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 63.34930011257529,
+  "ttft_ms": 20784.60071162408,
+  "tpot_ms": 14.089284321888902,
+  "e2e_ms": 35197.93857291643,
+  "output_tps": 16552.29020899396,
+  "per_card": 2069.036276124245,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "case": "hotmoe20",
+  "n": 1024,
+  "c": 1024,
+  "peak": 1024,
+  "seconds": 63.023125880397856,
+  "ttft_ms": 20437.798992073112,
+  "tpot_ms": 13.984200733639964,
+  "e2e_ms": 34743.6363425868,
+  "output_tps": 16637.95607329816,
+  "per_card": 2079.74450916227,
+  "cached": {
+    "None": 1024
+  },
+  "spec": {},
+  "delta": {
+    "num_requests_total": 1024,
+    "prompt_tokens_total": 134217728,
+    "cached_tokens_total": 134086656,
+    "generation_tokens_total": 1048576
+  }
+}
