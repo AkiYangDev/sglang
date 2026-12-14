@@ -27,7 +27,7 @@ cd /a3
 python3 prepare.py
 python3 warm.py
 python3 check_output.py
-ais_bench z1024.py --mode perf --num-warmups 0 --work-dir fastmoe20
+ais_bench z1024.py --mode perf --num-warmups 0 --work-dir width18
 python3 check_output.py
 ais_bench z1024.py --mode perf --num-warmups 0 --work-dir warmwidth18
 ```
