@@ -59,9 +59,17 @@ unset PROFILE MAX_TOTAL_TOKENS NUMA_NODES
 nr=32 warm=20 meas=40 kv=262144 frac=0.82 graph=0 off=--no-engram-offload maxrows=128
 extra=()
 case "$n" in
-  2048) graph=1; extra=(--cuda-graph-backend-prefill breakable --cuda-graph-bs-prefill 2048);;
+  2048) export HCCL_OP_EXPANSION_MODE=HOST SGLANG_NPU_USE_MULTI_STREAM=0
+    graph=1; extra=(--cuda-graph-backend-prefill breakable --cuda-graph-bs-prefill 2048);;
   4096) nr=64;;
-  8192) nr=128;off=--engram-offload;kv=180000;frac=0.62;;
+  8192)
+    MF_SITE=${MF_SITE:-$(parent memfabric_hybrid)}
+    export PYTHONPATH="$MF_SITE:$PYTHONPATH"
+    export MEMFABRIC_HYBRID_EXTEND_LIB_PATH="$MF_SITE/memfabric_hybrid/lib"
+    test -s "$MEMFABRIC_HYBRID_EXTEND_LIB_PATH/libmf_hybm_accoffload.so"
+    site_dir=$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
+    export LD_LIBRARY_PATH="$MEMFABRIC_HYBRID_EXTEND_LIB_PATH:$site_dir/torch/lib:$site_dir/torch_npu/lib:$LD_LIBRARY_PATH"
+    nr=128;off=--engram-offload;kv=180000;frac=0.62;;
   16384|32768)
     nr=128 warm=10 meas=20 kv=196608 frac=0.85 graph=1 maxrows=1024
     if [[ "$n" == 32768 ]]; then nr=160 warm=5 meas=10;fi
