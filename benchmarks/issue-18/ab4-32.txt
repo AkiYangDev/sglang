@@ -1,0 +1,21 @@
+==============================================================================
+ SGLang Native Offline Throughput Summary (subcommand: prefill)
+------------------------------------------------------------------------------
+ Topology & MoE : EP=8, Attn-DP=8, CP=1 | MoE=deepmegamoe(deepmegamoe), deepmegamoe=True | Overlap=True
+ EPLB & Experts : enable_eplb=False (static), redundant_experts=32, force_lb=True
+ Memory & Chunk : mem_fraction_static=0.85, engram_offload=False | chunksize=4096 tokens/step/DP (yoco_clip=140, encoder_replay=False)
+ Sequence Shape : total=131072 (128K) = hit 126976 (124K) + miss 4096 (4K)
+------------------------------------------------------------------------------
+ [SGLang Native Steady-Prefill 结果] (reqs/DP=64, warmup=20, steps/rank=[40, 40, 40, 40, 40, 40, 40, 40])
+   ★ 输入吞吐 (未命中 4K 实算口径, PR #47 最慢卡保守口径):
+     - 单卡输入吞吐 (Per NPU)   :    16858.8 tokens/s/NPU
+     - 8卡总输入吞吐 (Total)    :   134870.8 tokens/s
+   ☆ 等效全长吞吐 (含 124K 缓存命中, 共 128K/req):
+     - 单卡等效吞吐 (Per NPU)   :   539483.1 tokens/s/NPU
+     - 8卡总等效吞吐 (Total)    :  4315864.5 tokens/s
+   ★ 单请求纯执行耗时 (Extend Execution Span):
+     - Avg / P50                :     463.62 ms / 466.84 ms
+     - P99 / Max                :     511.45 ms / 527.95 ms
+   Step 单步耗时:
+     - Min / Avg / P50 / Max    :  227.19 / 242.96 / 240.89 / 305.74 ms
+==============================================================================
