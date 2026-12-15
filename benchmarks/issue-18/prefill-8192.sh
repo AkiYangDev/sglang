@@ -80,13 +80,6 @@ export P8_CPU_LAYOUT='288-299;300-311;312-323;324-335;96-107;108-119;120-131;132
 export SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT=1
 export SGLANG_LOG_FORWARD_ITERS=1
 unset PROFILE MAX_TOTAL_TOKENS NUMA_NODES
-export MF_HYBM_ENABLE_4K_PAGE=1
-MF_SITE=${MF_SITE:-$(parent memfabric_hybrid)}
-export PYTHONPATH="$MF_SITE:$PYTHONPATH"
-export MEMFABRIC_HYBRID_EXTEND_LIB_PATH="$MF_SITE/memfabric_hybrid/lib"
-test -s "$MEMFABRIC_HYBRID_EXTEND_LIB_PATH/libmf_hybm_accoffload.so"
-site_dir=$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
-export LD_LIBRARY_PATH="$MEMFABRIC_HYBRID_EXTEND_LIB_PATH:$site_dir/torch/lib:$site_dir/torch_npu/lib:$LD_LIBRARY_PATH"
 export SGLANG_OPT_DSV4_DECODER_TAIL_GRAPH_NPU=0 SGLANG_OPT_DSV4_DECODER_TAIL_GRAPH_CAPTURE_ATTENTION=0
 export SGLANG_DSV4_DECODER_TAIL_GRAPH_MAX_ROWS=128
 mkdir -p "$WORK_DIR" "$DG_JIT_CACHE_DIR" "$CANNBOTDSL_CACHE_DIR"
@@ -106,8 +99,8 @@ bash run_sweep.sh single --mode prefill --model-path "$MODEL_PATH" \
     --context_length 131072 --cached_tokens 126976 --non_cached_tokens 4096 \
     --chunksize 8192 --prefill-num-requests 128 --max-total-tokens 180000 \
     --warmup_steps 20 --measure_steps 40 \
-    --enable-deepmegamoe --engram-offload --force_load_balance \
+    --enable-deepmegamoe --no-engram-offload --force_load_balance \
     --num_redundant_experts 0 --no-enable-eplb \
-    --mem-fraction-static 0.62 --yoco_clip 140 --watchdog-timeout 1200 \
+    --mem-fraction-static 0.82 --yoco_clip 140 --watchdog-timeout 1200 \
     --run-dir "$out/raw" --result_jsonl "$out/result.jsonl" --tracing_path "$out/traces" "${extra[@]}"
 set +x
