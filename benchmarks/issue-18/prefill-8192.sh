@@ -102,5 +102,6 @@ bash run_sweep.sh single --mode prefill --model-path "$MODEL_PATH" \
     --enable-deepmegamoe --no-engram-offload --force_load_balance \
     --num_redundant_experts 0 --no-enable-eplb \
     --mem-fraction-static 0.82 --yoco_clip 140 --watchdog-timeout 1200 \
-    --run-dir "$out/raw" --result_jsonl "$out/result.jsonl" --tracing_path "$out/traces" "${extra[@]}"
+    --run-dir "$out/raw" --result_jsonl "$out/result.jsonl" --tracing_path "$out/traces" \
+    --max-running-requests 128 "${extra[@]}"
 set +x
