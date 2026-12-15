@@ -71,17 +71,16 @@ export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 export RANK=0 WORLD_SIZE=1 MASTER_ADDR=127.0.0.1 MASTER_PORT=39045 HCCL_IF_BASE_PORT=54100
 export PER_STREAM_QUEUE=0 CPU_AFFINITY_CONF=0
 export SGLANG_OPT_DEEPGEMM_MEGA_GATE=1 SGLANG_OPT_FUSE_WQA_WKV=0
-export SGLANG_ZERO_OVERHEAD_SCHEDULING=1
+export SGLANG_ZERO_OVERHEAD_SCHEDULING=1 SGLANG_NPU_USE_MULTI_STREAM=1
 export SGLANG_NPU_DEEPGEMM_PD_OVERLAP=1 SGLANG_NPU_DEEPGEMM_PD_LOW_LATENCY=1
 export SGLANG_NPU_ATTN_BACKEND_NEEDS_CPU_SEQ_LENS=0
 export SGLANG_NPU_DSV41_PREFILL_METADATA_REUSE=1 SGLANG_NPU_DSV41_SPARSE_DISPATCH_STREAM=1
-export SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE=0
+export SGLANG_NPU_ENGRAM_PREFILL_COLUMN_EXCHANGE=1
 export P8_CPU_LAYOUT='288-299;300-311;312-323;324-335;96-107;108-119;120-131;132-143'
 export SGLANG_OPT_DEEPGEMM_DECODE_SHARED_EXPERT=1
 export SGLANG_LOG_FORWARD_ITERS=1
 unset PROFILE MAX_TOTAL_TOKENS NUMA_NODES
-export SGLANG_NPU_USE_MULTI_STREAM=0
-export SGLANG_OPT_DSV4_DECODER_TAIL_GRAPH_NPU=1 SGLANG_OPT_DSV4_DECODER_TAIL_GRAPH_CAPTURE_ATTENTION=1
+export SGLANG_OPT_DSV4_DECODER_TAIL_GRAPH_NPU=0 SGLANG_OPT_DSV4_DECODER_TAIL_GRAPH_CAPTURE_ATTENTION=0
 export SGLANG_DSV4_DECODER_TAIL_GRAPH_MAX_ROWS=128
 mkdir -p "$WORK_DIR" "$DG_JIT_CACHE_DIR" "$CANNBOTDSL_CACHE_DIR"
 cd "$SGLANG_PATH/scripts/sglang_cann93_benchmark"
@@ -103,6 +102,5 @@ bash run_sweep.sh single --mode prefill --model-path "$MODEL_PATH" \
     --enable-deepmegamoe --no-engram-offload --force_load_balance \
     --num_redundant_experts 0 --no-enable-eplb \
     --mem-fraction-static 0.82 --yoco_clip 140 --watchdog-timeout 1200 \
-    --run-dir "$out/raw" --result_jsonl "$out/result.jsonl" --tracing_path "$out/traces" \
-    --cuda-graph-backend-prefill breakable --cuda-graph-bs-prefill 2048 "${extra[@]}"
+    --run-dir "$out/raw" --result_jsonl "$out/result.jsonl" --tracing_path "$out/traces" "${extra[@]}"
 set +x
