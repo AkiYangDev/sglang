@@ -11,7 +11,28 @@ MODEL_PATH=$(realpath "$MODEL_PATH")
 test -s "$MODEL_PATH/config.json"
 test -s "$MODEL_PATH/model.safetensors.index.json"
 test -f "$SGLANG_PATH/scripts/sglang_cann93_benchmark/run_sweep.sh"
-CANN_SDK_VIEW=${CANN_SDK_VIEW:-/usr/local/Ascend/cann-9.3.0-beta.1}
+# 仅在输出目录准备本次使用的 CANN 9.3.0-beta.1 编译环境，保留系统安装。
+if [[ -z "$CANN_SDK_VIEW" ]]; then
+    cann=/usr/local/Ascend/cann-9.3.0-beta.1
+    test -x "$cann/bin/bisheng"
+    CANN_SDK_VIEW=$(mktemp -d "$root/sdk-XXXXXX")
+    mkdir "$CANN_SDK_VIEW/bin"
+    for f in "$cann"/*; do
+        case "${f##*/}" in bin|version.cfg) continue;; esac
+        ln -s "$f" "$CANN_SDK_VIEW/"
+    done
+    for f in "$cann"/bin/*; do
+        [[ ${f##*/} == bisheng ]] || ln -s "$f" "$CANN_SDK_VIEW/bin/"
+    done
+    printf '%s\n' version=9.3.0 > "$CANN_SDK_VIEW/version.cfg"
+    cat > "$CANN_SDK_VIEW/bin/bisheng" <<'COMPILER'
+#!/bin/bash
+unset CPATH
+export CPLUS_INCLUDE_PATH=/usr/include/c++/11:/usr/include/aarch64-linux-gnu/c++/11
+exec /usr/local/Ascend/cann-9.3.0-beta.1/bin/bisheng "$@"
+COMPILER
+    chmod +x "$CANN_SDK_VIEW/bin/bisheng"
+fi
 parent() {
     python3 -c 'import importlib.util, pathlib, sys
 s=importlib.util.find_spec(sys.argv[1])
