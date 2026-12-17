@@ -1,0 +1,35 @@
+span ms, uncovered ms 3409.678942 27.336643
+{'compute': 3300408.787, 'comm': 1199905.947, 'mixed': 'NOT_OBSERVED', 'copy': 181.305} {'compute_comm_us': 1115181.643, 'comm_without_compute_us': 84724.304, 'fraction_of_comm': 0.9293908791669653}
+type, ranks, count, sum ms, union ms, alone ms
+allgatherAicpuKernel 16 88.0 1138.34 1138.34 0.58
+SglMegaMoe 16 80.0 1064.64 1064.64 673.99
+LightningIndexerV2 16 8.0 422.61 422.61 251.1
+SparseFlashMla 16 80.0 377.99 377.99 247.44
+MatMulV3 16 168.0 219.14 219.14 126.06
+LightningIndexerV2Page8 16 8.0 212.2 212.2 212.2
+BatchMatMulV2 16 80.0 151.06 151.06 97.09
+QuantBatchMatmulV3 16 96.0 100.53 100.53 62.85
+MaskedFill 16 116.0 82.23 82.23 56.19
+MhcPreSinkhornV2 16 160.0 79.82 79.82 51.0
+SparseFlashMlaMetadata 16 12.0 74.13 74.13 70.5
+MhcPost 16 160.0 73.35 73.35 47.56
+hcom_allGather_ 16 96.0 59.11 58.97 28.22
+Transpose 16 166.0 48.56 48.56 31.53
+_interleave_rows_kernel 16 88.0 40.59 40.59 21.61
+InplacePartialRotaryMul 16 272.0 38.68 38.68 24.56
+_fused_eplb_dynamic_map_zero_w_kernel 16 80.0 33.36 33.36 21.47
+Index 16 153.0 32.02 32.02 24.02
+CompressorV2 16 6.0 30.89 30.89 0.0
+SparseLightningIndexer 16 8.0 29.46 29.46 28.49
+_scatter_dsv41_bf16_rows_kernel 16 92.0 26.11 26.11 16.97
+RmsNorm 16 330.0 21.33 21.33 13.41
+hcom_allReduce_ 16 2.0 18.22 18.22 18.22
+RepeatInterleave 16 2.0 16.78 16.78 16.76
+ScatterElementsV2 16 6.0 15.48 15.48 15.48
+FloorDiv 16 72.0 14.83 14.83 14.76
+MatMulV2 16 108.0 12.14 12.14 8.92
+_mapped_engram_kernel 16 4.0 10.67 10.67 5.03
+_fused_engram_gate_kernel 16 4.0 9.74 9.74 0.93
+MoeGatingTopK 16 80.0 9.27 9.27 5.99
+FloorMod 16 34.0 6.08 6.08 0.0
+GatherV2 16 2.0 5.18 5.18 0.0

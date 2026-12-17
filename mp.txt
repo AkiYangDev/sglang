@@ -1,0 +1,35 @@
+span ms, uncovered ms 4764.9158995 23.707774
+{'compute': 4659386.936, 'comm': 3007106.634, 'mixed': 'NOT_OBSERVED', 'copy': 17.283} {'compute_comm_us': 2920014.038, 'comm_without_compute_us': 87092.596, 'fraction_of_comm': 0.9710377427207658}
+type, ranks, count, sum ms, union ms, alone ms
+allgatherAicpuKernel 16 88.0 2961.56 2961.56 0.86
+SglMegaMoe 16 80.0 1833.55 1833.55 526.49
+SparseLightningIndexer 16 8.0 905.8 905.8 679.38
+LightningIndexerV2 16 8.0 422.67 422.67 0.0
+SparseFlashMla 16 80.0 378.15 378.15 121.71
+MatMulV3 16 168.0 219.0 219.0 59.26
+BatchMatMulV2 16 80.0 150.71 150.71 48.99
+QuantBatchMatmulV3 16 96.0 100.58 100.58 30.38
+MaskedFill 16 90.0 81.51 81.51 30.97
+MhcPreSinkhornV2 16 160.0 79.6 79.6 25.04
+SparseFlashMlaMetadata 16 12.0 74.0 74.0 70.39
+MhcPost 16 160.0 73.72 73.72 23.89
+hcom_allGather_ 16 96.0 57.85 57.64 11.16
+Transpose 16 166.0 48.62 48.62 15.84
+_interleave_rows_kernel 16 88.0 40.57 40.57 9.11
+InplacePartialRotaryMul 16 272.0 38.72 38.72 11.92
+Index 16 137.0 31.94 31.94 15.88
+CompressorV2 16 6.0 30.94 30.94 0.0
+_scatter_dsv41_bf16_rows_kernel 16 92.0 25.98 25.98 7.68
+RmsNorm 16 330.0 21.34 21.34 6.52
+hcom_allReduce_ 16 2.0 19.58 19.58 19.58
+RepeatInterleave 16 2.0 16.69 16.69 16.69
+MatMulV2 16 108.0 12.16 12.16 2.9
+_mapped_engram_kernel 16 4.0 10.68 10.68 4.89
+_fused_engram_gate_kernel 16 4.0 9.73 9.73 0.0
+MoeGatingTopK 16 80.0 9.27 9.27 3.01
+GatherV2 16 2.0 5.17 5.17 5.17
+FloorMod 16 24.0 5.04 5.04 5.01
+Cast 16 258.0 3.08 3.08 1.35
+GatherV3 16 92.0 2.92 2.92 0.6
+allreduceAicpuKernel 16 2.0 2.75 2.75 0.0
+DynamicQuant 16 96.0 2.69 2.69 0.0
