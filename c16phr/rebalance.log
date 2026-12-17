@@ -1,0 +1,21 @@
+[2026-12-17 15:49:39 DP6 TP6 EP6 PID283] [EPLBManager] rebalance start
+[2026-12-17 15:49:39 DP3 TP3 EP3 PID280] [EPLBManager] rebalance start
+[2026-12-17 15:49:39 DP7 TP7 EP7 PID284] [EPLBManager] rebalance start
+[2026-12-17 15:49:39 DP1 TP1 EP1 PID278] [EPLBManager] rebalance start
+[2026-12-17 15:49:39 DP4 TP4 EP4 PID281] [EPLBManager] rebalance start
+[2026-12-17 15:49:39 DP5 TP5 EP5 PID282] [EPLBManager] rebalance start
+[2026-12-17 15:49:39 DP0 TP0 EP0 PID277] [EPLBManager] rebalance start
+[2026-12-17 15:49:39 DP2 TP2 EP2 PID279] [EPLBManager] rebalance start
+changed_physical_slots=15971/16000
+[2026-12-17 15:49:44 DP6 TP6 EP6 PID283] [EPLBManager] rebalance end time=5.457s
+[2026-12-17 15:49:44 DP5 TP5 EP5 PID282] [EPLBManager] rebalance end time=5.455s
+[2026-12-17 15:49:44 DP4 TP4 EP4 PID281] [EPLBManager] rebalance end time=5.456s
+[2026-12-17 15:49:44 DP3 TP3 EP3 PID280] [EPLBManager] rebalance end time=5.458s
+[2026-12-17 15:49:44 DP2 TP2 EP2 PID279] [EPLBManager] rebalance end time=5.462s
+[2026-12-17 15:49:44 DP7 TP7 EP7 PID284] [EPLBManager] rebalance end time=5.466s
+[2026-12-17 15:49:44 DP1 TP1 EP1 PID278] [EPLBManager] rebalance end time=5.468s
+[2026-12-17 15:49:44 DP0 TP0 EP0 PID277] [EPLBManager] rebalance end time=5.467s
+│ Benchmark Duration      │ total   │ 27582.4432 ms       │
+│ Failed Requests         │ total   │ 0                   │
+│ Success Requests        │ total   │ 128                 │
+│ Request Throughput      │ total   │ 4.6406 req/s        │
