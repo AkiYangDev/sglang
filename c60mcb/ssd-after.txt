@@ -1,0 +1,2 @@
+{'master_allocated_bytes': 3754752, 'master_allocated_file_size_bytes': 101883428864, 'master_key_count': 1777120, 'master_offload_enqueued_total': 1777120, 'master_offload_completed_total': 1777120, 'sglang:num_running_reqs': 0, 'sglang:num_queue_reqs': 0, 'sglang:backuped_tokens_total': 36978688, 'sglang:storage_prefetch_hit_tokens_total': 33030144}
+P worker read_bytes 61928583168
