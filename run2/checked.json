@@ -1,0 +1,27 @@
+{
+  "stats": {
+    "Benchmark Duration": "150500.4076 ms",
+    "Total Requests": 2432,
+    "Failed Requests": 0,
+    "Success Requests": 2432,
+    "Concurrency": 469.6968,
+    "Max Concurrency": 512,
+    "Request Throughput": "16.1594 req/s",
+    "Total Input Tokens": 318767104,
+    "Total Generated Tokens": 2490368,
+    "Input Token Throughput": "2118048.1108 token/s",
+    "Output Token Throughput": "16547.2509 token/s",
+    "Total Token Throughput": "2134595.3617 token/s"
+  },
+  "whole_tps": 16547.250866050144,
+  "per_card_tps": 2068.406358256268,
+  "sha256": "769011b6da3401c2d3ac856c714fe6bb8fcffa0cef13a772a42e4d2bc4af5779",
+  "lengths": [
+    {
+      "(True, 131072, 1)": 16
+    },
+    {
+      "(True, 131072, 1024)": 2432
+    }
+  ]
+}
