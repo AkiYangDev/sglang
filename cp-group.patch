@@ -1,0 +1,40 @@
+--- a/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
++++ b/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
+@@ -1840,6 +1840,37 @@
+         if not is_npu_arch35():
+             kwargs = self._dsv41_a3_index_kwargs(forward_batch, ratio)
+             if candidate:
++                from sglang.srt.layers.cp.interleave import InterleaveCPStrategy
++                parallel = get_parallel()
++                cp = parallel.attn_cp_size
++                lens = forward_batch.extend_seq_lens_cpu
++                if (
++                    ratio == 1 and cp > 1 and cp == parallel.tp_size
++                    and isinstance(get_cp_strategy(), InterleaveCPStrategy)
++                    and forward_batch.forward_mode == ForwardMode.EXTEND
++                    and getattr(fm, "dsv41_cp_kv_lens", None) is not None
++                    and lens is not None and len(lens) == 1 and int(lens[0]) == cp * t
++                    and t >= 1024 and t % cp == 0
++                    and not torch.npu.is_current_stream_capturing()
++                ):
++                    from groupcp import grouped_candidates
++                    grouped, candidates, reserved = grouped_candidates(
++                        _dsv41_a3_ops().indexer, q_packed, k, w,
++                        self._dsv4_index_topk, indexer, kwargs, parallel
++                    )
++                    checked = getattr(self, "_group_checked", 0)
++                    if checked < 2:
++                        expected, _, reference, _ = _dsv41_a3_ops().indexer(
++                            q_packed, k, w, self._dsv4_index_topk,
++                            candidate_topk_blocks=indexer.candidate_topk_blocks,
++                            candidate_block_size=indexer.candidate_block_size, **kwargs)
++                        errors = (grouped != expected).sum().item()
++                        diff = (candidates != reference).sum().item()
++                        print(f"Grouped CP check {checked} rank={parallel.attn_cp_rank} mismatch={errors},{diff}", flush=True)
++                        if errors or diff:
++                            raise RuntimeError("Grouped index check failed")
++                        self._group_checked = checked + 1
++                    return grouped.view(t, -1), (candidates, reserved)
+                 indices, _, blocks, lengths = _dsv41_a3_ops().indexer(
+                     q_packed,
+                     k,

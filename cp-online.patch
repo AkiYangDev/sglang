@@ -1,0 +1,43 @@
+--- a/python/sglang/srt/eplb/eplb_manager.py
++++ b/python/sglang/srt/eplb/eplb_manager.py
+@@ -83,6 +83,11 @@
+                 and get_exec().moe.expert_distribution_recorder_buffer_size >= 64
+                 and enabled(model_config, get_exec().moe, get_parallel())
+             )
++        self._cp_bootstrap = (
++            self._bootstrap_pending
++            and get_parallel().attn_cp_size > 1
++            and get_parallel().attn_dp_size == 1
++        )
+         self._a3_online_placement = self._bootstrap_pending
+         self._a3_load_capacity = 0
+         self._a3_load_retries = 0
+@@ -120,7 +125,8 @@
+         # First pass only. The normal periodic policy resumes with a clean
+         # recorder after the placement change, on the same step on all ranks.
+         while getattr(self, "_bootstrap_pending", False):
+-            for _ in range(64):
++            # CP batches can cover tens of thousands of tokens per step.
++            for _ in range(4 if self._cp_bootstrap else 64):
+                 yield
+             self._bootstrap_pending = False
+             yield from self.rebalance(bootstrap=True)
+@@ -183,7 +189,17 @@
+                 loaded_history,
+             )
+ 
+-            if getattr(self, "_a3_load_capacity", 0):
++            if self._cp_bootstrap:
++                # Counts are already globally reduced. Ignore health checks
++                # and wait for a useful sample before moving any weights.
++                totals = logical_count.sum(-1).amax(-1)
++                full = totals >= 64 * logical_count.shape[-1]
++                if full.any().item():
++                    logical_count = logical_count[full]
++                elif bootstrap:
++                    self._bootstrap_pending = True
++                    return
++            elif getattr(self, "_a3_load_capacity", 0):
+                 # dump_record already all-reduced the counts and reset the
+                 # recorder. No local batch length participates in this vote.
+                 logical_count = loaded_history(

@@ -1,0 +1,48 @@
+--- a/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
++++ b/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
+@@ -2698,7 +2698,11 @@
+             # Padded graph rows have no real cache slot, even if an operator
+             # leaves the result of a zero-length request unspecified.
+             live = getattr(fm, "dsv41_cp_live_mask", None)
+-            if live is None and _zero_dead_attn_rows_by_loc(
++            if live is not None and _zero_dead_attn_rows_by_loc(
++                attn_out, fm.dsv41_cp_row_valid, 1
++            ):
++                pass
++            elif live is None and _zero_dead_attn_rows_by_loc(
+                 attn_out, forward_batch.out_cache_loc, self.page_size
+             ):
+                 pass
+@@ -3927,6 +3931,9 @@
+             live = valid_rows.clone()
+             live[: local_idx.numel()] &= slot_live.index_select(0, local_idx)
+             fm.dsv41_cp_live_mask = live
++            # Only clear dead rows on each layer. Cache the integer predicate
++            # once for the existing Triton row-clear kernel.
++            fm.dsv41_cp_row_valid = live.to(torch.int32)
+             fm.dsv41_cp_kv_lens = torch.where(live, seqused_kv, 1)
+             fm.actual_seq_lengths_kv = fm.dsv41_cp_kv_lens
+             # Padding must never dereference an unallocated request page. Page
+@@ -5652,7 +5659,21 @@
+         self._init_dspark_sparse_metadata(forward_batch)
+         if win_floor is not None:
+             fm.dsv41_win_floor = win_floor
+-        fm.kernel_metadata = self._compute_kernel_metadata(forward_batch)
++        # Eager A3 CP installs per-query attention metadata before the first
++        # layer. Its full sequence view is only used to compress KV.
++        if (
++            self._dsv4_has_low_ratio
++            and not is_npu_arch35()
++            and forward_batch.forward_mode == ForwardMode.EXTEND
++            and getattr(forward_batch, "attn_cp_metadata", None) is not None
++            and forward_batch.positions is not None
++            and get_cp_strategy() is not None
++            and get_cp_strategy().cp_size > 1
++            and not torch.npu.is_current_stream_capturing()
++        ):
++            fm.kernel_metadata = {}
++        else:
++            fm.kernel_metadata = self._compute_kernel_metadata(forward_batch)
+ 
+         if self._dsv4_compress_ratios:
+             self._build_npu_compress_metadata(forward_batch)
