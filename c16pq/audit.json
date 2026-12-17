@@ -1,0 +1,21 @@
+{
+  "n": 64,
+  "delta": {
+    "prompt_tokens": 8388608,
+    "generation_tokens": 64,
+    "cached_tokens_device": 7549696,
+    "num_requests": 64,
+    "prefill_effective_tokens_input": 838912,
+    "prefill_effective_tokens_device_hit": 7549696,
+    "prefill_effective_tokens_host_hit": 0,
+    "prefill_effective_tokens_storage_hit": 0
+  },
+  "cached": 0.899993896484375,
+  "duration": 7.847152340022149,
+  "input": 1069000.2737956687,
+  "card": 133625.0342244586,
+  "new_card": 13363.319004930141,
+  "qps": 8.155824842801428,
+  "ttft": 1828.4959462475854,
+  "e2e": 1828.5433843730061
+}
