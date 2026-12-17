@@ -53,7 +53,7 @@ export SGLANG_DSV4_GRAPH_MAX_SEQ=135168
 export SGLANG_DSPARK_NVLINK_VOCAB_GATHER=0
 export HCCL_IF_BASE_PORT=61800
 
-export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=114
+export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=150
 export SGLANG_OPT_DSV41_TARGET_VERIFY_METADATA_GLUE=1
 export SGLANG_NPU_DSPARK_BF16_WO_A=1
 export SGLANG_OPT_DSV41_DSPARK_PREPARE_INPUTS_ONCE=1
@@ -105,8 +105,8 @@ exec python3 -u -m sglang.launch_server \
   --host 127.0.0.1 --port 30000 \
   --tp-size 16 --page-size 128 --trust-remote-code --device npu \
   --attention-backend dsv4 --attn-dp-size 16 --enable-dp-lm-head \
-  --watchdog-timeout 1200 --max-running-requests 304 --mem-fraction-static 0.86 \
-  --max-total-tokens 163840 --swa-full-tokens-ratio 0.16 \
+  --watchdog-timeout 1200 --max-running-requests 400 --pp-max-micro-batch-size 19 --mem-fraction-static 0.86 \
+  --max-total-tokens 172032 --swa-full-tokens-ratio 0.16 \
   --max-prefill-tokens 1048576 --chunked-prefill-size 65536 --context-length 135168 \
   --kv-cache-dtype auto \
   --json-model-override-args '{"architectures":["DeepseekV4ForCausalLM"],"quantization_config":null}' \
@@ -125,7 +125,7 @@ exec python3 -u -m sglang.launch_server \
   --speculative-dspark-block-size 5 \
   --prefill-decode-interval 16 \
   --min-free-slots-delay 0 \
-  --cuda-graph-bs-decode 1 4 8 12 14 16 17 18 19 \
+  --cuda-graph-bs-decode 1 4 8 12 16 18 19 20 21 22 23 24 25 \
   --load-balance-method total_requests --load-snapshot-publish-interval 1 \
   --enable-eplb \
   --ep-num-redundant-experts 64 \
