@@ -1,0 +1,29 @@
+{
+  "stats": {
+    "Benchmark Duration": "75103.6706 ms",
+    "Total Requests": 64,
+    "Failed Requests": 0,
+    "Success Requests": 64,
+    "Concurrency": 15.9824,
+    "Max Concurrency": 16,
+    "Request Throughput": "0.8522 req/s",
+    "Total Input Tokens": 8388608,
+    "Total Generated Tokens": 64,
+    "Input Token Throughput": "111693.7152 token/s",
+    "Output Token Throughput": "0.8522 token/s",
+    "Total Token Throughput": "111694.5674 token/s"
+  },
+  "unique": 64,
+  "row_counts": "Counter({(True, 131072, 1): 64})",
+  "delta": {
+    "prompt_tokens_total": 8388608,
+    "generation_tokens_total": 64,
+    "num_requests_total": 64
+  },
+  "seconds": 75.1036706417799,
+  "qps": 0.8521554200094853,
+  "input_tps": 111693.71521148326,
+  "card_tps": 13961.714401435407,
+  "ttft_ms": 18754.672675699112,
+  "e2e_ms": 18755.27320955007
+}

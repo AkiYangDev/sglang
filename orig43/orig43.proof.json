@@ -1,0 +1,25 @@
+{
+  "requests": 64,
+  "batches": 512,
+  "tokens_per_chunk": {
+    "16384": 512
+  },
+  "output_hash_matches": {
+    "pbase": [
+      60,
+      64
+    ],
+    "pfull": [
+      61,
+      64
+    ],
+    "gc4": [
+      16,
+      16
+    ],
+    "orig43": [
+      64,
+      64
+    ]
+  }
+}
