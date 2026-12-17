@@ -1,0 +1,35 @@
+{
+  "duration": 112.28693627007306,
+  "completed": 2048,
+  "total_input_tokens": 268435456,
+  "total_output_tokens": 2097152,
+  "max_concurrency": 512,
+  "mean_ttft_ms": 8648.677861503302,
+  "mean_tpot_ms": 15.794179331127149,
+  "mean_e2e_latency_ms": 24806.123317246376,
+  "output_throughput": 18676.722953380082,
+  "p99_tpot_ms": 20.233132755779867,
+  "max_concurrent_requests": 565,
+  "accept_length": 4.074584514584514,
+  "per_card": 2334.5903691725102,
+  "failures": 0,
+  "lengths": {
+    "input_lens": {
+      "131072": 2048
+    },
+    "output_lens": {
+      "1024": 2048
+    },
+    "cached_tokens": {
+      "130944": 2048
+    }
+  },
+  "checks": {
+    "lengths": true,
+    "cache": true,
+    "complete": true,
+    "stream": true,
+    "concurrency": true
+  },
+  "slo": true
+}
