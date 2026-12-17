@@ -1,0 +1,23 @@
+{
+  "n": 240,
+  "delta": {
+    "prefill_effective_tokens_input": 3145728,
+    "prefill_effective_tokens_device_hit": 28311552,
+    "prefill_effective_tokens_host_hit": 0,
+    "prefill_effective_tokens_storage_hit": 0,
+    "prompt_tokens": 31457280,
+    "generation_tokens": 245760,
+    "num_requests": 240,
+    "cached_tokens_device": 28311552,
+    "spec_verify_calls": 66444
+  },
+  "cached": 0.9,
+  "duration": 107.25615074000962,
+  "output": 2291.337124299059,
+  "card": 286.41714053738235,
+  "ttft": 5511.228849250074,
+  "tpot": 19.325851397523333,
+  "e2e": 25281.574828916444,
+  "AL_proxy": 3.6987538378183134,
+  "strict_acceptance": "NOT_OBSERVED"
+}
