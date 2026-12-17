@@ -1,0 +1,8 @@
+Performance Parameters,Stage,Average,Min,Max,Median,P75,P90,P99,N
+E2EL,total,17931.1 ms,17692.2 ms,18231.9 ms,17893.1 ms,18076.5 ms,18211.9 ms,18230.7 ms,48
+TTFT,total,17930.5 ms,17692.1 ms,18231.8 ms,17893.1 ms,18075.3 ms,18210.6 ms,18230.6 ms,48
+ITL,total,0.2 ms,0.0 ms,8.0 ms,0.0 ms,0.0 ms,0.1 ms,4.9 ms,48
+InputTokens,total,131072.0,131072.0,131072.0,131072.0,131072.0,131072.0,131072.0,48
+OutputTokens,total,1.0,1.0,1.0,1.0,1.0,1.0,1.0,48
+OutputTokenThroughput,total,0.0558 token/s,0.0548 token/s,0.0565 token/s,0.0559 token/s,0.0563 token/s,0.0565 token/s,0.0565 token/s,48
+PrefillTokenThroughput,total,7310.8477 token/s,7189.1967 token/s,7408.4854 token/s,7325.4376 token/s,7377.5446 token/s,7399.7384 token/s,7407.0641 token/s,48
