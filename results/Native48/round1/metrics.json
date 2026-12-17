@@ -1,0 +1,16 @@
+{
+  "completed": 2048,
+  "max_concurrency": 512,
+  "duration": 123.29295282997191,
+  "total_input_tokens": 268435456,
+  "total_output_tokens": 2097152,
+  "output_throughput": 17009.504208177197,
+  "accept_length": 3.979712099079866,
+  "mean_tpot_ms": 15.150952358403421,
+  "std_tpot_ms": 2.6664999876789004,
+  "mean_ttft_ms": 11094.852743163983,
+  "mean_e2e_latency_ms": 26594.277005810683,
+  "mean_itl_ms": 15.150944114330258,
+  "p95_tpot_ms": 18.297530483055716,
+  "p99_tpot_ms": 19.155438291059145
+}

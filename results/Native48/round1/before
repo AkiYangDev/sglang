@@ -1,0 +1,4 @@
+sglang:prompt_tokens_total{engine_type="unified",is_streaming="true",model_name="dsv4"} 6.0817408e+07
+sglang:generation_tokens_total{engine_type="unified",is_streaming="true",model_name="dsv4"} 459264.0
+sglang:spec_verify_calls_total{engine_type="unified",model_name="dsv4"} 114395.0
+sglang:cached_tokens_total{cache_source="device",engine_type="unified",model_name="dsv4"} 5.9694592e+07

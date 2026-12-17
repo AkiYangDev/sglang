@@ -1,0 +1,67 @@
+============ Serving Benchmark Result ============
+Backend:                                 sglang    
+Traffic request rate:                    inf       
+Max request concurrency:                 512       
+Successful requests:                     2048      
+Benchmark duration (s):                  115.71    
+Total input tokens:                      268435456 
+Total input text tokens:                 268435456 
+Total generated tokens:                  2097152   
+Total generated tokens (retokenized):    2097082   
+Request throughput (req/s):              17.70     
+Input token throughput (tok/s):          2319825.94
+Output token throughput (tok/s):         18123.64  
+Peak output token throughput (tok/s):    83317.00  
+Peak concurrent requests:                557       
+Total token throughput (tok/s):          2337949.58
+Concurrency:                             446.28    
+Accept length:                           4.05      
+----------------End-to-End Latency----------------
+Mean E2E Latency (ms):                   25215.08  
+Median E2E Latency (ms):                 23550.72  
+P90 E2E Latency (ms):                    36879.02  
+P95 E2E Latency (ms):                    38937.84  
+P99 E2E Latency (ms):                    44561.01  
+---------------Time to First Token----------------
+Mean TTFT (ms):                          9799.57   
+Median TTFT (ms):                        7189.72   
+P90 TTFT (ms):                           22071.76  
+P95 TTFT (ms):                           22895.94  
+P99 TTFT (ms):                           27235.16  
+-----Time per Output Token (excl. 1st token)------
+Mean TPOT (ms):                          15.07     
+Median TPOT (ms):                        16.19     
+P90 TPOT (ms):                           17.38     
+P95 TPOT (ms):                           17.61     
+P99 TPOT (ms):                           18.68     
+---------------Inter-Token Latency----------------
+Mean ITL (ms):                           15.07     
+Median ITL (ms):                         7.78      
+P90 ITL (ms):                            18.76     
+P95 ITL (ms):                            32.47     
+P99 ITL (ms):                            242.54    
+Max ITL (ms):                            2534.09   
+----------------Cache Hit Details-----------------
+Total prompt tokens:                     268435456 
+Total cached tokens:                     268173312 
+  Device:                                268173312 
+  Host:                                  0         
+Cache hit rate:                          99.9%
+  Device:                                100.0%
+  Host:                                  0.0%
+==================================================
+
+============== Steady-State Result ===============
+Concurrency ratio:                       0.80      
+Measurement duration (s):                57.09     
+Minimum concurrency:                     410       
+Completed requests:                      1173      
+Input tokens:                            153747456 
+Input token throughput (tok/s):          2693117.26
+Generated tokens:                        1283896.00
+Output token throughput (tok/s):         22489.36  
+Output throughput, retokenized (tok/s):  22488.55  
+Average concurrency:                     496.41    
+Peak concurrency:                        512       
+Peak output throughput (tok/s):          100709.00 
+==================================================
