@@ -1,38 +1,38 @@
 {
     "Benchmark Duration": {
-        "total": "150031.1906 ms"
+        "total": "127088.7116 ms"
     },
     "Total Requests": {
-        "total": 2432
+        "total": 2048
     },
     "Failed Requests": {
         "total": 0
     },
     "Success Requests": {
-        "total": 2432
+        "total": 2048
     },
     "Concurrency": {
-        "total": 470.0557
+        "total": 463.423
     },
     "Max Concurrency": {
         "total": 512
     },
     "Request Throughput": {
-        "total": "16.21 req/s"
+        "total": "16.1147 req/s"
     },
     "Total Input Tokens": {
-        "total": 318767104
+        "total": 268435456
     },
     "Total Generated Tokens": {
-        "total": 2490368
+        "total": 2097152
     },
     "Input Token Throughput": {
-        "total": "2124672.2282 token/s"
+        "total": "2112189.6083 token/s"
     },
     "Output Token Throughput": {
-        "total": "16599.0018 token/s"
+        "total": "16501.4813 token/s"
     },
     "Total Token Throughput": {
-        "total": "2141271.23 token/s"
+        "total": "2128691.0896 token/s"
     }
 }

@@ -11,7 +11,7 @@ if not (model / "tokenizer.json").is_file():
 row = gzip.decompress((root / "prefix-line.gz").read_bytes())
 if hashlib.sha256(row).hexdigest() != "7e3916511299c2a1cb4c1b4b252bbf15583004483bf06a8dba4ba3a4783f4b02":
     raise SystemExit("GSM8K prefix checksum mismatch")
-for name, count in [("warm", 16), ("perf", 2432)]:
+for name, count in [("warm", 16), ("perf", 2048)]:
     folder = root / name
     folder.mkdir(exist_ok=True)
     (folder / "train.jsonl").write_bytes(b"")
