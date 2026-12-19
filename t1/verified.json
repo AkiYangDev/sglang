@@ -1,0 +1,24 @@
+{
+  "success": 240,
+  "failed": 0,
+  "peak": 16,
+  "elapsed": 338.69438175996765,
+  "ttft": 22190.368541842327,
+  "ttft_max": 23228.742889594287,
+  "e2e": 22191.558820639813,
+  "input_tps": 92878.06853050707,
+  "input_per_card": 11609.758566313383,
+  "qps": 0.7086034281197133,
+  "queue_ms": 9540.912135166582,
+  "delta": {
+    "queue_time_seconds_sum": 2289.8189124399796,
+    "prefill_effective_tokens_total": 31457280.0,
+    "prompt_tokens_total": 31457280.0,
+    "generation_tokens_total": 240.0,
+    "num_requests_total": 240.0,
+    "time_to_first_token_seconds_sum": 5315.668671459425
+  },
+  "cached": 0,
+  "chunks": 1920,
+  "passed": false
+}
