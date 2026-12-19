@@ -86,15 +86,20 @@ def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35
         return buffer
 
     buffers = get_buffer(_BUFFER_NAME, dict)
-    geometry = dict(
+    shape = dict(
         num_experts=config.num_experts,
         num_topk=state.topk_ids.shape[1],
         hidden=config.hidden_size,
         intermediate_hidden=config.intermediate_size_per_partition,
-        dispatch_quant_mode=quant_mode,
-        dispatch_quant_out_dtype=quant_dtype,
     )
     capacity = state.buffer_capacity
+    use_deepgemm = getattr(layer, "_deepgemm_packed", False)
+    # A process group can only register one provider's symmetric buffer.
+    geometry = dict(
+        shape, dispatch_quant_mode=quant_mode, dispatch_quant_out_dtype=quant_dtype
+    )
+    if use_deepgemm:
+        geometry["provider"] = "deep_gemm"
     registered = buffers.get(state.group)
     if registered is None:
         # The CANN provider looks up an initialized HCCL communicator.
@@ -102,15 +107,25 @@ def _get_symm_buffer(layer, x, config, state, quant_mode, quant_dtype, is_arch35
         rank = torch.distributed.get_rank(state.group)
         if not backend.get_hccl_comm_name(rank, init_comm=True):
             raise RuntimeError("Failed to initialize the MegaMoE EP communicator")
-        _, create_buffer = _mega_moe_ops()
         if hasattr(torch, "npu"):
             torch.npu.empty_cache()
-        buffer = create_buffer(
-            state.group,
-            num_max_tokens_per_rank=capacity,
-            max_recv_token_num=0,
-            **geometry,
-        )
+        if use_deepgemm:
+            import deep_gemm
+
+            buffer = deep_gemm.SymmBuffer(
+                state.group,
+                num_max_tokens_per_rank=capacity,
+                num_shared_experts=1,
+                **shape,
+            )
+        else:
+            _, create_buffer = _mega_moe_ops()
+            buffer = create_buffer(
+                state.group,
+                num_max_tokens_per_rank=capacity,
+                max_recv_token_num=0,
+                **geometry,
+            )
         buffers[state.group] = _BufferRegistration(buffer, geometry, capacity)
     else:
         buffer = registered.handle
@@ -965,6 +980,14 @@ def run_mega_moe(
             if start < total_rows:
                 parts.append(out_c)
         return torch.cat(parts, dim=0) if parts else x.new_empty((0, x.shape[1]))
+
+    if getattr(config.layer, "_deepgemm_packed", False):
+        from sglang.srt.hardware_backend.npu.moe.deepgemm_moe import run_deepgemm_moe
+
+        buffer = _get_symm_buffer(
+            config.layer, x, config, state, 4, torch.float8_e4m3fn, True
+        )
+        return run_deepgemm_moe(x, config, state, buffer)
 
     mega_moe, _ = _mega_moe_ops()
 

@@ -185,6 +185,63 @@ class TestUnifiedRadixComponentLedgerUnits(CustomTestCase):
         )
 
 
+class TestUnifiedRadixInsertOffsets(CustomTestCase):
+    def test_full_hit_does_not_slice_remaining_key(self):
+        cache, allocator, _ = build_fixture(
+            CacheConfig(), tree_page_size=1, tree_core_backend="python"
+        )
+        tokens = array("q", range(8))
+        slots = allocator.alloc(8)
+        for end in (4, 8):
+            cache.insert(
+                InsertParams(
+                    key=RadixKey(tokens[:end]),
+                    value=slots[:end],
+                    prev_prefix_len=end - 4,
+                )
+            )
+
+        # With unit pages, a full hit should never need a key slice.
+        with mock.patch.object(RadixKey, "__getitem__", side_effect=AssertionError):
+            result = cache.insert(
+                InsertParams(key=RadixKey(tokens), value=slots, prev_prefix_len=8)
+            )
+        self.assertEqual(result.prefix_len, 8)
+        cache.sanity_check()
+
+    def test_split_after_matched_bigram_page(self):
+        cache, allocator, _ = build_fixture(
+            CacheConfig(is_eagle=True), tree_page_size=4, tree_core_backend="python"
+        )
+        tokens = array("q", range(13))
+        slots = allocator.alloc(12)
+        # Build a four-bigram node followed by an eight-bigram node.
+        cache.insert(InsertParams(key=RadixKey(tokens[:5]), value=slots[:4]))
+        cache.insert(InsertParams(key=RadixKey(tokens), value=slots, prev_prefix_len=4))
+
+        # Changing token 9 splits the second node after bigram (7, 8).
+        branch = tokens[:]
+        branch[9] = 99
+        new_slots = torch.cat((slots[:8], allocator.alloc(4)))
+        result = cache.insert(
+            InsertParams(
+                key=RadixKey(branch),
+                value=new_slots,
+                prev_prefix_len=8,
+                track_adopted_ranges=True,
+            )
+        )
+        self.assertEqual(result.prefix_len, 8)
+        self.assertEqual(result.adopted_ranges[ComponentType.FULL], [(8, 12)])
+        for ids, expected in ((tokens, slots), (branch, new_slots)):
+            match = cache.match_prefix(MatchPrefixParams(key=RadixKey(ids)))
+            self.assertEqual(match.device_prefix_len, 12)
+            self.assertTrue(
+                torch.equal(cache.path_device_indices(match.last_device_node), expected)
+            )
+        cache.sanity_check()
+
+
 class TestDisabledUnifiedRadixCache(DisabledUnifiedRadixCacheFixtures, CustomTestCase):
     def test_disabled_cache_skips_events_and_eviction_config(self):
         cache = UnifiedRadixCache(params=self._params(disable=True))
