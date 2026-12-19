@@ -13,6 +13,7 @@ source /usr/local/Ascend/cann/set_env.sh
 source /usr/local/Ascend/nnal/atb/set_env.sh
 export LD_LIBRARY_PATH=$driver/driver:$driver/common:$driver:$LD_LIBRARY_PATH
 export PYTHONPATH="$SGLANG_PATH":$PYTHONPATH
+if [[ -n "${SGL_KERNEL_DIR:-}" ]]; then export PYTHONPATH="$SGL_KERNEL_DIR:$PYTHONPATH"; fi
 export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 export HF_HUB_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 export XDG_CACHE_HOME="$PWD/cacheF" TRITON_CACHE_DIR="$PWD/cacheF"/triton TORCH_EXTENSIONS_DIR="$PWD/cacheF"/torch DG_JIT_CACHE_DIR="$PWD/cacheF"/deepgemm CANNBOTDSL_CACHE_DIR="$PWD/cacheF"/cannbotdsl SGLANG_DG_CACHE_DIR="$PWD/cacheF"/sgldg
