@@ -1,0 +1,20 @@
+{
+  "all": {
+    "n": 2304,
+    "duration": 91.67743399995379,
+    "tps": 25734.751694742998,
+    "per_card": 3216.8439618428747,
+    "ttft": 2991.02867715318,
+    "tpot": 17.00178185703664,
+    "e2e": 20383.85151690166,
+    "ge20": 231
+  },
+  "peak": 576,
+  "prompt_sha256": "0f876407ccc952efd422527b8a225fd06b6bb98b3dd76742370ef646516b91e8",
+  "delta": {
+    "prompt_tokens_total": 301989888,
+    "generation_tokens_total": 2359296,
+    "spec_verify_calls_total": 726499,
+    "cached_tokens_total": 301694976
+  }
+}
