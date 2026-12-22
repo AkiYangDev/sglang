@@ -1,0 +1,37 @@
+{
+  "n": 560,
+  "peak": 140,
+  "success": 560,
+  "failed": 0,
+  "duration": 79.85613279999234,
+  "qps": 7.012611058972464,
+  "ttft_ms": 7622.188105647884,
+  "tpot_ms": 9.980764161581877,
+  "e2e_ms": 17832.509842946143,
+  "output": 7180.913724387803,
+  "card": 448.8071077742377,
+  "l1": 0.9,
+  "prefill": {
+    "prompt_tokens": 73400320,
+    "generation_tokens": 560,
+    "cached_tokens_device": 66060288,
+    "num_requests": 560,
+    "prefill_effective_tokens_input": 7340032,
+    "prefill_effective_tokens_device_hit": 66060288,
+    "prefill_effective_tokens_host_hit": 0,
+    "prefill_effective_tokens_storage_hit": 0
+  },
+  "decode": {
+    "prompt_tokens": 73400320,
+    "generation_tokens": 573440,
+    "cached_tokens_device": 66060288,
+    "num_requests": 560,
+    "spec_verify_calls": 128979,
+    "prefill_effective_tokens_input": 0,
+    "prefill_effective_tokens_device_hit": 0,
+    "prefill_effective_tokens_host_hit": 0,
+    "prefill_effective_tokens_storage_hit": 0
+  },
+  "passes_perf": false,
+  "cache_ok": true
+}
