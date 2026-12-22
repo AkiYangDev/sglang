@@ -1,0 +1,56 @@
+{
+  "n": 480,
+  "input_lengths": {
+    "131102": 435,
+    "131104": 6,
+    "131115": 16,
+    "131103": 21,
+    "131101": 1,
+    "131105": 1
+  },
+  "client_inputs": 62929203,
+  "peak": 120,
+  "success": 480,
+  "failed": 0,
+  "duration": 87.10181218991056,
+  "qps": 5.510792346701608,
+  "ttft_ms": 7112.411407352192,
+  "tpot_ms": 12.22673997181237,
+  "e2e_ms": 19620.366398516246,
+  "output": 5643.051363022447,
+  "card": 352.6907101889029,
+  "cache_ratio": 0.8992047777881439,
+  "hits": {
+    "device": 56586240,
+    "host": 0,
+    "storage": 0
+  },
+  "l1": 0.8992047777881439,
+  "l2": 0.0,
+  "l3": 0.0,
+  "prefill": {
+    "prompt_tokens": 62929203,
+    "generation_tokens": 480,
+    "num_requests": 480,
+    "cached_tokens_device": 56586240,
+    "prefill_effective_tokens_input": 6342963,
+    "prefill_effective_tokens_device_hit": 56586240,
+    "prefill_effective_tokens_host_hit": 0,
+    "prefill_effective_tokens_storage_hit": 0
+  },
+  "decode": {
+    "prompt_tokens": 62929203,
+    "generation_tokens": 491520,
+    "cached_tokens_device": 56586240,
+    "num_requests": 480,
+    "spec_verify_calls": 137267,
+    "prefill_effective_tokens_input": 0,
+    "prefill_effective_tokens_device_hit": 0,
+    "prefill_effective_tokens_host_hit": 0,
+    "prefill_effective_tokens_storage_hit": 0
+  },
+  "passes_perf": false,
+  "cache_accounted": true,
+  "cache_target": false,
+  "storage_read": false
+}
