@@ -1,0 +1,38 @@
+{
+    "Benchmark Duration": {
+        "total": "87706.7268 ms"
+    },
+    "Total Requests": {
+        "total": 560
+    },
+    "Failed Requests": {
+        "total": 0
+    },
+    "Success Requests": {
+        "total": 560
+    },
+    "Concurrency": {
+        "total": 120.1509
+    },
+    "Max Concurrency": {
+        "total": 140
+    },
+    "Request Throughput": {
+        "total": "6.3849 req/s"
+    },
+    "Total Input Tokens": {
+        "total": 73400320
+    },
+    "Total Generated Tokens": {
+        "total": 573440
+    },
+    "Input Token Throughput": {
+        "total": "836883.5857 token/s"
+    },
+    "Output Token Throughput": {
+        "total": "6538.153 token/s"
+    },
+    "Total Token Throughput": {
+        "total": "843421.7387 token/s"
+    }
+}
