@@ -1,0 +1,21 @@
+> findstr /B /C:"init " /C:"RESULT " routed\raw\xc.log
+init cann-graph target 384 6 28
+RESULT {"provider": "cann-graph", "model": "target", "rows": 72, "us": 519.1449403762817, "cos": 1.0, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 216, "us": 584.8136186599731, "cos": 1.0000000000000009, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 288, "us": 633.223295211792, "cos": 1.0000000000000007, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 432, "us": 695.904278755188, "cos": 1.0000000000000036, "rel": 0.0, "repeat": 0.0}
+
+> findstr /B /C:"init " /C:"RESULT " routed\raw\xd.log
+init ll-graph target 384 6 28
+RESULT {"provider": "ll-graph", "model": "target", "rows": 72, "us": 556.1069965362549, "cos": 0.9999973184678815, "rel": 0.002315870190175818, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 216, "us": 576.313853263855, "cos": 0.9999973342508293, "rel": 0.002309011495076378, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 288, "us": 587.1404409408569, "cos": 0.9999973327437259, "rel": 0.002309654835956015, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 432, "us": 622.3436117172241, "cos": 0.9999973367604005, "rel": 0.00230791564027205, "repeat": 0.0}
+
+> findstr /B /C:"init " /C:"RESULT " routed\raw\xe.log
+init ll-early-graph target 384 6 28
+RESULT {"provider": "ll-early-graph", "model": "target", "rows": 72, "us": 555.0164937973022, "cos": 0.9993746064965802, "rel": 0.03610098697036502, "repeat": 0.0}
+RESULT {"provider": "ll-early-graph", "model": "target", "rows": 216, "us": 578.9775133132935, "cos": 0.9993981691257752, "rel": 0.03541450974664237, "repeat": 0.0}
+RESULT {"provider": "ll-early-graph", "model": "target", "rows": 288, "us": 590.9072875976562, "cos": 0.9993942919057686, "rel": 0.03550789794889522, "repeat": 0.0}
+RESULT {"provider": "ll-early-graph", "model": "target", "rows": 432, "us": 624.5331048965454, "cos": 0.9993974924126965, "rel": 0.03539714414342355, "repeat": 0.0}
+

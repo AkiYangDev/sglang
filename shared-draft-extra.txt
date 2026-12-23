@@ -1,0 +1,10 @@
+> findstr /B /C:"init " /C:"RESULT " routed\raw\xcd.log
+init cann-graph draft 128 3 28
+RESULT {"provider": "cann-graph", "model": "draft", "rows": 216, "us": 250.97274780273438, "cos": 1.0000000000000004, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "draft", "rows": 288, "us": 282.4607014656067, "cos": 1.0000000000000013, "rel": 0.0, "repeat": 0.0}
+
+> findstr /B /C:"init " /C:"RESULT " routed\raw\xdd.log
+init ll-graph draft 128 3 28
+RESULT {"provider": "ll-graph", "model": "draft", "rows": 216, "us": 235.15080213546753, "cos": 0.9999968901978702, "rel": 0.002493926580114855, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "draft", "rows": 288, "us": 252.64689922332764, "cos": 0.9999968987311736, "rel": 0.002490493279515691, "repeat": 0.0}
+

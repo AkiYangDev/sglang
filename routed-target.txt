@@ -1,0 +1,26 @@
+> findstr /B /C:"init " /C:"RESULT " routed\raw\gc.log
+init cann-graph target 384 6 28
+RESULT {"provider": "cann-graph", "model": "target", "rows": 72, "us": 502.15394496917725, "cos": 0.9999999999999999, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 216, "us": 536.8521928787231, "cos": 1.0000000000000004, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 288, "us": 558.3727121353149, "cos": 1.0000000000000016, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 360, "us": 600.1788854598999, "cos": 1.0000000000000027, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 432, "us": 618.2733535766602, "cos": 1.0000000000000036, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 64, "us": 508.36236476898193, "cos": 0.9999999999999999, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 128, "us": 528.5719394683838, "cos": 1.0000000000000002, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 256, "us": 562.8123044967651, "cos": 1.0000000000000009, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 512, "us": 660.8291149139404, "cos": 1.0000000000000044, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "target", "rows": 1024, "us": 986.6233825683594, "cos": 1.00000000000001, "rel": 0.0, "repeat": 0.0}
+
+> findstr /B /C:"init " /C:"RESULT " routed\raw\gd.log
+init ll-graph target 384 6 28
+RESULT {"provider": "ll-graph", "model": "target", "rows": 72, "us": 551.19948387146, "cos": 0.9990553678507665, "rel": 0.04404365190262812, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 216, "us": 563.8791561126709, "cos": 0.9990575012125197, "rel": 0.04404560326778415, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 288, "us": 571.9332218170166, "cos": 0.9990564151490106, "rel": 0.0440670373854215, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 360, "us": 583.5372686386108, "cos": 0.9990600384241515, "rel": 0.04394613990313512, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 432, "us": 602.512001991272, "cos": 0.9990584033100862, "rel": 0.04400097170467791, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 64, "us": 551.356053352356, "cos": 0.999050060485258, "rel": 0.04416454640153519, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 128, "us": 557.9400539398193, "cos": 0.9990507857958117, "rel": 0.044237529156090194, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 256, "us": 567.8706407546997, "cos": 0.9990625952550021, "rel": 0.043884034321775914, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 512, "us": 629.4617414474487, "cos": 0.9990615450331716, "rel": 0.043946884526476326, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "target", "rows": 1024, "us": 1018.5343742370605, "cos": 0.9990623418791803, "rel": 0.043902089027604126, "repeat": 0.0}
+

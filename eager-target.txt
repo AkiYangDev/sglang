@@ -1,0 +1,34 @@
+> findstr /B /C:"init " /C:"RESULT " raw\c6.log
+init cann target 384 6 28
+RESULT {"provider": "cann", "model": "target", "rows": 72, "us": 536.3162040710449, "cos": 0.9999639391899109, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 432, "us": 691.3442134857178, "cos": 0.9998793601989746, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 1, "us": 156.17045164108276, "cos": 1.0000007152557373, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 16, "us": 484.63056087493896, "cos": 0.9999989867210388, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 32, "us": 575.857949256897, "cos": 0.9999929070472717, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 64, "us": 749.1782903671265, "cos": 0.9999694228172302, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 128, "us": 673.3457088470459, "cos": 0.9999485611915588, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 256, "us": 599.5345830917358, "cos": 0.9999103546142578, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 288, "us": 639.2028093338013, "cos": 0.9999022483825684, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 512, "us": 753.2553672790527, "cos": 0.9998701214790344, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 1024, "us": 1095.7308292388916, "cos": 0.9999880194664001, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 2048, "us": 2209.589385986328, "cos": 1.0002840757369995, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "target", "rows": 4096, "us": 4825.604248046875, "cos": 1.0018441677093506, "rel": 0.0, "repeat": 0.0}
+
+> findstr /B /C:"init " /C:"RESULT " raw\d1.log
+init ll target 384 6 28
+RESULT {"provider": "ll", "model": "target", "rows": 72, "us": 583.7729454040527, "cos": 0.9999973184678815, "rel": 0.002315870190175818, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "target", "rows": 432, "us": 637.2656345367432, "cos": 0.9999973367604005, "rel": 0.00230791564027205, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "target", "rows": 1, "us": 175.87315440177917, "cos": 0.9999972846105688, "rel": 0.0023309484868550643, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "target", "rows": 16, "us": 505.78014850616455, "cos": 0.9999973359897685, "rel": 0.0023082524175188223, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "target", "rows": 32, "us": 524.3829488754272, "cos": 0.9999973374096396, "rel": 0.002307639049391022, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "target", "rows": 64, "us": 583.112096786499, "cos": 0.9999973048539476, "rel": 0.00232170341978365, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "target", "rows": 128, "us": 588.4039163589478, "cos": 0.9999973340334215, "rel": 0.002309096897302385, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "target", "rows": 256, "us": 610.4276418685913, "cos": 0.9999973412517305, "rel": 0.002305971933482133, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "target", "rows": 288, "us": 622.7914333343506, "cos": 0.9999973327437259, "rel": 0.002309654835956015, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "target", "rows": 512, "us": 677.0568132400513, "cos": 0.9999973372967463, "rel": 0.002307683190873037, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "target", "rows": 1024, "us": 1110.0564002990723, "cos": 0.9999973451783792, "rel": 0.002304264845387298, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "target", "rows": 2048, "us": 2106.72664642334, "cos": 0.9999973486928888, "rel": 0.0023027390742558517, "repeat": 0.0}
+
+> findstr /B /L /C:"[rank6]: RuntimeError: npuSynchronizeDevice:" /C:"[rank6]: [Error]: The aicore execution" raw\d1.log
+[rank6]: RuntimeError: npuSynchronizeDevice:../torch_npu/csrc/core/npu/NPUStream.cpp:737 NPU function error: device error type 3, error code is 507015
+[rank6]: [Error]: The aicore execution is abnormal. 

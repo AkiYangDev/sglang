@@ -1,0 +1,18 @@
+> findstr /B /C:"init " /C:"RESULT " raw\gcd.log
+init cann-graph draft 128 3 28
+RESULT {"provider": "cann-graph", "model": "draft", "rows": 72, "us": 209.36235189437866, "cos": 1.0, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "draft", "rows": 360, "us": 301.99674367904663, "cos": 1.0000000000000022, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "draft", "rows": 288, "us": 293.4751510620117, "cos": 1.0000000000000013, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "draft", "rows": 512, "us": 363.87964487075806, "cos": 1.0000000000000038, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "draft", "rows": 64, "us": 205.14425039291382, "cos": 0.9999999999999998, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-graph", "model": "draft", "rows": 128, "us": 215.8794403076172, "cos": 1.0000000000000002, "rel": 0.0, "repeat": 0.0}
+
+> findstr /B /C:"init " /C:"RESULT " raw\gdd.log
+init ll-graph draft 128 3 28
+RESULT {"provider": "ll-graph", "model": "draft", "rows": 72, "us": 214.58834409713745, "cos": 0.9999968764366176, "rel": 0.0024994267680968603, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "draft", "rows": 360, "us": 267.3725485801697, "cos": 0.9999968989032719, "rel": 0.002490418468347063, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "draft", "rows": 288, "us": 253.87579202651978, "cos": 0.9999968987311736, "rel": 0.002490493279515691, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "draft", "rows": 512, "us": 335.73145866394043, "cos": 0.9999969027067648, "rel": 0.0024888948286835187, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "draft", "rows": 64, "us": 215.06425142288208, "cos": 0.9999968940298783, "rel": 0.0024923839045114327, "repeat": 0.0}
+RESULT {"provider": "ll-graph", "model": "draft", "rows": 128, "us": 220.49269676208496, "cos": 0.9999968939834312, "rel": 0.002492404650295852, "repeat": 0.0}
+

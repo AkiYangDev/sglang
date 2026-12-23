@@ -1,0 +1,14 @@
+> findstr /B /C:"init " /C:"RESULT " raw\ch.log
+init cann-ht target 384 6 28
+RESULT {"provider": "cann-ht", "model": "target", "rows": 512, "us": 919.5935130119324, "cos": 1.0000000000000044, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-ht", "model": "target", "rows": 1024, "us": 1197.138488292694, "cos": 1.0000000000000084, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-ht", "model": "target", "rows": 2048, "us": 2268.875002861023, "cos": 1.0000000000000404, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann-ht", "model": "target", "rows": 4096, "us": 3613.6289834976196, "cos": 1.0000000000000706, "rel": 0.0, "repeat": 0.0}
+
+> findstr /B /C:"init " /C:"RESULT " raw\d3.log
+init ht target 384 6 28
+RESULT {"provider": "ht", "model": "target", "rows": 512, "us": 903.3444821834564, "cos": 0.9999973372967463, "rel": 0.002307683190873037, "repeat": 0.0}
+RESULT {"provider": "ht", "model": "target", "rows": 1024, "us": 1131.2955021858215, "cos": 0.9999973451783792, "rel": 0.002304264845387298, "repeat": 0.0}
+RESULT {"provider": "ht", "model": "target", "rows": 2048, "us": 1778.3194780349731, "cos": 0.9999973486928888, "rel": 0.0023027390742558517, "repeat": 0.0}
+RESULT {"provider": "ht", "model": "target", "rows": 4096, "us": 3278.8665294647217, "cos": 0.9999973440902579, "rel": 0.002304736992522975, "repeat": 0.0}
+

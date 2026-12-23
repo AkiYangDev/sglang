@@ -1,0 +1,30 @@
+> findstr /B /C:"init " /C:"RESULT " raw\c5.log
+init cann draft 128 3 28
+RESULT {"provider": "cann", "model": "draft", "rows": 72, "us": 225.67574977874756, "cos": 1.0, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "draft", "rows": 360, "us": 313.90165090560913, "cos": 1.0000000000000022, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "draft", "rows": 1, "us": 185.91995239257812, "cos": 0.9999999999999998, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "draft", "rows": 16, "us": 213.036847114563, "cos": 0.9999999999999998, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "draft", "rows": 32, "us": 216.33085012435913, "cos": 0.9999999999999998, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "draft", "rows": 64, "us": 221.24334573745728, "cos": 0.9999999999999998, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "draft", "rows": 128, "us": 235.5299472808838, "cos": 1.0000000000000002, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "draft", "rows": 256, "us": 272.31554985046387, "cos": 1.0000000000000007, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "draft", "rows": 288, "us": 298.9274501800537, "cos": 1.0000000000000013, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "draft", "rows": 512, "us": 366.5138006210327, "cos": 1.0000000000000038, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "draft", "rows": 1024, "us": 567.1341896057129, "cos": 1.0000000000000064, "rel": 0.0, "repeat": 0.0}
+RESULT {"provider": "cann", "model": "draft", "rows": 2048, "us": 1143.7866687774658, "cos": 1.000000000000036, "rel": 0.0, "repeat": 0.0}
+
+> findstr /B /C:"init " /C:"RESULT " raw\d2.log
+init ll draft 128 3 28
+RESULT {"provider": "ll", "model": "draft", "rows": 72, "us": 221.7869997024536, "cos": 0.9999968764366176, "rel": 0.0024994267680968603, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "draft", "rows": 360, "us": 274.32825565338135, "cos": 0.9999968989032719, "rel": 0.002490418468347063, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "draft", "rows": 1, "us": 151.58979892730713, "cos": 0.9999966687285684, "rel": 0.0025812008070102057, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "draft", "rows": 16, "us": 199.0012526512146, "cos": 0.9999968950692114, "rel": 0.002491980551184785, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "draft", "rows": 32, "us": 201.13705396652222, "cos": 0.9999968697348505, "rel": 0.0025021077728377772, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "draft", "rows": 64, "us": 221.95600271224976, "cos": 0.9999968940298783, "rel": 0.0024923839045114327, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "draft", "rows": 128, "us": 229.38170433044434, "cos": 0.9999968939834312, "rel": 0.002492404650295852, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "draft", "rows": 256, "us": 249.09679889678955, "cos": 0.9999969080537602, "rel": 0.002486742593843613, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "draft", "rows": 288, "us": 262.3655438423157, "cos": 0.9999968987311736, "rel": 0.002490493279515691, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "draft", "rows": 512, "us": 343.80574226379395, "cos": 0.9999969027067648, "rel": 0.0024888948286835187, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "draft", "rows": 1024, "us": 617.1986103057861, "cos": 0.9999969079534816, "rel": 0.0024867836676753367, "repeat": 0.0}
+RESULT {"provider": "ll", "model": "draft", "rows": 2048, "us": 1199.751377105713, "cos": 0.9999969120744603, "rel": 0.002485124555986032, "repeat": 0.0}
+
