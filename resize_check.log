@@ -1,0 +1,2 @@
+Tesla T4 2.14.1+cu130
+PASS | 24 cases | raw pixels, plans, grids, CUDA BF16, source pixels

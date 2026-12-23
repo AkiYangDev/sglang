@@ -1,0 +1,20 @@
+Receiver Tesla T4 | local ZMQ | 4 requests per wave
+PIL, parent / patch / packing only, CPU features, cache off, 6 warmups + 30 balanced waves per arm
+Wall time from image processing to last synchronized CUDA copy in ms
+cat | summed wrap+send P50 / wave P50 / wave P95
+base    22.748  125.893  216.017
+stage    2.353  114.279  200.375
+pack    22.094  117.744  193.344
+dog | summed wrap+send P50 / wave P50 / wave P95
+base    25.419   86.506  141.335
+stage    1.844   72.748  119.326
+pack    21.935   74.045  128.604
+pair | summed wrap+send P50 / wave P50 / wave P95
+base    50.307  238.470  354.081
+stage    4.227  182.089  308.707
+pack    46.995  183.189  330.688
+mixed | summed wrap+send P50 / wave P50 / wave P95
+base   110.028  679.143 1154.680
+stage    5.234  574.962  982.009
+pack   100.297  583.713  984.004
+PASS | all CUDA values, token IDs, image order, offsets and SHM cleanup
