@@ -1,0 +1,13 @@
+/work/standalone/python/sglang/__init__.py
+CPU-only probe | device=cuda config | feature transport=cpu | single node | PIL
+No GPU execution. Current PR vs experimental staging. Times in ms.
+One JPEG per request, no preprocessing cache, 6 warmups + 60 paired observations
+JPEG 574x424 -> 1839264 bytes, exact matches in all pairs
+stage=False prep P50=9.876 dispatch P50=1.415 total P50=11.332 P95=13.100
+stage=True  prep P50=10.713 dispatch P50=0.076 total P50=10.788 P95=12.315
+JPEG 2400x1700 -> 10090080 bytes, exact matches in all pairs
+stage=False prep P50=93.575 dispatch P50=5.173 total P50=98.915 P95=101.334
+stage=True  prep P50=97.135 dispatch P50=0.102 total P50=97.234 P95=99.462
+.
+1 passed, 4 warnings in 29.23s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

@@ -1,0 +1,11 @@
+/work/standalone/python/sglang/__init__.py
+Plain CPU tensors, empty staging registry
+Paired AB/BA in one process. Median time per dispatch including cleanup.
+1024 bytes: base=45.930 us PR=46.173 us, PR vs base=+0.53%
+paired delta Q1/median/Q3 (us) [-0.259, 0.273, 0.676]
+1806336 bytes: base=1033.074 us PR=1022.531 us, PR vs base=-1.02%
+paired delta Q1/median/Q3 (us) [-35.53, -7.886, 13.94]
+No CUDA or NPU execution in this CPU control.
+.
+1 passed, 2 warnings in 13.53s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

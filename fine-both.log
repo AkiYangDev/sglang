@@ -1,0 +1,14 @@
+/work/srcfine-both/python/sglang/__init__.py
+...................................................... [ 11%]
+...................................................................................... [ 30%]
+........................................................... [ 43%]
+..............s..........s.s................................................................................ [ 66%]
+........................................................................ [ 82%]
+................................................................... [ 96%]
+..............                                                           [100%]
+=========================== short test summary info ============================
+SKIPPED [1] test/registered/unit/npu/moe/test_npu_topk.py:233: requires NPU
+SKIPPED [1] test/registered/unit/managers/test_io_struct.py:681: CUDA is not available
+SKIPPED [1] test/registered/unit/managers/test_io_struct.py:551: CUDA is not available
+457 passed, 3 skipped, 8 warnings, 202 subtests passed in 36.75s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

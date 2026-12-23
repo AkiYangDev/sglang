@@ -1,0 +1,7 @@
+/work/standalone/python/sglang/__init__.py
+CPU only | DeepSeek-V4.1 | PIL | single node | local CPU feature transport
+device=cuda  dtype=torch.bfloat16  bytes=4786320  links=1  exact=True
+device=npu  dtype=torch.bfloat16  bytes=4786320  links=2  exact=True
+.
+1 passed, 4 warnings in 13.76s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
