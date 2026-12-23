@@ -2,6 +2,32 @@
 
 配套 [sgl-project/sglang#59860](https://github.com/sgl-project/sglang/pull/59860)。每次请求从内存中的 JPEG 字节开始，结束于所有图片的完整 embedding 就绪。这里运行的是视觉子模型，不需要启动 HTTP 服务。
 
+## MindStudio Insight 原始 profiling 下载
+
+[Level 1 复测，11 组，22.91 MiB](profiles/DS1214-Level1.zip?raw=true) · [Level 0 首轮，7 组，5.68 MiB](profiles/DS1214-Level0.zip?raw=true) · [压缩包 SHA-256](profiles/SHA256SUMS.txt) · [三方测量与原图](https://github.com/AkiYangDev/sglang/issues/41)
+
+要复核 Issue 的六张原图，请下载 Level 1。两个压缩包分别解压。打开 MindStudio Insight，点击 **Data Manager → Import Data**，选择某个配置下以 `_ascend_pt` 结尾的目录。例如先导入 `pr59860/vision_…_ascend_pt`。每个目录包含原始 `profiler_info.json` 以及 `ASCEND_PROFILER_OUTPUT` 下的 `ascend_pytorch_profiler.db` 和 `kernel_details.csv`。这三类文件保持设备端导出时的内容，未包含额外的采集缓存、训练数据或权重。
+
+| 对照 | Level 1 | Level 0 |
+|---|---|---|
+| SGLang 父提交 | original | sg0 |
+| #59860 完整 eager | pr59860 | sg1 |
+| vLLM Ascend | vllm | vl1 |
+| PR，Rust 预处理、原生 ViT | plain | sg2 |
+| PR，NPU 预处理、原生 ViT | prep | sg3 |
+| PR，Rust 预处理、融合 ViT | fused | sg4 |
+| PR，图回放 | graph | sg5 |
+| 禁用打包、单独回退残差与 RMSNorm、SiLU 或 RoPE | serial、nonorm、nogate、norotary | 未采集 |
+
+在 **Timeline** 搜索 `JPEG_to_host_inputs`，点击 **Open in Find Window**。每份采集有三次命中，按开始时间从早到晚对应单图、双图、大图。搜索 `upload_ViT_aligner_span` 可看后半段。**Operator** 页汇总这三次请求。单卡进程未初始化分布式 rank，Rank ID 显示 -1。性能表采用 profiler 外独立计时的样本。
+
+压缩包内的 `SHA256SUMS.txt` 逐个列出原文件校验值。在 Level 1 解压目录下，可运行下列命令重新生成主表的阶段与算子统计。将路径替换为本仓库附件分支的 `extract.py` 所在位置。
+
+```bash
+sha256sum -c SHA256SUMS.txt
+python3 /path/to/extract.py . original pr59860 vllm plain prep fused serial graph nonorm nogate norotary
+```
+
 ## 离线核对
 
 在本目录用 Python 3 执行 `python3 check.py`。只依赖标准库。预期打印 `11 variants, 33 ranges, 660 timed samples, 32453 compute tasks OK`。这项检查核对采样和统计的一致性，不能替代设备精度测试。
