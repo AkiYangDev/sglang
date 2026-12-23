@@ -1,0 +1,25 @@
+SGLang /content/pr/python/sglang/srt/multimodal/processors/deepseek_v41.py
+torch 2.14.1+cu130 runtime 13.0 device Tesla T4
+PIL / parent / patch / packing only / CPU transport / empty cache / single request / two CPU threads
+6 warmup triplets + 60 balanced triplets. Times in ms.
+cat 4064256 bytes | prep / wrap / codec+map / H2D / total / P95
+base    28.828    2.117    0.403    1.271   32.584   37.634
+stage   28.773    0.112    0.378    1.254   30.671   33.577
+pack    27.082    2.044    0.381    1.249   30.846   33.976
+dog 4318272 bytes | prep / wrap / codec+map / H2D / total / P95
+base    18.488    2.343    0.410    1.341   22.393   32.452
+stage   17.478    0.113    0.361    1.320   19.353   29.396
+pack    15.612    2.112    0.377    1.286   19.422   30.276
+large 10090080 bytes | prep / wrap / codec+map / H2D / total / P95
+base   120.149    4.846    0.483    2.789  128.588  210.143
+stage   97.662    0.135    0.455    2.858  101.046  167.537
+pack    94.965    5.402    0.502    2.850  103.847  165.439
+pair 8382528 bytes | prep / wrap / codec+map / H2D / total / P95
+base    43.986    4.727    0.632    2.538   52.007   79.864
+stage   41.556    0.167    0.575    2.542   44.908   71.741
+pack    39.221    4.685    0.613    2.541   47.112   75.098
+mixed 18472608 bytes | prep / wrap / codec+map / H2D / total / P95
+base   158.815    9.451    0.872    5.227  176.046  282.730
+stage  135.077    0.239    0.859    5.346  141.497  230.978
+pack   131.464    9.952    0.878    5.291  147.928  246.471
+PASS | per-trial CUDA tensors, offsets, grids, token IDs, CPU round-trip and cleanup
