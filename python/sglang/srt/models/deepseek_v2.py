@@ -1884,8 +1884,15 @@ class DeepseekV2MoE(nn.Module):
         )
 
         if hidden_states.shape[0] > 0:
-            # router_logits: (num_tokens, n_experts)
-            router_logits = self.gate(hidden_states, forward_batch=forward_batch)
+            topk_output = None
+            if _is_npu and envs.SGLANG_OPT_DEEPGEMM_MEGA_GATE.get():
+                from sglang.srt.hardware_backend.npu.moe.topk import try_mega_gate
+
+                topk_output = try_mega_gate(
+                    self, hidden_states, input_ids_global, forward_batch
+                )
+            if topk_output is None:
+                router_logits = self.gate(hidden_states, forward_batch=forward_batch)
             if not sbo_enabled_flag and self.num_fused_shared_experts == 0:
                 if self.alt_stream is not None:
                     self.alt_stream.wait_stream(torch.cuda.current_stream())
@@ -1902,16 +1909,13 @@ class DeepseekV2MoE(nn.Module):
                         torch.cuda.current_stream().wait_event(shared_event)
                 else:
                     shared_output = self._forward_shared_experts(hidden_states)
-            topk_kwargs = (
-                {"input_ids": input_ids_global}
-                if getattr(self, "is_hash", False)
-                else {}
-            )
-            topk_output = self.topk(
-                hidden_states,
-                router_logits,
-                **topk_kwargs,
-            )
+            if topk_output is None:
+                topk_kwargs = (
+                    {"input_ids": input_ids_global}
+                    if getattr(self, "is_hash", False)
+                    else {}
+                )
+                topk_output = self.topk(hidden_states, router_logits, **topk_kwargs)
         else:
             topk_output = self.topk.empty_topk_output(
                 hidden_states.device,
