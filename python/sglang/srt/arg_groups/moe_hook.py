@@ -491,13 +491,29 @@ def validate_ascend_ops_config(view: Any) -> dict:
         raise ValueError(
             f"Invalid --moe-ascend-ops-config for ascend_ops MoE backend: {exc}"
         ) from exc
+    if parsed_moe_ascend_ops_config.fused_op_provider == "deepgemm":
+        if not (
+            view.disable_prefill_cuda_graph
+            or view.cuda_graph_backend_prefill == "disabled"
+        ):
+            raise ValueError("DeepGEMM MegaMoE requires eager prefill")
+        if (
+            view.enable_deterministic_inference
+            or view.enable_memory_saver
+            or view.weight_cache_mode != "off"
+        ):
+            raise ValueError(
+                "DeepGEMM packed weights require deterministic inference, "
+                "memory saver and the weight cache to be disabled"
+            )
     logger.info(
         "ascend_ops MoE backend enabled for main=%s, draft=%s with "
-        "prefill=%s, decode=%s, low_latency comm_alg dispatch=%r combine=%r.",
+        "prefill=%s, decode=%s, provider=%s, low_latency comm_alg dispatch=%r combine=%r.",
         main_uses_ascend_ops,
         draft_uses_ascend_ops,
         parsed_moe_ascend_ops_config.prefill,
         parsed_moe_ascend_ops_config.decode,
+        parsed_moe_ascend_ops_config.fused_op_provider,
         parsed_moe_ascend_ops_config.ll_dispatch_alg,
         parsed_moe_ascend_ops_config.ll_combine_alg,
     )

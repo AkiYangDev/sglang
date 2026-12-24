@@ -161,6 +161,8 @@ class AscendOpsConfig:
     - ``decode``: ``low_latency`` (EP MC2 dispatch_v2 -> gmm -> activation ->
       gmm -> combine_v2).
     - Either phase can select ``fused_op`` (MegaMoE dispatch, FFN and combine).
+    - ``fused_op_provider``: CANN by default. DeepGEMM uses one packed
+      weight layout for both phases and includes the shared expert.
     - ``ll_dispatch_alg`` / ``ll_combine_alg``: the ``comm_alg`` handed to the
       MC2 dispatch/combine ops of the ``low_latency`` path. The defaults are the
       ones recommended by the operator owners (full-mesh dispatch, default
@@ -174,8 +176,15 @@ class AscendOpsConfig:
     decode: str = "low_latency"
     ll_dispatch_alg: str = "fullmesh_v1"
     ll_combine_alg: str = ""
+    fused_op_provider: str = "cann"
 
     def __post_init__(self) -> None:
+        if self.fused_op_provider not in ("cann", "deepgemm"):
+            raise ValueError("fused_op_provider must be 'cann' or 'deepgemm'")
+        if self.fused_op_provider == "deepgemm" and not (
+            self.prefill == self.decode == "fused_op"
+        ):
+            raise ValueError("DeepGEMM requires fused_op for both prefill and decode")
         if self.prefill not in self.PREFILL_CHOICES:
             raise ValueError(
                 f"invalid moe-ascend-ops-config prefill mode {self.prefill!r}; "
@@ -213,18 +222,20 @@ class AscendOpsConfig:
             "decode",
             "ll_dispatch_alg",
             "ll_combine_alg",
+            "fused_op_provider",
         }
         if unknown:
             raise ValueError(
                 f"moe-ascend-ops-config has unknown keys {sorted(unknown)}; "
-                "only 'prefill', 'decode', 'll_dispatch_alg' and "
-                "'ll_combine_alg' are supported"
+                "expected 'prefill', 'decode', 'll_dispatch_alg', "
+                "'ll_combine_alg' or 'fused_op_provider'"
             )
         return cls(
             prefill=data.get("prefill", cls.prefill),
             decode=data.get("decode", cls.decode),
             ll_dispatch_alg=data.get("ll_dispatch_alg", cls.ll_dispatch_alg),
             ll_combine_alg=data.get("ll_combine_alg", cls.ll_combine_alg),
+            fused_op_provider=data.get("fused_op_provider", cls.fused_op_provider),
         )
 
 
