@@ -4880,7 +4880,7 @@ class DeepseekV4Model(nn.Module):
         input_embeds: Optional[torch.Tensor] = None,
         pp_proxy_tensors: Optional[PPProxyTensors] = None,
     ) -> Union[torch.Tensor, PPProxyTensors]:
-        if not _is_cuda:
+        if not _is_cuda and not (_is_npu and envs.SGLANG_OPT_DEEPGEMM_MEGA_GATE.get()):
             return self._forward_impl(
                 input_ids, positions, forward_batch, input_embeds, pp_proxy_tensors
             )
@@ -4892,7 +4892,8 @@ class DeepseekV4Model(nn.Module):
                     input_ids, positions, forward_batch, input_embeds, pp_proxy_tensors
                 )
         finally:
-            residual_batch.clear(forward_batch)
+            if _is_cuda:
+                residual_batch.clear(forward_batch)
 
     @torch.no_grad()
     def _forward_impl(

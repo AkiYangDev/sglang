@@ -169,7 +169,7 @@ def configure_arch35_prefill_capacity(
 
 
 def prepare_arch35_workspace(model, device) -> None:
-    """Allocate the resident W4A4 EP buffer before profiling free HBM."""
+    """Allocate resident MegaMoE weights and EP buffers before profiling free HBM."""
     from sglang.srt.hardware_backend.npu.utils import is_npu_arch35
     from sglang.srt.layers.moe.utils import (
         get_moe_a2a_backend,
@@ -181,6 +181,14 @@ def prepare_arch35_workspace(model, device) -> None:
         and get_moe_ascend_ops_config().uses_fused_op
         and is_npu_arch35()
     ):
+        return
+
+    if get_moe_ascend_ops_config().fused_op_provider == "deepgemm":
+        for layer in model.modules():
+            provider = getattr(layer, "_ascend_deepgemm", None)
+            if provider is not None:
+                provider.prepare_shared_expert(layer)
+                provider.get_workspace(torch.device(device), is_draft=False)
         return
 
     group = get_parallel().moe_ep_group.device_group
@@ -544,6 +552,9 @@ def _prepare_inputs_fast(
 def run_mega_moe(
     x: torch.Tensor, config: MoeRunnerConfig, state: _MegaMoEState
 ) -> torch.Tensor:
+    if state.deepgemm is not None:
+        return state.deepgemm.run(x, config, state)
+
     mega_moe, _ = _mega_moe_ops()
 
     from sglang.srt.hardware_backend.npu.quantization.dtype_utils import (
