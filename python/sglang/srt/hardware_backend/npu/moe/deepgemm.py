@@ -6,7 +6,7 @@ Weight packing and tiled execution adapted from randgun/sglang's dsv41-perf-1202
 
 from __future__ import annotations
 
-from functools import lru_cache
+from functools import lru_cache, partial
 from inspect import signature
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -258,41 +258,52 @@ class DeepGemmMegaMoE:
             raise RuntimeError(
                 "DeepGEMM requires packed MXFP4 experts and an MXFP8 shared expert"
             )
-        if x.dtype != torch.bfloat16 or x.shape != (x.shape[0], config.hidden_size):
+        if x.dtype != torch.bfloat16 or x.ndim != 2 or x.size(1) != config.hidden_size:
             raise ValueError("DeepGEMM expects token-major BF16 input")
 
         buffer = self.get_workspace(x.device, layer.is_draft)
-        gate_up = (layer.w13_weight, layer.w13_weight_scale_inv)
-        down = (layer.w2_weight, layer.w2_weight_scale_inv)
-        low_latency = self.allow_low_latency and state.max_rows <= self.decode_capacity
-
-        def run_tile(rows, ids, weights, out):
-            _stage_tile(buffer, rows, ids, weights)
-            self.provider.fp8_fp4_mega_moe(
-                out,
-                gate_up,
-                down,
-                buffer,
-                shared_l1_weights=self.shared.gate_up,
-                shared_l2_weights=self.shared.down,
-                shared_routed_post_scale=self.shared.routed_post_scale,
-                activation_clamp=config.swiglu_limit,
-                low_latency=low_latency,
-            )
-
         if state.max_rows <= self.capacity:
             rows, hidden = x.shape
+            # Even an idle rank must participate in the collective.
             output = x.new_empty((max(rows, 1), hidden))
-            run_tile(x, state.topk_ids, state.topk_weights, output)
+            # Let DeepGEMM select the transport it prepared for small batches.
+            # Hash routes and larger batches require the general Combine path.
+            use_auto = self.allow_low_latency and state.max_rows <= self.decode_capacity
+            self._run_tile(
+                buffer,
+                config,
+                x,
+                state.topk_ids,
+                state.topk_weights,
+                output,
+                low_latency=None if use_auto else False,
+            )
             return output if rows else output[:0]
+
+        run_tile = partial(self._run_tile, buffer, config, low_latency=False)
         return _run_prefill_tiles(x, state, self.capacity, self.cpu_group, run_tile)
+
+    def _run_tile(self, buffer, config, x, ids, weights, out, *, low_latency):
+        layer = config.layer
+        _stage_tile(buffer, x, ids, weights)
+        self.provider.fp8_fp4_mega_moe(
+            out,
+            (layer.w13_weight, layer.w13_weight_scale_inv),
+            (layer.w2_weight, layer.w2_weight_scale_inv),
+            buffer,
+            shared_l1_weights=self.shared.gate_up,
+            shared_l2_weights=self.shared.down,
+            shared_routed_post_scale=self.shared.routed_post_scale,
+            activation_clamp=config.swiglu_limit,
+            low_latency=low_latency,
+        )
 
 
 def _run_prefill_tiles(x, state, capacity, cpu_group, run_tile):
     """Every EP rank serves the longest peer, even after exhausting its own rows."""
     if cpu_group is None or torch.npu.is_current_stream_capturing():
         raise RuntimeError("Tiled MegaMoE requires eager prefill and a TP CPU group")
-    output = torch.empty_like(x, memory_format=torch.contiguous_format)
+    output = x.new_empty(x.shape)
     idle_output = None
     stream = torch.npu.current_stream(x.device)
     for start in range(0, state.max_rows, capacity):
