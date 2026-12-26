@@ -1,0 +1,77 @@
+diff --git a/python/sglang/kernels/ops/speculative/dspark/commit_swa.py b/python/sglang/kernels/ops/speculative/dspark/commit_swa.py
+index e94f61fa9f..df88a5908f 100644
+--- a/python/sglang/kernels/ops/speculative/dspark/commit_swa.py
++++ b/python/sglang/kernels/ops/speculative/dspark/commit_swa.py
+@@ -5,39 +5,44 @@ import triton
+ import triton.language as tl
+ 
+ 
+-@triton.jit
++@triton.jit(do_not_specialize=["BS"])
+ def _committed_swa_locations(
+     LOC,
+     MAP,
+     LENS,
+     OUT,
+-    N: tl.constexpr,
++    BS,
+     WIDTH: tl.constexpr,
+     MAP_SIZE: tl.constexpr,
+     BLOCK: tl.constexpr,
+ ):
+     i = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
+-    length = tl.load(LENS + i // WIDTH, i < N, other=0)
+-    committed = (i < N) & (i % WIDTH < length)
+-    loc = tl.load(LOC + i, committed, other=0).to(tl.int64)
++    row = i // WIDTH
++    in_bounds = row < BS
++    # Load both inputs in parallel. Only committed slots may index the SWA map.
++    length = tl.load(LENS + row, in_bounds, other=0)
++    loc = tl.load(LOC + i, in_bounds, other=0).to(tl.int64)
++    committed = i % WIDTH < length
++    loc = tl.where(committed, loc, 0)
+     # Preserve torch indexing for an unused negative location.
+     loc = tl.where(loc < 0, loc + MAP_SIZE, loc)
+     swa = tl.load(MAP + loc, committed, other=-1).to(tl.int32)
+-    tl.store(OUT + i, swa, i < N)
++    tl.store(OUT + i, swa, in_bounds)
+ 
+ 
+ def committed_swa_locations(cache_loc, full_to_swa_mapping, commit_lens, width):
+     assert cache_loc.numel() == commit_lens.numel() * width
+     out = torch.empty_like(cache_loc, dtype=torch.int32)
+     if cache_loc.numel():
+-        _committed_swa_locations[(triton.cdiv(cache_loc.numel(), 256),)](
++        block = 128
++        _committed_swa_locations[(triton.cdiv(cache_loc.numel(), block),)](
+             cache_loc,
+             full_to_swa_mapping,
+             commit_lens,
+             out,
+-            cache_loc.numel(),
++            commit_lens.numel(),
+             width,
+             full_to_swa_mapping.numel(),
+-            256,
++            block,
+         )
+     return out
+diff --git a/python/sglang/srt/speculative/dspark_components/dspark_verify.py b/python/sglang/srt/speculative/dspark_components/dspark_verify.py
+index d52ae9e5e1..cbf4a4efd4 100644
+--- a/python/sglang/srt/speculative/dspark_components/dspark_verify.py
++++ b/python/sglang/srt/speculative/dspark_components/dspark_verify.py
+@@ -797,10 +797,10 @@ class DsparkVerifyEpilogue:
+             self._scatter_future_relay(forward_batch.req_pool_indices, bs)
+         if not self.folds_static_commit:
+             return
+-        gated_commit_lens = (
+-            torch.minimum(accept_lens, self.verify_lens_buf[:bs].to(torch.int32))
+-            * self.inject_gate_buf
+-        )
++        # Write the minimum directly to int32 to avoid a separate cast on replay.
++        gated_commit_lens = torch.empty_like(accept_lens)
++        torch.minimum(accept_lens, self.verify_lens_buf[:bs], out=gated_commit_lens)
++        gated_commit_lens.mul_(self.inject_gate_buf)
+         if self._draft_folds_static_commit:
+             with draft_model_scope():
+                 self.commit_ctx.draft_model.store_verify_commit(
