@@ -1,0 +1,79 @@
+diff --git a/python/sglang/srt/hardware_backend/npu/dsv4/vision.py b/python/sglang/srt/hardware_backend/npu/dsv4/vision.py
+index 3d7e83c8d5..90175062ae 100644
+--- a/python/sglang/srt/hardware_backend/npu/dsv4/vision.py
++++ b/python/sglang/srt/hardware_backend/npu/dsv4/vision.py
+@@ -41,7 +41,8 @@ MIN_EAGER_SHARD_PATCHES_910C = 52 * 52
+ # lose, while at 70 x 70 they win consistently on both TP4 and TP8.
+ _MIN_PAIR_GRID_PATCHES_910C = 70 * 70
+ 
+-# On TP2/4, queries can be split before it pays to shard K/V.
++# With fused blocks, gathering normalized rows once per block pays off
++# from 48 x 48 on TP2/4/8. Smaller grids need replay to amortize launches.
+ _MIN_QUERY_PATCHES_910C = 48 * 48
+ _NATIVE_ROW_PATCHES_910C = {
+     2: 54 * 54,
+@@ -134,22 +135,14 @@ def _query_shard_targets(sizes: list[int], world_size: int) -> tuple[int, ...]:
+     return (sizes.index(largest),)
+ 
+ 
+-def _can_shard_eagerly(patches, world_size):
+-    # On 910C, gathering the input once per block pays off from 48 x 48
+-    # on TP2/4. Smaller grids need replay to amortize host launch costs.
+-    return patches >= MIN_EAGER_SHARD_PATCHES_910C or (
+-        world_size in (2, 4) and patches >= _MIN_QUERY_PATCHES_910C
+-    )
+-
+-
+ def _can_shard_small_grid(tower, patches, world_size):
+     from sglang.srt.hardware_backend.npu.utils import is_npu_arch22
+ 
+     if world_size not in _QUERY_SHARD_TP_SIZES or not is_npu_arch22():
+         return False
+-    eager = _can_shard_eagerly(patches, world_size)
++    eager = patches >= _MIN_QUERY_PATCHES_910C
+     if tower.fused_blocks is None:
+-        return eager
++        return world_size in (2, 4) and eager
+ 
+     if _uneven_gather() is None:
+         return False
+@@ -267,7 +260,7 @@ class _QueryShard:
+                 self,
+                 x,
+                 grids,
+-                shard_warmup=_can_shard_eagerly(h * w, len(self.lengths)),
++                shard_warmup=h * w >= _MIN_QUERY_PATCHES_910C,
+             )
+         inputs = (
+             runner.eager_inputs(tower, grids, patches.device)
+@@ -433,7 +426,7 @@ def encode_images_parallel(group, model, encode, items, span_sizes):
+         graph_plan = model.vision.graph_runner.plan_shard(
+             group, layout[0][1], model.image_start.device, head_only=small_grid
+         )
+-        if graph_plan is None and not _can_shard_eagerly(patches, group.world_size):
++        if graph_plan is None and patches < _MIN_QUERY_PATCHES_910C:
+             layout = ()
+     plan_matches = _exchange_image_plan(group, model, plan, layout or None, graph_plan)
+     if plan_matches is None:
+diff --git a/test/registered/unit/npu/dsv4/test_dsv41_vision.py b/test/registered/unit/npu/dsv4/test_dsv41_vision.py
+index add64c1570..ce1ff30f17 100644
+--- a/test/registered/unit/npu/dsv4/test_dsv41_vision.py
++++ b/test/registered/unit/npu/dsv4/test_dsv41_vision.py
+@@ -925,7 +925,7 @@ def test_small_image_sharding_respects_eager_and_replay_thresholds(tp):
+         assert not layout([patches, patches], tp)
+ 
+         tower.graph_runner.capacity = 0
+-        minimum = 48 * 48 if tp in (2, 4) else 52 * 52
++        minimum = 48 * 48
+         assert not layout([minimum - 1], tp)
+         assert layout([minimum], tp)
+ 
+@@ -937,6 +937,8 @@ def test_small_image_sharding_respects_eager_and_replay_thresholds(tp):
+         assert not layout([48 * 48], tp)
+         tower.fused_blocks = None
+         assert not layout([patches], tp)
++        tower.can_shard_image = Mock(return_value=True)
++        assert bool(layout([minimum], tp)) == (tp in (2, 4))
+ 
+ 
+ def test_single_image_shard_graph_stays_on_caller_stream():
