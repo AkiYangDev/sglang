@@ -1,0 +1,28 @@
+--- a/managers/schedule_batch.py
++++ b/managers/schedule_batch.py
+@@ -1202,6 +1202,7 @@
+         # NOTE: prefix_len is what has been cached, but we don't cache each decode step
+         self.prefix_lens = self.prefix_lens + running_prefix_lens
+         self.extend_lens = self.extend_lens + [1] * running_bs
++        print("M43_JOIN", self.extend_lens, running_bs, flush=True)
+         self.extend_num_tokens = self.extend_num_tokens + running_bs
+         # TODO (lianmin): Revisit this. It should be seq_len - 1
+         self.extend_logprob_start_lens = (
+--- a/speculative/dflash_worker_v2.py
++++ b/speculative/dflash_worker_v2.py
+@@ -3632,6 +3632,7 @@
+ 
+         if batch.forward_mode.is_extend() or batch.is_extend_in_batch:
+             self._note_non_decode_step()
++            if batch.forward_mode.is_mixed(): print("M43_EXT",batch.extend_lens, flush=True)
+             self._wait_for_fused_hicache_load(batch)
+             # Target prefill: capture DFlash aux hidden states for prompt tokens.
+             batch_output = self.target_worker.forward_batch_generation(
+@@ -4350,6 +4351,7 @@
+             kv_weight_version_record = target_out.kv_weight_version_record
+         logits_output = target_out.logits_output
+         can_run_cuda_graph = target_out.can_run_cuda_graph
++        print("M43_VERIFY",bs,self.block_size,can_run_cuda_graph,flush=True)
+         target_lp = self._target_logits_processor
+         # Deferred vocab shard: the accept reads its argmax only, or its top-k
+         # support (sparse verify), or the gather finishes.
