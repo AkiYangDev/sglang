@@ -1,0 +1,10 @@
+base93 1000 954 1
+both93 1000 970 1
+both92 1000 961 1
+B 2 match True maxerr 1.1920928955078125e-07
+B 1 match True maxerr 2.9802322387695312e-08
+B 4 match True maxerr 1.341104507446289e-07
+B 8 match True maxerr 1.043081283569336e-07
+B 16 match True maxerr 1.341104507446289e-07
+BF16 exact PASS [257, 257, 257, 257, 257, 257, 257, 257]
+BF16 exact PASS [4097, 4096, 1025, 1, 0, 33, 257, 2048]
