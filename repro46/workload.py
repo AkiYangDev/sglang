@@ -41,12 +41,12 @@ async def read_metrics(client, out, label):
 
 
 def metric_deltas(before, after):
-    if before.keys() != after.keys():
-        raise RuntimeError("The set of mixed metric series changed during the run")
+    if before.keys() - after.keys():
+        raise RuntimeError("A previously registered metric disappeared")
     if not before and not after: return {}
     totals = dict.fromkeys(COUNTERS, 0)
     for (name, labels), value in after.items():
-        start = before[name, labels]
+        start = before.get((name, labels), 0)
         if (
             not 0 <= start <= value
             or not float(start).is_integer()

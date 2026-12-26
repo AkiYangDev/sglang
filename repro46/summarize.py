@@ -10,7 +10,7 @@ for case in ["32","cold128"]:
         print("group run  tok/s   mean_TTFT_ms  TPOT_ms   E2E_s    AR%   end_s   last_id  verifies  same_as_A")
     else:
         print("group run  tok/s   long_TTFT_s   gap0_s  gap1-7_s  done0  done1-7  short_end   end_s  last_id")
-    for (key,group,run),rows in sorted(list(data.items())):
+    for (key,group,run),rows in sorted(data.items(),key=lambda x: (["A1","C1","R1","D1","D2","D3"].index(x[0][1]),x[0][2])):
         if key!=case: continue
         ref={r["request"]:r["output_sha256"] for r in data.get((key,"A1",run),[])}
         same=sum(ref.get(r["request"])==r["output_sha256"] for r in rows)
@@ -34,5 +34,5 @@ for case in ["32","cold128"]:
                 return max(float(r["max_gap_s"]) for r in short if (r["rank"]=="0")==local)
             def done(local):
                 return sum(float(r["finish_s"])<first for r in short if (r["rank"]=="0")==local)
-            stop=max(float(r["finish_s"]) for r in short)
+            stop=max(float(r["finish_s"]) for r in short)-min(float(r["start_s"]) for r in rows)
             print(f'{first-float(long["start_s"]):10.2f} {gap(True):10.3f} {gap(False):9.3f} {done(True):6} {done(False):7} {stop:10.3f} {end:9.3f} {last["request"]:>6}')
