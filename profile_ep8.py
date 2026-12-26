@@ -1,0 +1,201 @@
+import os
+from types import SimpleNamespace as NS
+
+import deep_gemm
+import torch
+import torch.distributed as dist
+import torch_npu
+
+print("wheel:", deep_gemm.__file__, deep_gemm.__version__, flush=True)
+
+from sglang.kernels.ops.moe.mega_gate import bf16_mega_gate
+from sglang.srt.hardware_backend.npu.moe import deepgemm as dg
+from sglang.srt.hardware_backend.npu.moe.mega_moe import run_mega_moe
+
+
+def reference(active, owners, route_weights, scale):
+    # Both first projections produce 1. Each expert down projection scales by 2**(-rank).
+    gate = torch.nn.functional.silu(torch.tensor(1.0))
+    down = torch.exp2(-owners.float()).masked_fill(~active, 0)
+    shared = gate.to(torch.float8_e4m3fn).float()
+    if scale is None:
+        weighted = (gate * route_weights).to(torch.float8_e4m3fn).float()
+        routed = (down * weighted).sum(dim=1)
+    else:
+        # Round the routed sum once before scaling, even for scale=1.
+        routed = (down * shared * route_weights).sum(dim=1).bfloat16().float() * scale
+    return (shared + routed).bfloat16()
+
+
+r = int(os.environ["LOCAL_RANK"])
+torch.npu.set_device(r)
+dist.init_process_group("hccl")
+assert dist.get_world_size() == 8
+cpu = dist.new_group(backend="gloo")
+g = NS(
+    device_group=dist.group.WORLD,
+    cpu_group=cpu,
+    world_size=8,
+    rank_in_group=r,
+    ranks=list(range(8)),
+)
+dg.get_parallel = lambda: NS(
+    tp_group=g, moe_ep_group=g, attn_dp_size=8, attn_dp_rank=r, attn_cp_size=1
+)
+dg.get_schedule = lambda: NS(chunked_prefill_size=8192)
+dg.get_exec = lambda: NS(moe=NS(enable_eplb=False, ep_dispatch_algorithm=None))
+dg.is_sbo_enabled = dg.is_tbo_enabled = lambda: False
+buffers = {}
+dg.get_buffer = lambda *a: buffers
+H, M, E, K = 5120, 2304, 384, 6
+
+
+def proj(n, k, shared=False, exp=0):
+    sz = () if shared else (E // 8,)
+    w = torch.zeros((*sz, n, k if shared else k // 2), dtype=torch.uint8, device="npu")
+    w[..., 0] = 56 if shared else 2
+    sf = torch.full((*sz, n, k // 32), 127 + exp, dtype=torch.uint8, device="npu")
+    if shared:
+        return NS(
+            weight=w.view(torch.float8_e4m3fn).T,
+            weight_scale_inv=sf.view(n, k // 64, 2).transpose(0, 1),
+            bias=None,
+        )
+    return w, sf
+
+
+try:
+    torch.manual_seed(1234 + r)
+    x = torch.randn(32, H, device="npu", dtype=torch.bfloat16)
+    w = torch.randn(E, H, device="npu", dtype=torch.bfloat16) * (H**-0.5)
+    weights, ids = bf16_mega_gate(x, w, K, routed_scaling_factor=1.5, ep_rank=r)
+    scores = torch.nn.functional.softplus(x.cpu().float() @ w.cpu().float().T).sqrt()
+    sel = scores.gather(1, ids.cpu())
+    err = (scores.topk(K).values - sel.sort(descending=True).values).abs().max().item()
+    we = (weights.cpu() - 1.5 * sel / sel.sum(-1, keepdim=True)).abs().max().item()
+    print(r, "gate max score and weight errors", err, we, flush=True)
+    assert err < 0.005 and we < 0.002
+    a, b = proj(2 * M, H)
+    c, d = proj(H, M, exp=-r)
+    layer = NS(
+        w13_weight=a,
+        w13_weight_scale_inv=b,
+        w2_weight=c,
+        w2_weight_scale_inv=d,
+        is_draft=False,
+    )
+    cfg = NS(
+        layer=layer,
+        hidden_size=H,
+        intermediate_size_per_partition=M,
+        num_experts=E,
+        top_k=K,
+        activation="silu",
+        gemm1_alpha=None,
+        gemm1_clamp_limit=None,
+        swiglu_limit=10.0,
+    )
+    dg.pack_routed_weights(layer, up_first=False)
+    m = NS(
+        config=NS(model_type="deepseek_v41"),
+        n_shared_experts=1,
+        _shared_expert_tp1=True,
+        is_hash=False,
+        routed_scaling_factor=1.5,
+        routed_scaling_factor_fused_in_topk=False,
+        shared_experts=NS(
+            gate_up_proj=proj(2 * M, H, True), down_proj=proj(H, M, True)
+        ),
+    )
+    provider = dg.DeepGemmMegaMoE(cfg, 8192, 512)
+    provider.configure_layer(m)
+    provider.prepare_shared_expert(m)
+    for rows in ([257] * 8, [4097, 4096, 1025, 1, 0, 33, 257, 2048]):
+        n = rows[r]
+        slots = torch.arange(K)
+        masks = torch.arange(n)[:, None]
+        active = masks.bitwise_and(1 << slots) != 0
+        owners = (masks + slots) % 8
+        ids = (owners * (E // 8)).masked_fill(~active, -1)
+        route = (1 + slots.float()) / 17
+        state = NS(
+            deepgemm=provider,
+            max_rows=max(rows),
+            topk_ids=ids.npu(),
+            topk_weights=route.expand_as(ids).contiguous().npu(),
+        )
+        x = torch.ones((n, H), dtype=torch.bfloat16, device="npu")
+        if max(rows) == 257:
+            x[:, 1:] = torch.randint(
+                -1, 2, (n, H - 1), device="npu", dtype=torch.int32
+            ).bfloat16()
+            state.topk_weights, state.topk_ids = bf16_mega_gate(
+                x, w, K, routed_scaling_factor=1.0, ep_rank=r
+            )
+            logits = x.cpu().float() @ w.cpu().float().T
+            scores = torch.nn.functional.softplus(logits).sqrt()
+            chosen = state.topk_ids.cpu()
+            sel = scores.gather(1, chosen)
+            selected = sel / sel.sum(-1, keepdim=True)
+            err = (
+                (scores.topk(K).values - sel.sort(descending=True).values)
+                .abs()
+                .max()
+                .item()
+            )
+            we = (state.topk_weights.cpu() - selected).abs().max().item()
+            assert err < 1e-5 and we < 1e-5
+            print("linked gate", r, err, we, flush=True)
+            owners = chosen // (E // 8)
+            ref = reference(
+                torch.ones_like(owners, dtype=torch.bool), owners, selected, 1.5
+            )[:, None].expand(n, H)
+        else:
+            ref = reference(active, owners, route, 1.5)[:, None].expand(n, H)
+        y = run_mega_moe(x, cfg, state)
+        torch.testing.assert_close(y.cpu(), ref, rtol=0, atol=0)
+        dist.barrier(group=cpu)
+        if not r:
+            print("BF16 exact PASS", rows, flush=True)
+        if os.environ.get("PROFILE"):
+            phase = "decode" if max(rows) == 257 else "tiled"
+            from contextlib import nullcontext
+
+            prof = torch_npu.profiler
+            trace = (
+                prof.profile(
+                    activities=[prof.ProfilerActivity.CPU, prof.ProfilerActivity.NPU],
+                    experimental_config=prof._ExperimentalConfig(
+                        profiler_level=prof.ProfilerLevel.Level1
+                    ),
+                    on_trace_ready=prof.tensorboard_trace_handler(
+                        "./trace/" + phase + "/rank" + str(r)
+                    ),
+                )
+                if r in (0, 4)
+                else nullcontext()
+            )
+            torch.npu.synchronize()
+            with trace as t:
+                dist.barrier(group=cpu)
+                for step in range(10):
+                    with torch.profiler.record_function(
+                        "PR45_" + phase + "_" + str(step)
+                    ):
+                        if phase == "decode":
+                            state.topk_weights, state.topk_ids = bf16_mega_gate(
+                                x, w, K, routed_scaling_factor=1.0, ep_rank=r
+                            )
+                        y = run_mega_moe(x, cfg, state)
+                    if r in (0, 4):
+                        t.step()
+                torch.npu.synchronize()
+                dist.barrier(group=cpu)
+            torch.testing.assert_close(y.cpu(), ref, rtol=0, atol=0)
+            dist.barrier(group=cpu)
+            if not r:
+                print("PROFILE PASS", phase, flush=True)
+finally:
+    for _, buf in buffers.values():
+        buf.destroy()
+    dist.destroy_process_group()
