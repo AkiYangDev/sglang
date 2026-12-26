@@ -1,0 +1,9 @@
+rank,method,rows,nonfinite,mismatches,max_abs_diff
+0,zero-padded,1406,0,0,0.0
+0,local,1406,0,78,0.0019531
+1,zero-padded,1406,0,0,0.0
+1,local,1406,0,140,0.0004883
+2,zero-padded,1406,0,0,0.0
+2,local,1406,0,87,0.0004883
+3,zero-padded,1407,0,0,0.0
+3,local,1407,0,71,0.0004883
