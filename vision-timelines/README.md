@@ -1,6 +1,6 @@
 # DeepSeek V4.1 image latency on Ascend 910C
 
-[Download the two MindStudio profiles, ten original timelines and all samples](MindStudio-910C.zip)
+[Download the two MindStudio profiles, sixteen original timelines and all samples](MindStudio-910C.zip)
 
 For a 574 × 424 JPEG, **SGLang took 20.04 ms and vLLM Ascend took 32.90 ms** at the median. Across ten inputs the reduction was 22.9–42.0%. This compares two configured vision paths on one device. The cleanup in this revision preserves the algorithms. These numbers do not measure the effect of renaming buffers or adding comments.
 
@@ -27,6 +27,68 @@ Both processes ran separately on the same Ascend 910C logical device with CANN 9
 * [vLLM Ascend d07c071d2f](https://github.com/vllm-project/vllm-ascend/tree/d07c071d2fecd04d62667bf78008c6331f3a1dbf/vllm_ascend/models/deepseek_v41) supplied the vision tower and VL model. [vLLM 9d49a78b23](https://github.com/vllm-project/vllm/tree/9d49a78b231fb8d2a278f59806f1d506927d3a46/vllm/models/deepseek_v41/common) supplied the V4.1 processor and graph helper plus the V4 vision modules. We loaded these files on the installed vLLM 0.34.0 / vLLM Ascend 0.34.0rc2.dev142 runtime, including its `ImageMediaIO`, with up to four parallel image decodes. The harness called `DeepseekV4VLProcessor` and `_process_image_input`. PyTorch 2.13.0 and torch_npu 2.13.0.post1. [Source files and Git blob IDs](vision-sources.csv) identify the exact overlay. This was a vision source update on an existing runtime, so the results include software stack differences.
 
 Pair uses landscape and portrait. Triple repeats landscape after the pair. The square image is 1050 × 1050 and the wide image is 1792 × 896. All multi-image inputs are JPEG. Image hashes, span lengths and output shapes matched across engines. Both launches reproduced their respective [earlier embedding hashes](https://github.com/AkiYangDev/sglang/blob/88a2bb06954f42c2bd558c32da06eb853e07a3fd/vision-path/outputs.csv) for all ten cases. The FP64 cosine values in outputs.csv come from those identical tensor pairs (sg38 and vl38rep). The minimum was 0.99925. Cross-engine outputs differ and this test does not assess answer accuracy.
+
+## Where SGLang saves time
+
+The vLLM processor resizes images with Pillow and prepares patches on the host. SGLang can send decoded RGB bytes to the NPU and resize there. Compare both stages together because work moves across their boundary. The figures below subtract SGLang from vLLM Ascend in ms. Arithmetic means over all 40 samples make the two stages additive before rounding. The first table reports percentiles separately.
+
+| Input | Host preparation saved | Processor return to sync saved | Total saved | Host share |
+| --- | ---: | ---: | ---: | ---: |
+| 574 × 424 JPEG | 7.06 | 5.77 | 12.83 | 55.1% |
+| 424 × 574 JPEG | 7.04 | 5.82 | 12.85 | 54.7% |
+| 574 × 424 PNG | 9.69 | 5.94 | 15.63 | 62.0% |
+| 573 × 424 JPEG | 7.15 | 5.94 | 13.08 | 54.6% |
+| Two small JPEGs | 14.19 | 3.33 | 17.53 | 81.0% |
+| Three small JPEGs | 21.73 | 3.36 | 25.09 | 86.6% |
+| 2400 × 1700 JPEG | 57.16 | 10.65 | 67.81 | 84.3% |
+| 2400 × 1700 PNG | 100.50 | 6.00 | 106.50 | 94.4% |
+| Large + square | 74.22 | 24.59 | 98.81 | 75.1% |
+| Large + portrait + wide | 84.89 | 30.89 | 115.79 | 73.3% |
+
+**What changed in the 32 vision blocks?** The QKV projection and attention run separately on both engines. Between them, SGLang fuses the split and rotary embedding into one task per block. The vLLM Ascend trace shows nine tasks per block (three slices, a pack, two casts, two concatenations and rotary embedding). SGLang also combines two residual additions per block with the following RMS normalizations.
+
+| Kernel group | SGLang tasks | vLLM Ascend tasks | 574 × 424 SGLang / vLLM (ms) | 2400 × 1700 SGLang / vLLM (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| QKV split and RoPE | 32 | 288 | 1.13 / 2.74 | 5.33 / 11.86 |
+| Residual add and RMSNorm | 64 | 128 | 1.10 / 1.87 | 3.57 / 5.82 |
+| Attention (FIA) | 32 | 32 | 6.36 / 6.64 | 140.39 / 140.89 |
+| Gated activation | 32 | 32 | 0.93 / 0.87 | 3.98 / 3.67 |
+
+Each cell is the median of three per-request kernel sums from a separate profile. vLLM Ascend's SwiGLU was faster. Attention was close on large inputs. The two fused groups account for about 2.38 ms less kernel time on the small JPEG and 8.78 ms on the large one. These are nested in the second stage, so adding them to the wall-time savings would double count them.
+
+### Block 16 on the single JPEG
+
+These are matching device views within sg50_single_1 and vl50_single_1. The first pair centers on the same attention call. In the second pair, compare the tasks **between the QKV projection and attention**. The highlighted rotary kernel on vLLM Ascend only performs part of that work. In the last pair, compare the tasks between the output projection and the next MLP projection. Slice Detail gives the selected task only. Use kernel-groups.csv for complete groups. Run `python breakdown.py` after extraction to check the calculations and device screenshots.
+
+**FIA · 1.26 ms**
+
+SGLang
+
+![SGLang · FIA · 1.26 ms](sg50-block.png)
+
+vLLM Ascend
+
+![vLLM Ascend · FIA · 1.26 ms](vl50-block.png)
+
+**QKV + RoPE · 640 µs**
+
+SGLang
+
+![SGLang · QKV + RoPE · 640 µs](sg50-rope.png)
+
+vLLM Ascend
+
+![vLLM Ascend · QKV + RoPE · 640 µs](vl50-rope.png)
+
+**Residual + RMSNorm · 220 µs**
+
+SGLang
+
+![SGLang · Residual + RMSNorm · 220 µs](sg50-norm.png)
+
+vLLM Ascend
+
+![vLLM Ascend · Residual + RMSNorm · 220 µs](vl50-norm.png)
 
 ## Reading the timeline
 
