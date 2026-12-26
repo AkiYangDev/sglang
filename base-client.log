@@ -1,0 +1,396 @@
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 3.26 s
+input throughput: 8546.78 tok/s
+output throughput: 678.52 tok/s
+last_ttft: 0.24 s
+last generation throughput: 814.31 tok/s
+acc_length: 1.90 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 5.24 s
+input throughput: 9267.77 tok/s
+output throughput: 853.55 tok/s
+last_ttft: 0.44 s
+last generation throughput: 677.94 tok/s
+acc_length: 1.88 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 7.13 s
+input throughput: 9778.01 tok/s
+output throughput: 1301.54 tok/s
+last_ttft: 0.84 s
+last generation throughput: 788.75 tok/s
+acc_length: 2.08 
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 3.62 s
+input throughput: 8596.27 tok/s
+output throughput: 605.48 tok/s
+last_ttft: 0.24 s
+last generation throughput: 259.15 tok/s
+acc_length: 2.14 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 4.66 s
+input throughput: 9338.83 tok/s
+output throughput: 969.18 tok/s
+last_ttft: 0.44 s
+last generation throughput: 1071.02 tok/s
+acc_length: 2.12 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 7.37 s
+input throughput: 9781.16 tok/s
+output throughput: 1254.75 tok/s
+last_ttft: 0.84 s
+last generation throughput: 761.81 tok/s
+acc_length: 2.04 
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 3.63 s
+input throughput: 8615.72 tok/s
+output throughput: 603.67 tok/s
+last_ttft: 0.24 s
+last generation throughput: 342.12 tok/s
+acc_length: 2.07 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 5.16 s
+input throughput: 9326.29 tok/s
+output throughput: 868.31 tok/s
+last_ttft: 0.44 s
+last generation throughput: 658.99 tok/s
+acc_length: 1.92 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 7.60 s
+input throughput: 9757.89 tok/s
+output throughput: 1211.53 tok/s
+last_ttft: 0.84 s
+last generation throughput: 784.76 tok/s
+acc_length: 1.95 
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 3.40 s
+input throughput: 8589.67 tok/s
+output throughput: 647.73 tok/s
+last_ttft: 0.24 s
+last generation throughput: 397.93 tok/s
+acc_length: 2.07 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 5.40 s
+input throughput: 9355.17 tok/s
+output throughput: 825.22 tok/s
+last_ttft: 0.44 s
+last generation throughput: 649.50 tok/s
+acc_length: 1.85 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 6.81 s
+input throughput: 9733.59 tok/s
+output throughput: 1371.59 tok/s
+last_ttft: 0.84 s
+last generation throughput: 667.92 tok/s
+acc_length: 2.18 
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 3.75 s
+input throughput: 8653.65 tok/s
+output throughput: 583.28 tok/s
+last_ttft: 0.24 s
+last generation throughput: 359.06 tok/s
+acc_length: 1.85 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 4.30 s
+input throughput: 9360.43 tok/s
+output throughput: 1059.51 tok/s
+last_ttft: 0.44 s
+last generation throughput: 1044.67 tok/s
+acc_length: 2.33 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 7.43 s
+input throughput: 9749.88 tok/s
+output throughput: 1242.41 tok/s
+last_ttft: 0.84 s
+last generation throughput: 826.87 tok/s
+acc_length: 1.98 
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 3.13 s
+input throughput: 8614.74 tok/s
+output throughput: 707.54 tok/s
+last_ttft: 0.24 s
+last generation throughput: 842.95 tok/s
+acc_length: 2.12 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 5.19 s
+input throughput: 9331.42 tok/s
+output throughput: 862.92 tok/s
+last_ttft: 0.44 s
+last generation throughput: 471.71 tok/s
+acc_length: 2.05 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 6.71 s
+input throughput: 9740.30 tok/s
+output throughput: 1395.79 tok/s
+last_ttft: 0.84 s
+last generation throughput: 686.55 tok/s
+acc_length: 2.24 
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 3.51 s
+input throughput: 8623.58 tok/s
+output throughput: 625.05 tok/s
+last_ttft: 0.24 s
+last generation throughput: 197.23 tok/s
+acc_length: 2.04 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 4.98 s
+input throughput: 9288.79 tok/s
+output throughput: 903.38 tok/s
+last_ttft: 0.44 s
+last generation throughput: 509.59 tok/s
+acc_length: 2.01 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 7.48 s
+input throughput: 9735.20 tok/s
+output throughput: 1233.59 tok/s
+last_ttft: 0.84 s
+last generation throughput: 238.62 tok/s
+acc_length: 2.04 
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 2.67 s
+input throughput: 8565.50 tok/s
+output throughput: 843.65 tok/s
+last_ttft: 0.24 s
+last generation throughput: 742.64 tok/s
+acc_length: 2.52 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 5.31 s
+input throughput: 9319.72 tok/s
+output throughput: 841.12 tok/s
+last_ttft: 0.44 s
+last generation throughput: 558.15 tok/s
+acc_length: 1.88 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 7.56 s
+input throughput: 9743.70 tok/s
+output throughput: 1219.12 tok/s
+last_ttft: 0.84 s
+last generation throughput: 772.25 tok/s
+acc_length: 1.97 
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 3.51 s
+input throughput: 8615.86 tok/s
+output throughput: 625.37 tok/s
+last_ttft: 0.24 s
+last generation throughput: 334.82 tok/s
+acc_length: 2.03 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 5.07 s
+input throughput: 9296.10 tok/s
+output throughput: 884.04 tok/s
+last_ttft: 0.44 s
+last generation throughput: 500.07 tok/s
+acc_length: 2.00 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 7.73 s
+input throughput: 9783.24 tok/s
+output throughput: 1188.90 tok/s
+last_ttft: 0.84 s
+last generation throughput: 846.80 tok/s
+acc_length: 1.93 
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 2.99 s
+input throughput: 8628.04 tok/s
+output throughput: 743.46 tok/s
+last_ttft: 0.24 s
+last generation throughput: 606.19 tok/s
+acc_length: 2.51 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 5.07 s
+input throughput: 9334.48 tok/s
+output throughput: 883.93 tok/s
+last_ttft: 0.44 s
+last generation throughput: 741.64 tok/s
+acc_length: 1.97 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 7.94 s
+input throughput: 9763.97 tok/s
+output throughput: 1153.84 tok/s
+last_ttft: 0.84 s
+last generation throughput: 847.59 tok/s
+acc_length: 1.88 
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 3.05 s
+input throughput: 8544.34 tok/s
+output throughput: 728.76 tok/s
+last_ttft: 0.24 s
+last generation throughput: 819.88 tok/s
+acc_length: 2.11 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 5.19 s
+input throughput: 9342.90 tok/s
+output throughput: 862.51 tok/s
+last_ttft: 0.44 s
+last generation throughput: 558.25 tok/s
+acc_length: 2.03 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 7.53 s
+input throughput: 9756.32 tok/s
+output throughput: 1224.59 tok/s
+last_ttft: 0.84 s
+last generation throughput: 781.50 tok/s
+acc_length: 2.02 
+#Input tokens: 2048
+#Output tokens: 2048
+batch size: 8
+input_len: 256
+output_len: 256
+latency: 3.86 s
+input throughput: 8606.99 tok/s
+output throughput: 565.81 tok/s
+last_ttft: 0.24 s
+last generation throughput: 488.67 tok/s
+acc_length: 1.74 
+#Input tokens: 4096
+#Output tokens: 4096
+batch size: 16
+input_len: 256
+output_len: 256
+latency: 4.63 s
+input throughput: 9329.75 tok/s
+output throughput: 977.66 tok/s
+last_ttft: 0.44 s
+last generation throughput: 378.36 tok/s
+acc_length: 2.20 
+#Input tokens: 8192
+#Output tokens: 8192
+batch size: 32
+input_len: 256
+output_len: 256
+latency: 7.41 s
+input throughput: 9740.67 tok/s
+output throughput: 1246.97 tok/s
+last_ttft: 0.84 s
+last generation throughput: 786.16 tok/s
+acc_length: 2.05
