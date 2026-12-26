@@ -1,0 +1,4 @@
+base93 correct 954 hit_limit 1 empty_number 0
+both93 correct 970 hit_limit 1 empty_number 0
+gained 25 lost 9 paired diff (pp) 1.60, approximate 95% CI [0.46, 2.74]
+same numeric output 962 same text 80

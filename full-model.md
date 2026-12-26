@@ -5,11 +5,12 @@ Use one Ascend 950 node with eight 32-core devices, CANN 9.3.0.P250, torch 2.13.
 | Run | SGLang commit | Gate | MoE |
 | --- | --- | --- | --- |
 | cann | `eb5e1dfe32d4a53798f3f066ce9e22d7bae59be3` | Standard | CANN |
+| both | `435cd1a96f1228e8a76ec7303979f5ea79510170` | DeepGEMM MegaGate | DeepGEMM with a shared expert |
 | moe | `368067ad31e39db5ccdbb50fc11a00968b7d415b` | Standard | DeepGEMM with a shared expert |
 
 ### Server
 
-From the matching SGLang checkout in an environment with its dependencies installed, choose `RUN=cann` or `RUN=moe`. The linked `compare.py` is independent of the checkout.
+From the matching SGLang checkout in an environment with its dependencies installed, choose `RUN=cann`, `RUN=moe` or `RUN=both`. The linked `compare.py` is independent of the checkout.
 
 ```bash
 export PYTHONPATH="$PWD/python:${PYTHONPATH:-}"
@@ -22,9 +23,10 @@ mkdir -p "$CANNBOTDSL_CACHE_DIR"
 export SGLANG_OPT_DEEPGEMM_MEGA_GATE=0
 case "$RUN" in
   cann) cfg='{"prefill":"fused_op","decode":"fused_op"}' ;;
-  moe) cfg='{"prefill":"fused_op","decode":"fused_op","fused_op_provider":"deepgemm"}' ;;
+  moe|both) cfg='{"prefill":"fused_op","decode":"fused_op","fused_op_provider":"deepgemm"}' ;;
   *) exit 2 ;;
 esac
+if [[ "$RUN" == both ]]; then export SGLANG_OPT_DEEPGEMM_MEGA_GATE=1; fi
 python3 -m sglang.launch_server \
   --model-path "$MODEL_PATH" --served-model-name dsv41 --device npu \
   --tp-size 8 --ep-size 8 --attn-dp-size 8 --language-model-only \
@@ -52,3 +54,20 @@ Each call to `/generate` carries 16 sequences. The timed run uses one warmup bat
 [Download rank 0 traces](ascend950-full-model-368067ad.zip). In MindStudio Insight import each `ASCEND_PROFILER_OUTPUT` directory. Open Operator for counts and Timeline to locate the ten `step[DECODE bs=2]` markers. Each screenshot shows the chart and operator table for that run.
 
 [Before](AB61681cann.png) · [After](AB61681moe.png) · [Before client output](bench-cann.log) · [After client output](bench-moe.log)
+
+### Paired task check
+
+The input is a fixed 1,000-example GSM8K 8-shot JSONL subset. Each line has a `conversations` array with a human prompt (including exemplars and chat delimiters) and a reference GPT answer. The uncompressed SHA-256 is `f3fff0327e912b3a63ce8bcbd4a4a6c39b4dee30851171d7a8ce288c6f2ffb2a`. The dataset and generated texts are excluded from the attachments. Use a clean output directory for a new run. The client resumes by row index if interrupted.
+
+Run the following commands from the client directory, restarting the server with the matching checkout between runs.
+
+```bash
+gzip -c gsm8k_8shot_formal.jsonl > gsm8k.jsonl.gz
+# RUN=cann on the parent
+python3 gsm8k.py base93
+# RUN=both on the PR
+python3 gsm8k.py both93
+python3 paired.py both93
+```
+
+The client uses 16 concurrent greedy requests with a 512-token cap. It compares the last number in each response to the reference after removing commas. A response without a number counts as incorrect. The paired interval uses the sample standard error of the per-question differences. The 48-sequence throughput check uses separate inputs and does not contribute to the task score.
