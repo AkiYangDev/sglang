@@ -1,0 +1,152 @@
+{
+  "sg8_single_0": {
+    "wall": 17.69344,
+    "fia": [
+      32,
+      1.938253
+    ],
+    "comm": []
+  },
+  "sg8_single_1": {
+    "wall": 15.76537,
+    "fia": [
+      32,
+      1.940381
+    ],
+    "comm": []
+  },
+  "sg8_single_2": {
+    "wall": 18.46505,
+    "fia": [
+      32,
+      1.939255
+    ],
+    "comm": []
+  },
+  "sg8_triple_0": {
+    "wall": 16.43516,
+    "fia": [
+      32,
+      1.935082
+    ],
+    "comm": [
+      [
+        "hcom_broadcast_AicpuKernel",
+        3,
+        0.325326
+      ]
+    ]
+  },
+  "sg8_triple_1": {
+    "wall": 21.9619,
+    "fia": [
+      32,
+      1.937485
+    ],
+    "comm": [
+      [
+        "hcom_broadcast_AicpuKernel",
+        3,
+        0.324855
+      ]
+    ]
+  },
+  "sg8_triple_2": {
+    "wall": 16.58807,
+    "fia": [
+      32,
+      1.930406
+    ],
+    "comm": [
+      [
+        "hcom_broadcast_AicpuKernel",
+        3,
+        0.29139
+      ]
+    ]
+  },
+  "sg8_large_0": {
+    "wall": 33.7218,
+    "fia": [
+      32,
+      6.800413
+    ],
+    "comm": [
+      [
+        "hcom_alltoallv_AicpuKernel",
+        32,
+        2.28098
+      ]
+    ]
+  },
+  "sg8_large_1": {
+    "wall": 36.87468,
+    "fia": [
+      32,
+      6.805148
+    ],
+    "comm": [
+      [
+        "hcom_alltoallv_AicpuKernel",
+        32,
+        2.707171
+      ]
+    ]
+  },
+  "sg8_large_2": {
+    "wall": 35.4428,
+    "fia": [
+      32,
+      6.79436
+    ],
+    "comm": [
+      [
+        "hcom_alltoallv_AicpuKernel",
+        32,
+        2.60417
+      ]
+    ]
+  },
+  "sg8_mixed_0": {
+    "wall": 96.74982,
+    "fia": [
+      32,
+      43.521503
+    ],
+    "comm": [
+      [
+        "hcom_broadcast_AicpuKernel",
+        3,
+        0.257021
+      ]
+    ]
+  },
+  "sg8_mixed_1": {
+    "wall": 132.63207,
+    "fia": [
+      32,
+      43.493983
+    ],
+    "comm": [
+      [
+        "hcom_broadcast_AicpuKernel",
+        3,
+        0.256886
+      ]
+    ]
+  },
+  "sg8_mixed_2": {
+    "wall": 107.85834,
+    "fia": [
+      32,
+      43.500696
+    ],
+    "comm": [
+      [
+        "hcom_broadcast_AicpuKernel",
+        3,
+        0.257676
+      ]
+    ]
+  }
+}
