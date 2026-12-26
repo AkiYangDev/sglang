@@ -1,0 +1,9 @@
+899 seconds 10.2227 output tok/s 50.08 cached 0
+900 seconds 3.1236 output tok/s 655.64 cached 0
+901 seconds 3.0526 output tok/s 670.9 cached 0
+902 seconds 2.8684 output tok/s 713.99 cached 0
+median output tok/s 670.8966020410929
+200 Start profiling.
+
+912 seconds 19.0083 output tok/s 53.87 cached 0
+status=0
