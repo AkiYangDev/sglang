@@ -54,7 +54,7 @@ cat >tent.json <<EOF
 EOF
 ulimit -c 0
 exec python3 -m sglang.launch_server --model-path /weights --served-model-name dsv4 --host "$ip" \
- --disaggregation-mode "$role" --disaggregation-transfer-backend mooncake --nccl-port 32157 \
+ --disaggregation-mode "$role" --disaggregation-transfer-backend mooncake \
  --tp-size 8 --attn-dp-size 8 --enable-dp-lm-head --tokenizer-worker-num 8 \
  --device npu --page-size 128 --trust-remote-code --attention-backend dsv4 --language-model-only \
  --load-balance-method round_robin --swa-prefix-tails "$tails" --context-length 135168 --mem-fraction-static "$frac" --kv-cache-dtype auto \
