@@ -1,0 +1,1667 @@
+{
+  "sg97_single_0": {
+    "wall": 15.59707,
+    "busy": 8.705608,
+    "count": 470,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        2.848358
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        1.932941
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        1.685886
+      ],
+      "_split_rotary_kernel": [
+        32,
+        0.453471
+      ],
+      "_scale_kernel": [
+        64,
+        0.427798
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        65,
+        0.375539
+      ],
+      "_add_square_kernel": [
+        64,
+        0.3625
+      ],
+      "_silu_mul_kernel": [
+        32,
+        0.357301
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        8,
+        0.048777
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        6,
+        0.03782
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        4,
+        0.027017
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        6,
+        0.026772999999999998
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        6,
+        0.021344
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        2,
+        0.017638
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        3,
+        0.010539
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.009156
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        2,
+        0.008738
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        2,
+        0.008698000000000001
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        2,
+        0.008593
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        2,
+        0.007711
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        1,
+        0.005709
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        1,
+        0.005524
+      ],
+      "aclnnDivs_Muls_Muls": [
+        1,
+        0.005506
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        1,
+        0.005062
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        1,
+        0.004167
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        1,
+        0.003042
+      ]
+    }
+  },
+  "sg97_single_1": {
+    "wall": 15.60124,
+    "busy": 8.759581,
+    "count": 470,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        2.842525
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        1.938141
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        1.693993
+      ],
+      "_split_rotary_kernel": [
+        32,
+        0.48409399999999997
+      ],
+      "_scale_kernel": [
+        64,
+        0.428962
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        65,
+        0.383051
+      ],
+      "_add_square_kernel": [
+        64,
+        0.369562
+      ],
+      "_silu_mul_kernel": [
+        32,
+        0.355602
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        8,
+        0.049312
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        6,
+        0.0372
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        6,
+        0.028142
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        4,
+        0.026255
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        6,
+        0.020669
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        2,
+        0.017727
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        3,
+        0.011351
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        2,
+        0.010023
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        2,
+        0.009163
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.008823
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        2,
+        0.008241
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        2,
+        0.008223
+      ],
+      "aclnnDivs_Muls_Muls": [
+        1,
+        0.006298
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        1,
+        0.006123
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        1,
+        0.005375
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        1,
+        0.004412
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        1,
+        0.003714
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        1,
+        0.0026
+      ]
+    }
+  },
+  "sg97_single_2": {
+    "wall": 17.019,
+    "busy": 8.703871,
+    "count": 470,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        2.845275
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        1.93251
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        1.693407
+      ],
+      "_split_rotary_kernel": [
+        32,
+        0.464034
+      ],
+      "_scale_kernel": [
+        64,
+        0.430061
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        65,
+        0.366161
+      ],
+      "_add_square_kernel": [
+        64,
+        0.355834
+      ],
+      "_silu_mul_kernel": [
+        32,
+        0.353345
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        8,
+        0.05017
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        6,
+        0.036726
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        6,
+        0.027323999999999998
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        4,
+        0.025926
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        6,
+        0.021053
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        2,
+        0.017821999999999998
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        3,
+        0.011542
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        2,
+        0.00924
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        2,
+        0.009132000000000001
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        2,
+        0.009059000000000001
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.008342
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        2,
+        0.007976
+      ],
+      "aclnnDivs_Muls_Muls": [
+        1,
+        0.006361
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        1,
+        0.006034
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        1,
+        0.005444
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        1,
+        0.004573
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        1,
+        0.003899
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        1,
+        0.002621
+      ]
+    }
+  },
+  "sg97_pair_0": {
+    "wall": 20.29818,
+    "busy": 15.326049,
+    "count": 589,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        5.098953
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        3.415987
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        69,
+        3.013722
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        130,
+        0.7222459999999999
+      ],
+      "_split_rotary_kernel": [
+        32,
+        0.697723
+      ],
+      "_scale_kernel": [
+        64,
+        0.659319
+      ],
+      "_silu_mul_kernel": [
+        32,
+        0.600193
+      ],
+      "_add_square_kernel": [
+        64,
+        0.596379
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        16,
+        0.097686
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        12,
+        0.074176
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        8,
+        0.052992
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        12,
+        0.051568
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        12,
+        0.042147000000000004
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        4,
+        0.035009
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        6,
+        0.027803
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        6,
+        0.019659
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        4,
+        0.016708
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        2,
+        0.016388
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        4,
+        0.016355
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        4,
+        0.016212999999999998
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        2,
+        0.012068
+      ],
+      "aclnnDivs_Muls_Muls": [
+        2,
+        0.011796000000000001
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        2,
+        0.010086
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        2,
+        0.008194
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        2,
+        0.00813
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        2,
+        0.004549
+      ]
+    }
+  },
+  "sg97_pair_1": {
+    "wall": 20.00769,
+    "busy": 15.345432,
+    "count": 589,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        5.104374
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        3.4180989999999998
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        69,
+        3.024076
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        130,
+        0.726502
+      ],
+      "_split_rotary_kernel": [
+        32,
+        0.690779
+      ],
+      "_scale_kernel": [
+        64,
+        0.664468
+      ],
+      "_silu_mul_kernel": [
+        32,
+        0.610496
+      ],
+      "_add_square_kernel": [
+        64,
+        0.592751
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        16,
+        0.098438
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        12,
+        0.071179
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        12,
+        0.050105
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        8,
+        0.050043000000000004
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        12,
+        0.042003
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        4,
+        0.034606
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        6,
+        0.027261999999999998
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        6,
+        0.019476
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        2,
+        0.017341
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        4,
+        0.016574
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        4,
+        0.016122
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        4,
+        0.01594
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        2,
+        0.013078
+      ],
+      "aclnnDivs_Muls_Muls": [
+        2,
+        0.010738000000000001
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        2,
+        0.009984
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        2,
+        0.008622000000000001
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        2,
+        0.007991999999999999
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        2,
+        0.004384
+      ]
+    }
+  },
+  "sg97_pair_2": {
+    "wall": 19.69179,
+    "busy": 15.320584,
+    "count": 589,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        5.103168
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        3.415211
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        69,
+        3.016884
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        130,
+        0.721881
+      ],
+      "_split_rotary_kernel": [
+        32,
+        0.697084
+      ],
+      "_scale_kernel": [
+        64,
+        0.669268
+      ],
+      "_silu_mul_kernel": [
+        32,
+        0.601564
+      ],
+      "_add_square_kernel": [
+        64,
+        0.581432
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        16,
+        0.096886
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        12,
+        0.070352
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        8,
+        0.051019
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        12,
+        0.050833
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        12,
+        0.042074
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        4,
+        0.034365
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        6,
+        0.027321
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        6,
+        0.020426
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        2,
+        0.016988
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        4,
+        0.016636
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        4,
+        0.0165
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        4,
+        0.015986
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        2,
+        0.012657
+      ],
+      "aclnnDivs_Muls_Muls": [
+        2,
+        0.011165999999999999
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        2,
+        0.009617
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        2,
+        0.008594000000000001
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        2,
+        0.007842
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        2,
+        0.00483
+      ]
+    }
+  },
+  "sg97_triple_0": {
+    "wall": 27.99463,
+    "busy": 22.167305,
+    "count": 706,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        7.501399
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        5.089687
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        71,
+        4.148431
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        195,
+        1.09139
+      ],
+      "_split_rotary_kernel": [
+        32,
+        1.013609
+      ],
+      "_silu_mul_kernel": [
+        32,
+        0.891629
+      ],
+      "_scale_kernel": [
+        64,
+        0.851967
+      ],
+      "_add_square_kernel": [
+        64,
+        0.825413
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        24,
+        0.145316
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        18,
+        0.107925
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        18,
+        0.074113
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        12,
+        0.072188
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        18,
+        0.061947
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        6,
+        0.050029000000000004
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        8,
+        0.03793
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        9,
+        0.029437
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        3,
+        0.025276
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        6,
+        0.025269
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        6,
+        0.024241
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        6,
+        0.023998
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        3,
+        0.018550999999999998
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        3,
+        0.014616
+      ],
+      "aclnnDivs_Muls_Muls": [
+        3,
+        0.014442
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        3,
+        0.01196
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.010546
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        3,
+        0.005996
+      ]
+    }
+  },
+  "sg97_triple_1": {
+    "wall": 27.5063,
+    "busy": 22.166795,
+    "count": 706,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        7.508776
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        5.099617
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        71,
+        4.162916
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        195,
+        1.094717
+      ],
+      "_split_rotary_kernel": [
+        32,
+        1.005656
+      ],
+      "_silu_mul_kernel": [
+        32,
+        0.890366
+      ],
+      "_scale_kernel": [
+        64,
+        0.8561570000000001
+      ],
+      "_add_square_kernel": [
+        64,
+        0.795368
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        24,
+        0.14374800000000001
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        18,
+        0.108194
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        18,
+        0.073057
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        12,
+        0.071613
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        18,
+        0.062898
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        6,
+        0.050847
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        8,
+        0.037178
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        9,
+        0.029998
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        3,
+        0.026202
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        6,
+        0.024969
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        6,
+        0.024159
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        6,
+        0.022942999999999998
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        3,
+        0.019537
+      ],
+      "aclnnDivs_Muls_Muls": [
+        3,
+        0.014551
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        3,
+        0.014179
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        3,
+        0.012355999999999999
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.011066
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        3,
+        0.005727
+      ]
+    }
+  },
+  "sg97_triple_2": {
+    "wall": 27.39389,
+    "busy": 22.20173,
+    "count": 706,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        7.503158
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        5.10514
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        71,
+        4.153177
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        195,
+        1.093426
+      ],
+      "_split_rotary_kernel": [
+        32,
+        1.015896
+      ],
+      "_silu_mul_kernel": [
+        32,
+        0.895344
+      ],
+      "_scale_kernel": [
+        64,
+        0.852333
+      ],
+      "_add_square_kernel": [
+        64,
+        0.83428
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        24,
+        0.14195
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        18,
+        0.107016
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        12,
+        0.075686
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        18,
+        0.071634
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        18,
+        0.061278
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        6,
+        0.051339
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        8,
+        0.035975
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        9,
+        0.029003
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        3,
+        0.02632
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        6,
+        0.024755
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        6,
+        0.023965
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        6,
+        0.022219
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        3,
+        0.018408
+      ],
+      "aclnnDivs_Muls_Muls": [
+        3,
+        0.015323
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        3,
+        0.014083
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        3,
+        0.012858999999999999
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.01057
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        3,
+        0.006593
+      ]
+    }
+  },
+  "sg97_large_0": {
+    "wall": 85.75878,
+    "busy": 73.128578,
+    "count": 489,
+    "ops": {
+      "FusedInferAttentionScore": [
+        32,
+        44.12329
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        13.499339
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        7.255129
+      ],
+      "_split_rotary_kernel": [
+        32,
+        1.8523370000000001
+      ],
+      "_silu_mul_kernel": [
+        32,
+        1.799706
+      ],
+      "_scale_kernel": [
+        64,
+        1.3700430000000001
+      ],
+      "_add_square_kernel": [
+        64,
+        1.364189
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        65,
+        0.929743
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        14,
+        0.29738
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        12,
+        0.198973
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        12,
+        0.09612
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        4,
+        0.060837
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        6,
+        0.055823
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        2,
+        0.048026
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.026837
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        3,
+        0.022188
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        2,
+        0.019936
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        2,
+        0.018572
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        2,
+        0.018417000000000003
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        2,
+        0.018212
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        2,
+        0.016154
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        1,
+        0.013082
+      ],
+      "aclnnDivs_Muls_Muls": [
+        1,
+        0.008664
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        1,
+        0.008218
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        1,
+        0.004244
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        1,
+        0.003119
+      ]
+    }
+  },
+  "sg97_large_1": {
+    "wall": 89.57843,
+    "busy": 77.766999,
+    "count": 489,
+    "ops": {
+      "FusedInferAttentionScore": [
+        32,
+        47.155663
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        14.509146
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        7.775499
+      ],
+      "_split_rotary_kernel": [
+        32,
+        1.854271
+      ],
+      "_silu_mul_kernel": [
+        32,
+        1.847523
+      ],
+      "_scale_kernel": [
+        64,
+        1.371712
+      ],
+      "_add_square_kernel": [
+        64,
+        1.3667070000000001
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        65,
+        0.942752
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        14,
+        0.299617
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        12,
+        0.197466
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        12,
+        0.095719
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        4,
+        0.060913
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        6,
+        0.058675
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        2,
+        0.048618
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.030925
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        3,
+        0.022614000000000002
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        2,
+        0.019305
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        2,
+        0.018733
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        2,
+        0.018729
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        2,
+        0.018482
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        2,
+        0.016149
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        1,
+        0.013185
+      ],
+      "aclnnDivs_Muls_Muls": [
+        1,
+        0.009257
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        1,
+        0.008407
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        1,
+        0.004175
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        1,
+        0.002757
+      ]
+    }
+  },
+  "sg97_large_2": {
+    "wall": 89.55139,
+    "busy": 77.405302,
+    "count": 489,
+    "ops": {
+      "FusedInferAttentionScore": [
+        32,
+        46.883827
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        14.447666
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        7.741632
+      ],
+      "_split_rotary_kernel": [
+        32,
+        1.863184
+      ],
+      "_silu_mul_kernel": [
+        32,
+        1.851785
+      ],
+      "_add_square_kernel": [
+        64,
+        1.373382
+      ],
+      "_scale_kernel": [
+        64,
+        1.371004
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        65,
+        0.929164
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        14,
+        0.299333
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        12,
+        0.197544
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        12,
+        0.095676
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        4,
+        0.061005000000000004
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        6,
+        0.057475
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        2,
+        0.050194
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.031016
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        3,
+        0.023107
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        2,
+        0.018971000000000002
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        2,
+        0.01848
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        2,
+        0.018414
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        2,
+        0.017987
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        2,
+        0.017159
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        1,
+        0.013117
+      ],
+      "aclnnDivs_Muls_Muls": [
+        1,
+        0.009152
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        1,
+        0.007909
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        1,
+        0.004353
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        1,
+        0.002766
+      ]
+    }
+  },
+  "sg97_mixed_0": {
+    "wall": 169.74617,
+    "busy": 150.637575,
+    "count": 1397,
+    "ops": {
+      "FusedInferAttentionScore": [
+        96,
+        86.175858
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        192,
+        30.400982
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        201,
+        16.447597
+      ],
+      "_split_rotary_kernel": [
+        96,
+        4.07489
+      ],
+      "_silu_mul_kernel": [
+        96,
+        3.903716
+      ],
+      "_scale_kernel": [
+        192,
+        3.101861
+      ],
+      "_add_square_kernel": [
+        192,
+        3.037233
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        195,
+        2.26249
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        4,
+        1.3526559999999999
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        22,
+        0.39537
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        18,
+        0.246943
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        16,
+        0.146942
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        10,
+        0.131747
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        6,
+        0.120551
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        18,
+        0.118897
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        3,
+        0.064471
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        4,
+        0.045976
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        7,
+        0.040659
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        6,
+        0.038017999999999996
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        4,
+        0.037433
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        4,
+        0.036921
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        3,
+        0.031575
+      ],
+      "aclnnDivs_Muls_Muls": [
+        3,
+        0.025407
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        3,
+        0.021528
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.012074000000000001
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        3,
+        0.0083
+      ]
+    }
+  },
+  "sg97_mixed_1": {
+    "wall": 170.08741,
+    "busy": 151.246547,
+    "count": 1397,
+    "ops": {
+      "FusedInferAttentionScore": [
+        96,
+        86.545462
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        192,
+        30.486629999999998
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        201,
+        16.532409
+      ],
+      "_split_rotary_kernel": [
+        96,
+        4.092402
+      ],
+      "_silu_mul_kernel": [
+        96,
+        3.939875
+      ],
+      "_scale_kernel": [
+        192,
+        3.103757
+      ],
+      "_add_square_kernel": [
+        192,
+        3.0398
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        195,
+        2.277924
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        22,
+        0.352632
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        18,
+        0.245681
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        16,
+        0.128314
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        10,
+        0.121022
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        6,
+        0.120792
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        18,
+        0.119297
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        3,
+        0.063482
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        4,
+        0.059455
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        7,
+        0.039967
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        6,
+        0.039805
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        4,
+        0.035416
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        3,
+        0.032645
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        4,
+        0.030618
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        4,
+        0.029128
+      ],
+      "aclnnDivs_Muls_Muls": [
+        3,
+        0.026293999999999998
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        3,
+        0.020997
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.012985
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        3,
+        0.008355
+      ]
+    }
+  },
+  "sg97_mixed_2": {
+    "wall": 170.19605,
+    "busy": 151.372695,
+    "count": 1397,
+    "ops": {
+      "FusedInferAttentionScore": [
+        96,
+        86.532862
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        192,
+        30.614337
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        201,
+        16.545187
+      ],
+      "_split_rotary_kernel": [
+        96,
+        4.085628
+      ],
+      "_silu_mul_kernel": [
+        96,
+        3.92354
+      ],
+      "_scale_kernel": [
+        192,
+        3.119874
+      ],
+      "_add_square_kernel": [
+        192,
+        3.029814
+      ],
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": [
+        195,
+        2.284287
+      ],
+      "aclnnIndexSelect_GatherV2AiCore_GatherV2": [
+        22,
+        0.38743299999999997
+      ],
+      "aclnnAddcmul_AddcmulAiCore_Addcmul": [
+        18,
+        0.246679
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        16,
+        0.145045
+      ],
+      "aclnnAddcmul_CastAiCore_Cast": [
+        18,
+        0.125517
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        6,
+        0.120551
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        10,
+        0.119994
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        3,
+        0.065737
+      ],
+      "aclnnAdds_AddAiCore_Add": [
+        7,
+        0.04211
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        6,
+        0.040494
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        4,
+        0.036731
+      ],
+      "aclnnPowTensorScalar_SquareAiCore_Square": [
+        3,
+        0.031996
+      ],
+      "aclnnClamp_ClipByValueV2AiCore_ClipByValueV2": [
+        4,
+        0.031285
+      ],
+      "aclnnRightShift_RightShiftAiCore_RightShift": [
+        4,
+        0.03081
+      ],
+      "aclnnMul_CastAiCore_Cast": [
+        4,
+        0.029615000000000002
+      ],
+      "aclnnDivs_Muls_Muls": [
+        3,
+        0.024857
+      ],
+      "aclnnSubs_SubAiCore_Sub": [
+        3,
+        0.021117
+      ],
+      "aclnnCat_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.013461
+      ],
+      "aclnnRsqrt_RsqrtAiCore_Rsqrt": [
+        3,
+        0.008696
+      ]
+    }
+  }
+}

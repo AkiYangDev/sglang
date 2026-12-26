@@ -1,0 +1,1307 @@
+{
+  "vlnew_single_0": {
+    "wall": 33.76242,
+    "busy": 9.393515,
+    "count": 634,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        2.85427
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        1.933728
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        1.68715
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        67,
+        0.435098
+      ],
+      "SwiGlu": [
+        32,
+        0.419309
+      ],
+      "RmsNorm": [
+        65,
+        0.410703
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        0.337987
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        0.316015
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.293802
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.282912
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.205842
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.13972299999999999
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        4,
+        0.014929
+      ],
+      "aclnnIm2col_Im2col_Im2col": [
+        1,
+        0.012949
+      ],
+      "aclnnConstantPadNd_TransposeAiCore_Transpose": [
+        1,
+        0.010334
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        4,
+        0.00988
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.008578
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        4,
+        0.007273
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.006769000000000001
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        1,
+        0.006264
+      ]
+    }
+  },
+  "vlnew_single_1": {
+    "wall": 35.97945,
+    "busy": 9.417539,
+    "count": 634,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        2.85308
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        1.9374419999999999
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        1.690197
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        67,
+        0.438909
+      ],
+      "SwiGlu": [
+        32,
+        0.41641
+      ],
+      "RmsNorm": [
+        65,
+        0.413052
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        0.332352
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        0.33223199999999997
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.290009
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.287872
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.20827299999999999
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.13956
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        4,
+        0.01495
+      ],
+      "aclnnIm2col_Im2col_Im2col": [
+        1,
+        0.012874
+      ],
+      "aclnnConstantPadNd_TransposeAiCore_Transpose": [
+        1,
+        0.011001
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        4,
+        0.009712
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.009078
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        4,
+        0.007408
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.006694
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        1,
+        0.006434
+      ]
+    }
+  },
+  "vlnew_single_2": {
+    "wall": 33.63331,
+    "busy": 9.408762,
+    "count": 634,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        2.853164
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        1.939558
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        1.682675
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        67,
+        0.429626
+      ],
+      "SwiGlu": [
+        32,
+        0.41781
+      ],
+      "RmsNorm": [
+        65,
+        0.412815
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        0.339065
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        0.337926
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.292432
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.279986
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.205734
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.140119
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        4,
+        0.015058
+      ],
+      "aclnnIm2col_Im2col_Im2col": [
+        1,
+        0.01305
+      ],
+      "aclnnConstantPadNd_TransposeAiCore_Transpose": [
+        1,
+        0.010435
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        4,
+        0.009933
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.008932
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.007167
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        4,
+        0.006955
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        1,
+        0.006322
+      ]
+    }
+  },
+  "vlnew_pair_0": {
+    "wall": 43.72302,
+    "busy": 15.645595,
+    "count": 652,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        5.106353
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        3.4206440000000002
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        3.005122
+      ],
+      "SwiGlu": [
+        32,
+        0.6601549999999999
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        70,
+        0.646044
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        0.5343600000000001
+      ],
+      "RmsNorm": [
+        65,
+        0.513718
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        0.497911
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.361808
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.276274
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.275439
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.225237
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        8,
+        0.029141
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        8,
+        0.018481
+      ],
+      "aclnnIndex_IndexAiCore_Index": [
+        1,
+        0.014323
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        8,
+        0.013808
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.013183
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        6,
+        0.012887000000000001
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        1,
+        0.011711
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        1,
+        0.008996
+      ]
+    }
+  },
+  "vlnew_pair_1": {
+    "wall": 46.4169,
+    "busy": 15.636847,
+    "count": 652,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        5.104521
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        3.413002
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        3.003108
+      ],
+      "SwiGlu": [
+        32,
+        0.662534
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        70,
+        0.643861
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        0.528772
+      ],
+      "RmsNorm": [
+        65,
+        0.522078
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        0.49933099999999997
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.360332
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.278153
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.276231
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.224974
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        8,
+        0.028079
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        8,
+        0.018914
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        8,
+        0.013900000000000001
+      ],
+      "aclnnIndex_IndexAiCore_Index": [
+        1,
+        0.013411
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.012823
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        6,
+        0.0127
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        1,
+        0.01119
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        1,
+        0.008933
+      ]
+    }
+  },
+  "vlnew_pair_2": {
+    "wall": 43.98812,
+    "busy": 15.622568,
+    "count": 652,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        5.10551
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        3.4172190000000002
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        3.007093
+      ],
+      "SwiGlu": [
+        32,
+        0.660427
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        70,
+        0.653695
+      ],
+      "RmsNorm": [
+        65,
+        0.513196
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        0.510647
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        0.496024
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.361091
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.278384
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.274445
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.223107
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        8,
+        0.029734
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        8,
+        0.01787
+      ],
+      "aclnnIndex_IndexAiCore_Index": [
+        1,
+        0.01405
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        8,
+        0.013167
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.012926
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        6,
+        0.012108
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        1,
+        0.011965
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        1,
+        0.00991
+      ]
+    }
+  },
+  "vlnew_triple_0": {
+    "wall": 59.5072,
+    "busy": 22.114021,
+    "count": 670,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        7.510974
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        5.091384
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        4.110174
+      ],
+      "SwiGlu": [
+        32,
+        0.911958
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        73,
+        0.895446
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        0.68492
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        0.668244
+      ],
+      "RmsNorm": [
+        65,
+        0.664851
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.456464
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.379057
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.28780100000000003
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.282923
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        12,
+        0.042579
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        12,
+        0.027082000000000002
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        12,
+        0.020016
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        9,
+        0.018534
+      ],
+      "aclnnIndex_IndexAiCore_Index": [
+        1,
+        0.017484
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.016855
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        1,
+        0.015593
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        1,
+        0.011682
+      ]
+    }
+  },
+  "vlnew_triple_1": {
+    "wall": 58.6021,
+    "busy": 22.072547,
+    "count": 670,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        7.505892
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        5.079555
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        4.114797
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        73,
+        0.910107
+      ],
+      "SwiGlu": [
+        32,
+        0.908118
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        0.688601
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        0.669323
+      ],
+      "RmsNorm": [
+        65,
+        0.619988
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.445997
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.375703
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.29209999999999997
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.29112
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        12,
+        0.043407
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        12,
+        0.027553
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        12,
+        0.019722
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        9,
+        0.018855
+      ],
+      "aclnnIndex_IndexAiCore_Index": [
+        1,
+        0.017627
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.017096
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        1,
+        0.015132
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        1,
+        0.011854
+      ]
+    }
+  },
+  "vlnew_triple_2": {
+    "wall": 61.08676,
+    "busy": 22.011843,
+    "count": 670,
+    "ops": {
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        7.500093
+      ],
+      "FusedInferAttentionScore": [
+        32,
+        5.078325
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        4.111865
+      ],
+      "SwiGlu": [
+        32,
+        0.914225
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        73,
+        0.891344
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        0.68075
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        0.679158
+      ],
+      "RmsNorm": [
+        65,
+        0.611705
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.431067
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.370197
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.287692
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.286735
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        12,
+        0.043231
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        12,
+        0.027261
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        12,
+        0.019707
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        9,
+        0.018188
+      ],
+      "aclnnIndex_IndexAiCore_Index": [
+        1,
+        0.017247
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.016526
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        1,
+        0.015427
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        1,
+        0.0111
+      ]
+    }
+  },
+  "vlnew_large_0": {
+    "wall": 186.52337,
+    "busy": 72.986507,
+    "count": 634,
+    "ops": {
+      "FusedInferAttentionScore": [
+        32,
+        43.408592999999996
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        13.281893
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        7.147346
+      ],
+      "SwiGlu": [
+        32,
+        1.715793
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        67,
+        1.686615
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        1.678334
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        1.044172
+      ],
+      "RmsNorm": [
+        65,
+        0.881905
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.678228
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.595387
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.411232
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.327276
+      ],
+      "aclnnIm2col_Im2col_Im2col": [
+        1,
+        0.028341
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.025866
+      ],
+      "aclnnConstantPadNd_TransposeAiCore_Transpose": [
+        1,
+        0.020035
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        4,
+        0.019765
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        1,
+        0.010234
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        4,
+        0.009948
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        4,
+        0.008747
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.006797
+      ]
+    }
+  },
+  "vlnew_large_1": {
+    "wall": 180.89642,
+    "busy": 73.063314,
+    "count": 634,
+    "ops": {
+      "FusedInferAttentionScore": [
+        32,
+        43.467927
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        13.283867
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        7.146535
+      ],
+      "SwiGlu": [
+        32,
+        1.725183
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        1.681259
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        67,
+        1.678752
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        1.048322
+      ],
+      "RmsNorm": [
+        65,
+        0.881946
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.679514
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.599361
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.41249
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.327449
+      ],
+      "aclnnIm2col_Im2col_Im2col": [
+        1,
+        0.028987
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.02525
+      ],
+      "aclnnConstantPadNd_TransposeAiCore_Transpose": [
+        1,
+        0.019619
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        4,
+        0.019085
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        1,
+        0.011132
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        4,
+        0.010787999999999999
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        4,
+        0.008585
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.007263
+      ]
+    }
+  },
+  "vlnew_large_2": {
+    "wall": 177.6999,
+    "busy": 73.02404,
+    "count": 634,
+    "ops": {
+      "FusedInferAttentionScore": [
+        32,
+        43.423487
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        13.286445
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        7.146411
+      ],
+      "SwiGlu": [
+        32,
+        1.719472
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        67,
+        1.689888
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        1.682235
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        1.04461
+      ],
+      "RmsNorm": [
+        65,
+        0.881186
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        0.674292
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        0.5991380000000001
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.416244
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.328943
+      ],
+      "aclnnIm2col_Im2col_Im2col": [
+        1,
+        0.02919
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.025459
+      ],
+      "aclnnConstantPadNd_TransposeAiCore_Transpose": [
+        1,
+        0.019677
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        4,
+        0.018815
+      ],
+      "aclnnConstantPadNd_PadV3AiCore_PadV3": [
+        1,
+        0.010353
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        4,
+        0.010155
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        4,
+        0.009278
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        3,
+        0.008762
+      ]
+    }
+  },
+  "vlnew_mixed_0": {
+    "wall": 305.20199,
+    "busy": 148.839102,
+    "count": 670,
+    "ops": {
+      "FusedInferAttentionScore": [
+        32,
+        85.427864
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        28.463453
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        15.092884999999999
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        73,
+        4.654487
+      ],
+      "SwiGlu": [
+        32,
+        3.484318
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        3.425071
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        2.221621
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        1.606328
+      ],
+      "RmsNorm": [
+        65,
+        1.5917459999999999
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        1.442871
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.728962
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.378269
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.059339
+      ],
+      "aclnnIndex_IndexAiCore_Index": [
+        1,
+        0.056624
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        12,
+        0.052575
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        1,
+        0.049373
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        1,
+        0.035226
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        12,
+        0.027542
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        12,
+        0.020987
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        9,
+        0.019561000000000002
+      ]
+    }
+  },
+  "vlnew_mixed_1": {
+    "wall": 301.60655,
+    "busy": 149.478479,
+    "count": 670,
+    "ops": {
+      "FusedInferAttentionScore": [
+        32,
+        85.56535
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        28.649112
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        15.305649
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        73,
+        4.671931
+      ],
+      "SwiGlu": [
+        32,
+        3.485401
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        3.435091
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        2.212747
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        1.626387
+      ],
+      "RmsNorm": [
+        65,
+        1.6112
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        1.44922
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.738688
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.381018
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.067205
+      ],
+      "aclnnIndex_IndexAiCore_Index": [
+        1,
+        0.059278
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        1,
+        0.055791
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        12,
+        0.055141
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        1,
+        0.040306
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        12,
+        0.028335
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        12,
+        0.020932
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        9,
+        0.019697
+      ]
+    }
+  },
+  "vlnew_mixed_2": {
+    "wall": 308.93618,
+    "busy": 148.685843,
+    "count": 670,
+    "ops": {
+      "FusedInferAttentionScore": [
+        32,
+        85.326121
+      ],
+      "aclnnMatmul_MatMulV3Common_MatMulV3": [
+        64,
+        28.436997
+      ],
+      "aclnnAddmm_MatMulV3Common_MatMulV3": [
+        67,
+        15.010463
+      ],
+      "aclnnInplaceCopy_CastAiCore_Cast": [
+        73,
+        4.65273
+      ],
+      "SwiGlu": [
+        32,
+        3.488739
+      ],
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": [
+        32,
+        3.443528
+      ],
+      "aclnnAdd_AddAiCore_Add": [
+        64,
+        2.194849
+      ],
+      "RmsNorm": [
+        65,
+        1.6410689999999999
+      ],
+      "aclnnStack_SliceAiCore_Slice": [
+        64,
+        1.613533
+      ],
+      "aclnnStack_PackAiCore_Pack": [
+        32,
+        1.448103
+      ],
+      "aclnnInplaceCopy_SliceAiCore_Slice": [
+        32,
+        0.729903
+      ],
+      "aclnnCat_ConcatD_ConcatD": [
+        64,
+        0.379107
+      ],
+      "aclnnGeluV2_GeluV2_GeluV2": [
+        1,
+        0.059287
+      ],
+      "aclnnIndex_IndexAiCore_Index": [
+        1,
+        0.057375
+      ],
+      "aclnnIndexPutImpl_IndexPutV2_IndexPutV2": [
+        12,
+        0.05064
+      ],
+      "aclnnInplaceCopy_TransposeAiCore_Transpose": [
+        1,
+        0.049652
+      ],
+      "aclnnMul_MulAiCore_Mul": [
+        1,
+        0.034936
+      ],
+      "aclnnNonzeroV2_NonzeroAiCore_NonZero": [
+        12,
+        0.027988
+      ],
+      "aclnnEqScalar_EqualAiCore_Equal": [
+        12,
+        0.021493
+      ],
+      "aclnnIndexPutImpl_BroadcastToAiCore_BroadcastTo": [
+        9,
+        0.01933
+      ]
+    }
+  }
+}
