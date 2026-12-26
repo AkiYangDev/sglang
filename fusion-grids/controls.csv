@@ -1,0 +1,7 @@
+name,rows,inv_diff,tree64,other_axis
+constant,8192,0,0,0
+impulse,8192,0,0,0
+random,8192,315,0,1034
+cat,1564,254,0,238
+s55,3025,526,0,449
+large,8580,1535,0,1392
