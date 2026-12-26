@@ -1,0 +1,50 @@
+{
+  "sg": {
+    "compute_tasks": 404,
+    "compute_union_ms": 8.139836,
+    "uncovered_ms": 5.279744,
+    "operators": {
+      "FusedInferAttentionScore": 32,
+      "aclnnAddmm_MatMulV3Common_MatMulV3": 62,
+      "_add_square_kernel": 62,
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": 62,
+      "_scale_kernel": 62,
+      "aclnnMatmul_MatMulV3Common_MatMulV3": 62,
+      "_silu_mul_kernel": 31,
+      "_split_rotary_kernel": 31
+    },
+    "worker_db": "ascend_pytorch_profiler_7.db",
+    "fia_count": 32,
+    "first_fia_start_ns": 1798357203816831422,
+    "last_fia_end_ns": 1798357203830251002,
+    "first_to_last_fia_ms": 13.41958,
+    "fia_sum_ms": 1.935982,
+    "between_fia_ms": 11.483598
+  },
+  "vl": {
+    "compute_tasks": 590,
+    "compute_union_ms": 8.798357,
+    "uncovered_ms": 12.477041,
+    "operators": {
+      "FusedInferAttentionScore": 32,
+      "aclnnAddmm_MatMulV3Common_MatMulV3": 62,
+      "aclnnAdd_AddAiCore_Add": 62,
+      "RmsNorm": 62,
+      "aclnnMatmul_MatMulV3Common_MatMulV3": 62,
+      "SwiGlu": 31,
+      "aclnnStack_SliceAiCore_Slice": 62,
+      "aclnnStack_PackAiCore_Pack": 31,
+      "aclnnInplaceCopy_CastAiCore_Cast": 62,
+      "aclnnCat_ConcatD_ConcatD": 62,
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": 31,
+      "aclnnInplaceCopy_SliceAiCore_Slice": 31
+    },
+    "worker_db": "ascend_pytorch_profiler_1.db",
+    "fia_count": 32,
+    "first_fia_start_ns": 1798356617555755439,
+    "last_fia_end_ns": 1798356617577030837,
+    "first_to_last_fia_ms": 21.275398,
+    "fia_sum_ms": 1.92527,
+    "between_fia_ms": 19.350128
+  }
+}
