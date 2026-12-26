@@ -1,0 +1,18 @@
+SGLang PR #61681    CUDA MoE regression    db735a34 -> 2ac06d25
+===============================================================================
+2 x NVIDIA H20-3e  |  SM90  |  torch 2.15.0+cu132  |  DeepEP 2.1.0
+BF16 layer harness  |  hidden 1024  |  8 experts, top-2  |  routed scale 2.5
+Row pairs: (1,2) (16,16) (37,9) (0,17) (19,0)  |  fixed seed 61681
+
+Forward path    Rank   Exact tensors    Max abs delta    Max relative L2 vs ref
+ordinary           0      20/20          0.000000                0.001826
+ordinary           1      20/20          0.000000                0.001780
+DeepEP             0      40/40          0.000000                0.003443
+DeepEP             1      40/40          0.000000                0.003383
+
+NPU module sets: identical (17 existing Python modules, 0 added)
+torch_npu, sgl_kernel_npu, NPU Top-K and NPU DeepGEMM provider: not loaded
+base  pytest: 17 passed, 16 subtests passed, 1 skipped (MegaGate needs SM10x)
+pr    pytest: 17 passed, 16 subtests passed, 1 skipped (MegaGate needs SM10x)
+===============================================================================
+PASS   120/120 rank outputs match   |   60 cases per rank   |   real DeepEP dispatch/combine
