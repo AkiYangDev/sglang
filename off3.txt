@@ -1,0 +1,342 @@
+version=9.3.0.P250
+innerversion=V100R001C13SPC001B221
+[2026-12-27 18:16:58] DP attention is enabled. chunked prefill size is adjusted from 4096 to 1024.
+[2026-12-27 18:17:27 DP0 TP0 EP0 PID53] Load weight begin. avail mem=90.61 GB
+[2026-12-27 18:17:27 DP3 TP3 EP3 PID56] Load weight begin. avail mem=90.89 GB
+[2026-12-27 18:17:27 DP2 TP2 EP2 PID55] Load weight begin. avail mem=90.89 GB
+[2026-12-27 18:17:27 DP1 TP1 EP1 PID54] Load weight begin. avail mem=90.89 GB
+[2026-12-27 18:17:34 DP3 TP3 EP3 PID56] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=2 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:17:34 DP0 TP0 EP0 PID53] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=3 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:17:34 DP1 TP1 EP1 PID54] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=1 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:17:34 DP2 TP2 EP2 PID55] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=0 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:17:34 DP2 TP2 EP2 PID55] [engram_offload] rank 0: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:17:34 DP3 TP3 EP3 PID56] [engram_offload] rank 2: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:17:34 DP1 TP1 EP1 PID54] [engram_offload] rank 1: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:17:34 DP0 TP0 EP0 PID53] [engram_offload] rank 3: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:17:34 DP1 TP1 EP1 PID54] [engram_offload] rank 1: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:17:34 DP3 TP3 EP3 PID56] [engram_offload] rank 2: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:17:34 DP2 TP2 EP2 PID55] [engram_offload] rank 0: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:17:34 DP0 TP0 EP0 PID53] [engram_offload] rank 3: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+Multi-thread loading shards: 100% Completed | 48/48 [00:26<00:00,  1.79it/s]
+[2026-12-27 18:18:11 DP3 TP3 EP3 PID56] [engram_offload] rank 2: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:18:11 DP0 TP0 EP0 PID53] [engram_offload] rank 3: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:18:11 DP2 TP2 EP2 PID55] [engram_offload] rank 0: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:18:11 DP1 TP1 EP1 PID54] [engram_offload] rank 1: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:18:11 DP3 TP3 EP3 PID56] [engram_offload] rank 2: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:18:11 DP1 TP1 EP1 PID54] [engram_offload] rank 1: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:18:11 DP2 TP2 EP2 PID55] [engram_offload] rank 0: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:18:11 DP0 TP0 EP0 PID53] [engram_offload] rank 3: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:18:13 DP0 TP0 EP0 PID53] Load weight end. elapsed=46.04 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=4.16 GB, mem usage=86.45 GB.
+[2026-12-27 18:18:13 DP1 TP1 EP1 PID54] Load weight end. elapsed=46.04 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=4.44 GB, mem usage=86.44 GB.
+[2026-12-27 18:18:13 DP2 TP2 EP2 PID55] Load weight end. elapsed=46.10 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=4.44 GB, mem usage=86.45 GB.
+[2026-12-27 18:18:13 DP3 TP3 EP3 PID56] Load weight end. elapsed=46.13 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=4.44 GB, mem usage=86.45 GB.
+[2026-12-27 18:18:16 DP1 TP1 EP1 PID54] Memory pool end. avail mem=4.32 GB
+[2026-12-27 18:18:16 DP3 TP3 EP3 PID56] Memory pool end. avail mem=4.32 GB
+[2026-12-27 18:18:16 DP0 TP0 EP0 PID53] Memory pool end. avail mem=4.05 GB
+[2026-12-27 18:18:16 DP2 TP2 EP2 PID55] Memory pool end. avail mem=4.32 GB
+[2026-12-27 18:18:16 DP0 TP0 EP0 PID53] max_total_num_tokens=8192, chunked_prefill_size=1024, max_prefill_tokens=16384, max_running_requests=2, context_len=8192, available_gpu_mem=4.03 GB
+[2026-12-27 18:18:19] Engine startup timings (s): load_weight=46.13, kv_cache_allocation=0.34, scheduler_e2e=60.95, cuda_graph={prefill=0.00, decode=0.00, target_verify=0.00, draft_prefill=0.00, draft_decode=0.00, draft_extend=0.00}, tokenizer_e2e=75.85
+[2026-12-27 18:18:20] INFO:     Application startup complete.
+[2026-12-27 18:18:21] INFO:     loopback - "GET /model_info HTTP/1.1" 200 OK
+[2026-12-27 18:22:43] INFO:     loopback - "POST /generate HTTP/1.1" 200 OK
+[2026-12-27 18:22:43] INFO:     loopback - "POST /freeze_gc HTTP/1.1" 200 OK
+[2026-12-27 18:22:43] The server is fired up and ready to roll!
+[2026-12-27 18:22:54] INFO:     loopback - "GET /v1/models HTTP/1.1" 200 OK
+[2026-12-27 18:22:54] INFO:     loopback - "GET /v1/models HTTP/1.1" 200 OK
+[2026-12-27 18:22:54] INFO:     loopback - "GET /v1/models HTTP/1.1" 200 OK
+[2026-12-27 18:22:55] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:22:55] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:22:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:22:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:22:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:22:57] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:22:58] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:06] INFO:     loopback - "GET /v1/models HTTP/1.1" 200 OK
+[2026-12-27 18:23:08] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:11] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:12] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:14] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:15] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:17] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:18] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:19] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:20] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:22] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:23] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:24] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:26] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:27] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:28] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:29] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:30] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:32] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:33] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:34] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:35] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:36] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:37] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:38] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:39] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:40] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:41] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:43] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:44] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:46] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:47] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:48] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:50] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:51] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:52] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:53] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:55] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:57] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:23:59] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:00] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:01] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:02] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:03] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:05] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:06] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:07] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:08] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:10] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:11] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:12] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:13] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:14] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:16] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:17] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:18] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:19] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:21] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:22] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:23] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:24:27] INFO:     loopback - "GET /v1/models HTTP/1.1" 200 OK
+[2026-12-27 18:24:27] INFO:     loopback - "GET /v1/models HTTP/1.1" 200 OK
+[2026-12-27 18:25:44] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:25:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:25:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:25:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:25:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:25:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:03] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:03] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:05] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:05] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:05] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:05] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:05] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:05] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:05] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:05] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:07] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:07] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:07] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:07] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:07] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:07] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:07] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:07] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:07] INFO:     loopback - "GET /v1/models HTTP/1.1" 200 OK
+[2026-12-27 18:26:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:11] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:11] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:11] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:11] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:11] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:11] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:11] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:11] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:18] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:22] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:26] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:30] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:34] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:37] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:41] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:45] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:49] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:53] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:26:57] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:00] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:08] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:12] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:16] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:19] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:23] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:27] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:31] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:35] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:39] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:43] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:47] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:51] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:55] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:27:59] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:03] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:07] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:10] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:14] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:18] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:22] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:26] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:30] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:34] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:38] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:42] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:46] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:50] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:54] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:28:58] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:01] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:05] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:13] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:17] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:21] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:28] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:28] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:28] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:28] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:32] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:32] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:32] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:32] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:36] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:36] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:36] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:36] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:40] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:40] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:40] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:40] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:44] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:44] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:44] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:44] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:48] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:48] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:48] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:48] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:52] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:52] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:52] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:52] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:29:56] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:00] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:00] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:00] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:00] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:04] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:08] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:09] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:13] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:13] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:13] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:13] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:17] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:17] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:17] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:17] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:21] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:21] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:21] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:21] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:27] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:27] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:27] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:27] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:31] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:32] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:32] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:32] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:35] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:36] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:36] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:36] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:40] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:40] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:40] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:40] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:44] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:44] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:44] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:44] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:48] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:48] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:48] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:48] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:52] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:52] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:52] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:52] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:57] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:57] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:57] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:57] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:57] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:57] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:57] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:30:57] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:01] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:01] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:01] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:01] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:01] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:01] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:01] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:01] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:06] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:06] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:06] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:06] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:06] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:06] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:06] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:06] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:10] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:10] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:10] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:10] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:10] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:10] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:10] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:10] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:15] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:15] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:15] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:15] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:15] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:15] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:15] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:15] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:23] INFO:     loopback - "POST /start_profile HTTP/1.1" 200 OK
+[2026-12-27 18:31:24] INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-27 18:31:47] INFO:     loopback - "POST /stop_profile HTTP/1.1" 200 OK

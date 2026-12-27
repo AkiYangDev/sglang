@@ -1,0 +1,36 @@
+version=9.3.0.P250
+innerversion=V100R001C13SPC001B221
+[2026-12-27 18:11:35] DP attention is enabled. chunked prefill size is adjusted from 8192 to 2048.
+[2026-12-27 18:13:40 DP2 TP2 EP2 PID153] Load weight begin. avail mem=90.89 GB
+[2026-12-27 18:13:40 DP0 TP0 EP0 PID151] Load weight begin. avail mem=90.61 GB
+[2026-12-27 18:13:40 DP1 TP1 EP1 PID152] Load weight begin. avail mem=90.89 GB
+[2026-12-27 18:13:40 DP3 TP3 EP3 PID154] Load weight begin. avail mem=90.89 GB
+[2026-12-27 18:13:50 DP0 TP0 EP0 PID151] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=0 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:13:50 DP1 TP1 EP1 PID152] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=3 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:13:50 DP3 TP3 EP3 PID154] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=2 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:13:50 DP2 TP2 EP2 PID153] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=1 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:13:50 DP3 TP3 EP3 PID154] [engram_offload] rank 2: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:13:50 DP1 TP1 EP1 PID152] [engram_offload] rank 3: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:13:50 DP0 TP0 EP0 PID151] [engram_offload] rank 0: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:13:50 DP2 TP2 EP2 PID153] [engram_offload] rank 1: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:13:50 DP3 TP3 EP3 PID154] [engram_offload] rank 2: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:13:50 DP1 TP1 EP1 PID152] [engram_offload] rank 3: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:13:50 DP2 TP2 EP2 PID153] [engram_offload] rank 1: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:13:50 DP0 TP0 EP0 PID151] [engram_offload] rank 0: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+Multi-thread loading shards: 100% Completed | 48/48 [00:26<00:00,  1.83it/s]
+[2026-12-27 18:14:26 DP0 TP0 EP0 PID151] [engram_offload] rank 0: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:14:26 DP3 TP3 EP3 PID154] [engram_offload] rank 2: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:14:26 DP2 TP2 EP2 PID153] [engram_offload] rank 1: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:14:26 DP1 TP1 EP1 PID152] [engram_offload] rank 3: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:14:26 DP2 TP2 EP2 PID153] [engram_offload] rank 1: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:14:26 DP3 TP3 EP3 PID154] [engram_offload] rank 2: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:14:26 DP1 TP1 EP1 PID152] [engram_offload] rank 3: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:14:26 DP0 TP0 EP0 PID151] [engram_offload] rank 0: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:14:29 DP1 TP1 EP1 PID152] Load weight end. elapsed=48.32 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=3.51 GB, mem usage=87.38 GB.
+[2026-12-27 18:14:29 DP3 TP3 EP3 PID154] Load weight end. elapsed=48.65 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=3.51 GB, mem usage=87.38 GB.
+[2026-12-27 18:14:29 DP2 TP2 EP2 PID153] Load weight end. elapsed=48.92 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=3.50 GB, mem usage=87.38 GB.
+[2026-12-27 18:14:29 DP0 TP0 EP0 PID151] Load weight end. elapsed=48.90 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=3.23 GB, mem usage=87.38 GB.
+ValueError: Loaded weights leave no GPU memory for the KV cache under --mem-fraction-static=0.92. Raise --mem-fraction-static above 0.966 (minimum viable = 1 - (available - reserved)/pre = 0.9654, with 0.10 GB reserved for multimodal allocations, the draft KV ring, and DFLY buffers). If using speculative decoding, draft weights are now counted.
+ValueError: Loaded weights leave no GPU memory for the KV cache under --mem-fraction-static=0.92. Raise --mem-fraction-static above 0.966 (minimum viable = 1 - (available - reserved)/pre = 0.9654, with 0.10 GB reserved for multimodal allocations, the draft KV ring, and DFLY buffers). If using speculative decoding, draft weights are now counted.
+ValueError: Loaded weights leave no GPU memory for the KV cache under --mem-fraction-static=0.92. Raise --mem-fraction-static above 0.966 (minimum viable = 1 - (available - reserved)/pre = 0.9654, with 0.10 GB reserved for multimodal allocations, the draft KV ring, and DFLY buffers). If using speculative decoding, draft weights are now counted.
+ValueError: Loaded weights leave no GPU memory for the KV cache under --mem-fraction-static=0.92. Raise --mem-fraction-static above 0.966 (minimum viable = 1 - (available - reserved)/pre = 0.9654, with 0.10 GB reserved for multimodal allocations, the draft KV ring, and DFLY buffers). If using speculative decoding, draft weights are now counted.

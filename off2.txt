@@ -1,0 +1,39 @@
+version=9.3.0.P250
+innerversion=V100R001C13SPC001B221
+[2026-12-27 18:15:33 TP1 EP1 PID54] Load weight begin. avail mem=90.89 GB
+[2026-12-27 18:15:33 TP3 EP3 PID56] Load weight begin. avail mem=90.89 GB
+[2026-12-27 18:15:33 TP2 EP2 PID55] Load weight begin. avail mem=90.89 GB
+[2026-12-27 18:15:33 TP0 EP0 PID53] Load weight begin. avail mem=90.61 GB
+[2026-12-27 18:15:40 TP2 EP2 PID55] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=1 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:15:40 TP1 EP1 PID54] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=2 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:15:40 TP3 EP3 PID56] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=3 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:15:40 TP0 EP0 PID53] [engram_offload] pool init: slot=46.00 GiB, tables=46876.39 MiB (99.5% used), row=256B, world=4 rank=0 owners=[0, 1, 2, 3] contribute=True executor=mte store=tcp://127.0.0.1:8500
+[2026-12-27 18:15:40 TP2 EP2 PID55] [engram_offload] rank 1: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:15:40 TP1 EP1 PID54] [engram_offload] rank 2: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:15:40 TP0 EP0 PID53] [engram_offload] rank 0: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:15:40 TP3 EP3 PID56] [engram_offload] rank 3: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=256B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:15:40 TP1 EP1 PID54] [engram_offload] rank 2: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:15:40 TP3 EP3 PID56] [engram_offload] rank 3: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:15:40 TP2 EP2 PID55] [engram_offload] rank 1: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-27 18:15:40 TP0 EP0 PID53] [engram_offload] rank 0: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=256B block_off=24576394752; mapped=False code_dtype=torch.float8_e4m3fn)
+Multi-thread loading shards: 100% Completed | 48/48 [00:28<00:00,  1.68it/s]
+[2026-12-27 18:16:16 TP0 EP0 PID53] [engram_offload] rank 0: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:16:16 TP1 EP1 PID54] [engram_offload] rank 2: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:16:16 TP3 EP3 PID56] [engram_offload] rank 3: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:16:16 TP2 EP2 PID55] [engram_offload] rank 1: layer 1 pool chunk ready (96001542 rows x 256B @ slot off 0)
+[2026-12-27 18:16:16 TP2 EP2 PID55] [engram_offload] rank 1: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:16:16 TP0 EP0 PID53] [engram_offload] rank 0: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:16:16 TP3 EP3 PID56] [engram_offload] rank 3: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:16:16 TP1 EP1 PID54] [engram_offload] rank 2: layer 14 pool chunk ready (96004171 rows x 256B @ slot off 24576394752)
+[2026-12-27 18:16:18 TP3 EP3 PID56] Load weight end. elapsed=45.68 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=9.57 GB, mem usage=81.32 GB.
+[2026-12-27 18:16:18 TP2 EP2 PID55] Load weight end. elapsed=45.77 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=9.57 GB, mem usage=81.31 GB.
+[2026-12-27 18:16:18 TP1 EP1 PID54] Load weight end. elapsed=45.83 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=9.57 GB, mem usage=81.32 GB.
+[2026-12-27 18:16:19 TP0 EP0 PID53] Load weight end. elapsed=45.83 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=9.30 GB, mem usage=81.31 GB.
+[2026-12-27 18:16:21 TP0 EP0 PID53] Memory pool end. avail mem=8.89 GB
+[2026-12-27 18:16:21 TP3 EP3 PID56] Memory pool end. avail mem=9.17 GB
+[2026-12-27 18:16:21 TP2 EP2 PID55] Memory pool end. avail mem=9.17 GB
+[2026-12-27 18:16:21 TP1 EP1 PID54] Memory pool end. avail mem=9.17 GB
+AssertionError: DeepSeek-V4.1 on NPU needs all 64 query heads on every rank (got 16): check num_attention_heads and the attention TP size.
+AssertionError: DeepSeek-V4.1 on NPU needs all 64 query heads on every rank (got 16): check num_attention_heads and the attention TP size.
+AssertionError: DeepSeek-V4.1 on NPU needs all 64 query heads on every rank (got 16): check num_attention_heads and the attention TP size.
+AssertionError: DeepSeek-V4.1 on NPU needs all 64 query heads on every rank (got 16): check num_attention_heads and the attention TP size.
