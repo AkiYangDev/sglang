@@ -1,0 +1,18 @@
+model dsv41-1214
+task             expected     generated              TTFT       match
+> python3 -I -u cold.py smoke 4
+text             15           15                 141541.0 ms   True
+red              RED          RED                 19885.8 ms   True
+same-size-blue   BLUE         BLUE                16290.0 ms   True
+red-again        RED          RED                 15993.0 ms   True
+wide-tall        RED,BLUE     RED,BLUE             1338.0 ms   True
+tall-wide        BLUE,RED     BLUE,RED            14712.6 ms   True
+large            RED          RED                   467.2 ms   True
+case              exact        finished      cached input tokens
+text               1/1          1/1          0
+red                1/1          1/1          0
+same-size-blue     1/1          1/1          0
+red-again          1/1          1/1          0
+wide-tall          1/1          1/1          128
+tall-wide          1/1          1/1          0
+large              1/1          1/1          0

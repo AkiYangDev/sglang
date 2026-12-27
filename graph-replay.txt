@@ -1,0 +1,15 @@
+Decode log samples from SGLang
+rank    requests    npu_graph     log lines
+   0          1         True            40
+   0          2        False             1
+   0          2         True             3
+   1          1        False             1
+   1          1         True            24
+   1          2         True             5
+   2          1         True            26
+   2          2         True             4
+   3          1         True            26
+   3          2         True             4
+Chat responses, HTTP 200: 289
+bench1: measured=44 cached=0 generated=1408
+bench2: measured=104 cached=0 generated=3328

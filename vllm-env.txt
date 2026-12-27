@@ -1,0 +1,24 @@
+DeepSeek V4.1 Flash 1214   |   4 x Ascend 950DT   |   TP1 DP4 EP4
+vllm 4cc0dd4cb95e7cbe783e2532778520cfda95b914
+vllm-ascend c3b219ee044a7a76dd0d45990067d065bd1e28c1
+Architecture:                         aarch64
+Thread(s) per core:                   2
+CPU max MHz:                          2300.0000
+Cpus_allowed_list:	192-383
+Mems_allowed_list:	2-3
+/dev/davinci0, /dev/davinci1, /dev/davinci2, /dev/davinci3
+Version=25.6.t6
+version=9.3.0.P036
+innerversion=V100R001C13SPC001B226
+python 3.12.13
+torch 2.13.0+cpu
+torch_npu 2.13.0.post1+dev20261216
+vllm 0.35.0+empty
+vllm_ascend 0.30.0.post2.dev1106+gc3b219ee0
+transformers 5.19.0
+memfabric_hybrid 1.5.0.dev20261221
+48 shards, on-disk tensor data (GiB)
+  Engram BF16           0.000
+  Engram F8_E4M3      183.404
+  Engram F8_E8M0        5.723
+  other tensors       286.114

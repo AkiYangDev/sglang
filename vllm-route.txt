@@ -1,0 +1,4 @@
+SSE, greedy, 32 output tokens   |   ms/request   |   output tokens/s
+case   C   ok/N   input  cached   TTFT50  TTFT95  TPOT50   E2E50   E2E95    tok/s
+one     4 24/24    220      0    367.0   371.4  168.84   5599.2  5638.0    22.82
+three   4 24/24    622      0    378.9   383.2  169.65   5638.2  5978.1    22.51
