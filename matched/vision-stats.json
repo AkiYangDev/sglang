@@ -1,0 +1,72 @@
+{
+  "sg-default": {
+    "compute_tasks": 404,
+    "compute_union_ms": 8.023975,
+    "uncovered_ms": 4.018054,
+    "operators": {
+      "FusedInferAttentionScore": 32,
+      "aclnnAddmm_MatMulV3Common_MatMulV3": 62,
+      "_add_square_kernel": 62,
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": 62,
+      "_scale_kernel": 62,
+      "aclnnMatmul_MatMulV3Common_MatMulV3": 62,
+      "_silu_mul_kernel": 31,
+      "_split_rotary_kernel": 31
+    },
+    "worker_db": "ascend_pytorch_profiler_0.db",
+    "fia_count": 32,
+    "first_fia_start_ns": 1798363354773068971,
+    "last_fia_end_ns": 1798363354785111000,
+    "first_to_last_fia_ms": 12.042029,
+    "fia_sum_ms": 1.936233,
+    "between_fia_ms": 10.105796
+  },
+  "sg": {
+    "compute_tasks": 404,
+    "compute_union_ms": 8.169755,
+    "uncovered_ms": 4.450628,
+    "operators": {
+      "FusedInferAttentionScore": 32,
+      "aclnnAddmm_MatMulV3Common_MatMulV3": 62,
+      "_add_square_kernel": 62,
+      "aclnnMean_ReduceMeanAiCore_ReduceMean": 62,
+      "_scale_kernel": 62,
+      "aclnnMatmul_MatMulV3Common_MatMulV3": 62,
+      "_silu_mul_kernel": 31,
+      "_split_rotary_kernel": 31
+    },
+    "worker_db": "ascend_pytorch_profiler_0.db",
+    "fia_count": 32,
+    "first_fia_start_ns": 1798362681755156317,
+    "last_fia_end_ns": 1798362681767776700,
+    "first_to_last_fia_ms": 12.620383,
+    "fia_sum_ms": 1.938911,
+    "between_fia_ms": 10.681472
+  },
+  "vl": {
+    "compute_tasks": 590,
+    "compute_union_ms": 8.84892,
+    "uncovered_ms": 11.737165,
+    "operators": {
+      "FusedInferAttentionScore": 32,
+      "aclnnAddmm_MatMulV3Common_MatMulV3": 62,
+      "aclnnAdd_AddAiCore_Add": 62,
+      "RmsNorm": 62,
+      "aclnnMatmul_MatMulV3Common_MatMulV3": 62,
+      "SwiGlu": 31,
+      "aclnnStack_SliceAiCore_Slice": 62,
+      "aclnnStack_PackAiCore_Pack": 31,
+      "aclnnInplaceCopy_CastAiCore_Cast": 62,
+      "aclnnCat_ConcatD_ConcatD": 62,
+      "aclnnRotaryPositionEmbeddingV2_RotaryPositionEmbedding_RotaryPositionEmbedding": 31,
+      "aclnnInplaceCopy_SliceAiCore_Slice": 31
+    },
+    "worker_db": "ascend_pytorch_profiler_0.db",
+    "fia_count": 32,
+    "first_fia_start_ns": 1798361810330843324,
+    "last_fia_end_ns": 1798361810351429409,
+    "first_to_last_fia_ms": 20.586085,
+    "fia_sum_ms": 1.930542,
+    "between_fia_ms": 18.655543
+  }
+}
