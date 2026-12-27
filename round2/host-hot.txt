@@ -1,0 +1,26 @@
++ python3 -I measure.py 4 one/1/12 three/1/12 large/1/12
+SSE, greedy, 32 output tokens   |   ms/request   |   output tokens/s
+case   C   ok/N   input  cached   TTFT50  TTFT95  TPOT50   E2E50   E2E95    tok/s
+one     1 12/12    220      0    155.8   156.9   12.91    556.7   557.8    57.73
+three   1 12/12    622      0    172.2   174.3   13.13    577.9   582.0    55.45
+large   1 12/12   1010      0    205.4   209.8   13.07    610.9   615.4    52.38
++ python3 -I measure.py 5 one/1/12 three/1/12 large/1/12
+SSE, greedy, 32 output tokens   |   ms/request   |   output tokens/s
+case   C   ok/N   input  cached   TTFT50  TTFT95  TPOT50   E2E50   E2E95    tok/s
+one     1 12/12    220      0    151.5   157.0   12.92    551.1   557.2    57.92
+three   1 12/12    622      0    170.7   173.5   13.13    578.1   579.4    55.54
+large   1 12/12   1010      0    207.4   213.3   13.08    612.5   618.0    52.18
++ python3 -I measure.py 6 one/1/12 three/1/12 large/1/12
+SSE, greedy, 32 output tokens   |   ms/request   |   output tokens/s
+case   C   ok/N   input  cached   TTFT50  TTFT95  TPOT50   E2E50   E2E95    tok/s
+one     1 12/12    220      0    154.1   157.1   12.92    554.9   557.4    57.79
+three   1 12/12    622      0    172.1   174.6   13.13    578.8   581.4    55.32
+large   1 12/12   1010      0    209.5   217.2   13.08    614.2   621.8    52.03
+HOT_OK
++ python3 -I measure.py profile 1 three
+start_profile 200 Start profiling.
+
+three prompt 622 output 4 cached 0 length
+stop_profile 200 Stop profiling. This will take some time.
+
+PROFILE_OK

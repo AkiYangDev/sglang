@@ -1,0 +1,343 @@
+Basic accuracy gate passed
+Sun Dec 27 07:46:15 PM UTC 2026
+phase    R  kind     img  out  C   N prompt TTFT50 TPOT50   tok/s
+burn      0 control   1   32  4   4   220   309.6  12.75  180.96
+auto      0 control   1   32  4  24   220   285.8  12.92  186.20
+burn      0 control   1   32  4   4   220   299.5  12.91  182.67
+pinned    0 control   1   32  4  24   220   292.1  12.91  184.75
+burn      1 control   1   32  4   4   220   300.7  13.07  181.17
+pinned    1 control   1   32  4  24   220   292.1  13.16  182.49
+burn      1 control   1   32  4   4   220   307.1  13.11  179.23
+auto      1 control   1   32  4  24   220   297.9  13.28  180.58
+burn      2 control   1   32  4   4   220   302.9  13.06  180.70
+auto      2 control   1   32  4  24   220   294.7  12.94  182.68
+burn      2 control   1   32  4   4   220   326.7  12.90  176.01
+pinned    2 control   1   32  4  24   220   317.8  12.95  179.80
+burn      0 control   1   32  8   8   220   335.4  13.38  340.36
+auto      0 control   1   32  8  32   220   313.1  13.27  348.63
+burn      0 control   1   32  8   8   220   337.2  13.27  341.36
+pinned    0 control   1   32  8  32   220   319.0  13.67  342.34
+burn      1 control   1   32  8   8   220   319.0  14.21  336.68
+pinned    1 control   1   32  8  32   220   311.7  13.70  346.67
+burn      1 control   1   32  8   8   220   312.7  14.00  342.24
+auto      1 control   1   32  8  32   220   313.4  13.58  346.96
+burn      2 control   1   32  8   8   220   314.3  13.36  351.06
+auto      2 control   1   32  8  32   220   314.1  13.66  348.75
+burn      2 control   1   32  8   8   220   312.6  13.25  353.05
+pinned    2 control   1   32  8  32   220   311.1  13.58  350.78
+burn      0 control   3   32  4   4   622   350.2  13.12  168.93
+auto      0 control   3   32  4  24   622   329.1  13.35  172.28
+burn      0 control   3   32  4   4   622   337.0  13.40  169.98
+pinned    0 control   3   32  4  24   622   328.4  13.46  171.83
+burn      1 control   3   32  4   4   622   332.0  13.42  170.93
+pinned    1 control   3   32  4  24   622   327.4  13.37  172.25
+burn      1 control   3   32  4   4   622   341.2  13.12  171.02
+auto      1 control   3   32  4  24   622   323.9  13.42  173.07
+burn      2 control   3   32  4   4   622   336.0  13.32  170.72
+auto      2 control   3   32  4  24   622   310.1  13.55  174.78
+burn      2 control   3   32  4   4   622   310.5  13.73  172.17
+pinned    2 control   3   32  4  24   622   326.0  13.24  173.62
+burn      0 control   3   32  8   8   622   496.2  14.39  269.99
+auto      0 control   3   32  8  32   622   468.6  14.49  286.13
+burn      0 control   3   32  8   8   622   502.2  14.97  264.48
+pinned    0 control   3   32  8  32   622   472.7  14.73  283.68
+burn      1 control   3   32  8   8   622   487.4  14.75  270.00
+pinned    1 control   3   32  8  32   622   477.6  14.87  272.17
+burn      1 control   3   32  8   8   622   491.1  14.70  268.37
+auto      1 control   3   32  8  32   622   475.9  14.54  285.42
+burn      2 control   3   32  8   8   622   492.1  14.57  269.20
+auto      2 control   3   32  8  32   622   474.2  14.40  287.60
+burn      2 control   3   32  8   8   622   482.5  14.38  274.56
+pinned    2 control   3   32  8  32   622   482.5  14.55  275.28
+COMPLETE route
+Sun Dec 27 07:48:12 PM UTC 2026
+phase    R  kind     img  out  C   N prompt TTFT50 TPOT50   tok/s
+burn      0 photo     1   32  4   4   427   360.1  13.54  163.69
+burn      0 photo     3   32  4   4  1258   621.2  13.73  122.16
+burn      0 doc       1   32  4   4   207   355.7  12.92  169.16
+burn      0 doc       3   32  4   4   573   363.8  13.26  165.06
+burn      0 hd        1   32  4   4   867   396.3  13.84  154.96
+burn      0 hd        3   32  4   4  2553   896.1  13.35   97.60
+matrix    0 photo     3 1024  1   1  1258   330.2  13.07   74.73
+matrix    0 hd        1  512  1   1   867   178.6  13.03   74.88
+matrix    0 hd        3  512  4   4  2553   905.0  14.02  253.80
+matrix    0 hd        3 1024  1   1  2553   559.1  13.08   73.45
+matrix    0 photo     1  512  4   4   427   316.9  14.03  273.43
+matrix    0 photo     3 1024  4   4  1258   559.1  13.94  276.34
+matrix    0 photo     1 1024  4   4   427   320.4  14.15  276.80
+matrix    0 hd        3  128  1   1  2553   555.8  13.09   57.68
+matrix    0 photo     3  512  8   8  1258   795.5  15.84  460.60
+matrix    0 hd        1 1024  8   8   867   557.3  15.87  487.59
+matrix    0 photo     3 1024  8   8  1258   765.3  16.10  475.11
+matrix    0 photo     3  512  2   2  1258   492.5  13.66  136.94
+matrix    0 hd        3 1024  2   2  2553   807.5  13.67  138.38
+matrix    0 doc       1 1024  2   2   207   163.5  13.76  143.85
+matrix    0 doc       1  512  1   1   207   167.9  13.20   74.06
+matrix    0 photo     1 1024  2   2   427   308.5  13.83  141.61
+matrix    0 photo     3  128  4   4  1258   530.9  13.48  228.14
+matrix    0 doc       3  512  8   8   573   526.3  15.86  474.05
+matrix    0 doc       3  512  1   1   573   167.0  13.08   74.74
+matrix    0 hd        1  512  2   2   867   325.0  13.83  138.37
+matrix    0 hd        3  128  2   2  2553   835.2  13.67   99.33
+matrix    0 photo     3  512  1   1  1258   326.4  13.08   73.05
+matrix    0 photo     3  512  4   4  1258   557.2  13.70  270.94
+matrix    0 hd        1  128  1   1   867   177.8  13.16   69.22
+matrix    0 hd        3  512  8   8  2553  1289.7  16.33  424.61
+matrix    0 hd        1 1024  4   4   867   369.5  13.88  281.18
+matrix    0 photo     3  128  2   2  1258   501.0  13.50  115.18
+matrix    0 photo     1  128  2   2   427   286.8  13.86  124.60
+matrix    0 photo     1  512  1   1   427   162.8  13.19   74.17
+matrix    0 doc       3  128  8   8   573   516.3  15.68  407.94
+matrix    0 doc       1 1024  4   4   207   317.6  14.22  275.54
+matrix    0 doc       1  512  4   4   207   328.8  14.17  270.61
+matrix    0 photo     1  128  8   8   427   344.1  14.61  465.28
+matrix    0 doc       1  128  1   1   207   161.5  13.19   69.70
+matrix    0 photo     1  128  1   1   427   163.5  13.16   69.74
+matrix    0 photo     3 1024  2   2  1258   515.7  13.79  140.00
+matrix    0 doc       1  128  2   2   207   205.6  13.78  130.89
+matrix    0 hd        3 1024  8   8  2553  1259.3  16.07  462.60
+matrix    0 hd        1 1024  2   2   867   322.7  13.77  142.07
+matrix    0 photo     1  512  8   8   427   340.2  15.74  488.64
+matrix    0 doc       1  128  8   8   207   345.9  15.74  436.40
+matrix    0 hd        3 1024  4   4  2553   912.7  13.94  269.97
+matrix    0 doc       3  512  4   4   573   319.6  14.10  271.33
+matrix    0 hd        3  128  8   8  2553  1265.4  16.96  298.59
+matrix    0 doc       3 1024  1   1   573   177.7  13.04   75.77
+matrix    0 photo     3  128  1   1  1258   326.0  13.05   64.51
+matrix    0 hd        3  512  2   2  2553   829.0  13.78  130.02
+matrix    0 doc       3  512  2   2   573   310.2  13.82  138.79
+matrix    0 photo     1  512  2   2   427   303.6  13.91  138.01
+matrix    0 hd        1  512  4   4   867   374.4  13.86  274.58
+matrix    0 doc       3  128  1   1   573   173.4  13.09   69.70
+matrix    0 hd        1 1024  1   1   867   180.1  13.07   75.55
+matrix    0 photo     1 1024  1   1   427   173.7  13.12   75.32
+matrix    0 doc       1  128  4   4   207   320.4  13.93  244.97
+matrix    0 doc       1  512  2   2   207   291.6  13.87  138.66
+matrix    0 doc       3  128  4   4   573   334.0  13.95  243.06
+matrix    0 doc       1  512  8   8   207   345.9  16.09  477.82
+matrix    0 photo     1  128  4   4   427   313.6  13.41  253.82
+matrix    0 doc       3 1024  8   8   573   519.6  16.20  479.27
+matrix    0 doc       1 1024  1   1   207   168.5  13.15   75.18
+matrix    0 hd        1  128  4   4   867   374.1  13.84  240.11
+matrix    0 doc       3 1024  4   4   573   332.5  14.15  276.50
+matrix    0 doc       3  128  2   2   573   309.0  13.93  122.79
+matrix    0 doc       3 1024  2   2   573   305.9  13.72  142.57
+matrix    0 hd        3  128  4   4  2553   898.3  13.82  192.83
+matrix    0 hd        3  512  1   1  2553   541.2  13.10   70.74
+matrix    0 hd        1  128  2   2   867   323.5  13.86  122.45
+matrix    0 hd        1  512  8   8   867   569.5  15.71  476.22
+matrix    0 hd        1  128  8   8   867   558.6  15.78  398.65
+matrix    0 photo     1 1024  8   8   427   341.3  16.28  481.89
+matrix    0 photo     3  128  8   8  1258   764.9  14.83  386.53
+matrix    0 doc       1 1024  8   8   207   327.2  16.26  482.99
+matrix    1 hd        1  128  2   2   867   317.6  13.70  124.00
+matrix    1 doc       1  512  1   1   207   160.5  13.20   74.14
+matrix    1 hd        1 1024  2   2   867   325.9  13.70  142.72
+matrix    1 photo     1  128  8   8   427   343.2  15.01  454.84
+matrix    1 hd        1  512  8   8   867   554.2  15.96  470.02
+matrix    1 photo     1  128  4   4   427   317.4  13.48  252.14
+matrix    1 hd        1  512  2   2   867   317.0  13.75  139.33
+matrix    1 doc       3  512  2   2   573   308.2  13.82  138.82
+matrix    1 hd        3  128  4   4  2553   887.5  13.75  194.27
+matrix    1 hd        1 1024  1   1   867   175.9  13.09   75.48
+matrix    1 hd        1 1024  8   8   867   545.6  15.88  487.84
+matrix    1 doc       1 1024  4   4   207   304.9  14.20  275.95
+matrix    1 doc       3  512  4   4   573   341.7  14.06  271.99
+matrix    1 hd        1  128  1   1   867   177.7  13.14   69.30
+matrix    1 hd        3  512  4   4  2553   912.2  13.95  254.57
+matrix    1 hd        3 1024  4   4  2553   906.6  13.99  269.03
+matrix    1 photo     1  128  2   2   427   164.8  13.51  136.04
+matrix    1 doc       3  128  2   2   573   317.3  13.90  122.55
+matrix    1 photo     1  512  4   4   427   323.8  14.13  271.52
+matrix    1 doc       1  128  8   8   207   348.8  15.33  445.63
+matrix    1 doc       3  512  1   1   573   173.5  13.09   74.63
+matrix    1 hd        1  512  4   4   867   378.2  13.80  275.64
+matrix    1 doc       3 1024  2   2   573   179.9  13.77  143.47
+matrix    1 photo     1 1024  4   4   427   322.0  14.09  277.88
+matrix    1 doc       3  128  1   1   573   173.1  13.16   69.40
+matrix    1 doc       1 1024  8   8   207   332.4  16.28  482.08
+matrix    1 doc       1  512  4   4   207   320.5  14.19  270.30
+matrix    1 photo     3  128  1   1  1258   325.3  13.00   64.76
+matrix    1 photo     1  512  8   8   427   334.2  15.87  484.88
+matrix    1 doc       3  128  4   4   573   329.3  13.81  245.59
+matrix    1 photo     3  128  4   4  1258   536.0  13.12  232.39
+matrix    1 hd        1  128  4   4   867   371.8  13.40  246.80
+matrix    1 doc       3  512  8   8   573   505.7  16.06  469.91
+matrix    1 hd        1 1024  4   4   867   369.7  13.94  280.00
+matrix    1 photo     3  512  1   1  1258   330.4  13.07   73.04
+matrix    1 hd        1  128  8   8   867   552.0  16.03  394.79
+matrix    1 doc       1 1024  1   1   207   169.2  13.18   75.03
+matrix    1 photo     3 1024  2   2  1258   502.3  13.69  141.08
+matrix    1 photo     1 1024  2   2   427   294.3  13.84  141.67
+matrix    1 hd        3  128  1   1  2553   567.9  13.07   57.45
+matrix    1 hd        3  512  1   1  2553   587.0  13.03   70.66
+matrix    1 hd        3 1024  1   1  2553   560.9  13.08   73.43
+matrix    1 doc       1  128  4   4   207   287.8  14.24  242.63
+matrix    1 hd        1  512  1   1   867   178.8  13.11   74.46
+matrix    1 photo     1  512  2   2   427   292.5  13.89  138.44
+matrix    1 doc       3  128  8   8   573   493.9  15.35  417.82
+matrix    1 hd        3 1024  2   2  2553   815.8  13.66  138.45
+matrix    1 doc       3 1024  8   8   573   512.1  16.21  479.15
+matrix    1 photo     1 1024  8   8   427   330.0  16.25  483.16
+matrix    1 photo     3  512  8   8  1258   774.3  15.61  467.68
+matrix    1 photo     1  128  1   1   427   165.2  13.20   69.51
+matrix    1 hd        3  128  2   2  2553   839.1  13.68   99.10
+matrix    1 photo     3  512  4   4  1258   538.6  13.71  271.49
+matrix    1 photo     1  512  1   1   427   173.8  13.21   73.94
+matrix    1 photo     3  128  8   8  1258   765.6  15.03  381.99
+matrix    1 doc       1 1024  2   2   207   171.1  13.82  143.13
+matrix    1 hd        3  128  8   8  2553  1265.2  17.05  297.64
+matrix    1 doc       1  512  8   8   207   340.5  16.06  479.20
+matrix    1 photo     3 1024  1   1  1258   327.3  13.07   74.75
+matrix    1 hd        3  512  8   8  2553  1276.7  16.11  430.31
+matrix    1 photo     1 1024  1   1   427   172.9  13.13   75.27
+matrix    1 doc       3 1024  1   1   573   175.4  13.10   75.41
+matrix    1 hd        3  512  2   2  2553   837.2  13.69  130.61
+matrix    1 hd        3 1024  8   8  2553  1260.9  15.95  465.72
+matrix    1 photo     3  128  2   2  1258   330.5  13.63  124.11
+matrix    1 doc       3 1024  4   4   573   342.7  14.17  276.07
+matrix    1 photo     3 1024  8   8  1258   763.7  16.15  473.86
+matrix    1 doc       1  512  2   2   207   169.4  13.87  141.08
+matrix    1 photo     3  512  2   2  1258   509.6  13.73  135.93
+matrix    1 photo     3 1024  4   4  1258   535.8  14.09  273.99
+matrix    1 doc       1  128  1   1   207   162.2  13.19   69.67
+matrix    1 doc       1  128  2   2   207   287.1  13.97  123.76
+matrix    2 doc       1  512  8   8   207   335.6  15.97  481.85
+matrix    2 hd        1  128  1   1   867   179.6  13.15   69.17
+matrix    2 photo     3 1024  1   1  1258   325.2  13.01   75.11
+matrix    2 photo     1 1024  4   4   427   305.6  14.11  277.90
+matrix    2 doc       3  512  4   4   573   330.7  14.06  272.38
+matrix    2 doc       1  512  2   2   207   297.1  13.93  137.93
+matrix    2 hd        3  128  4   4  2553   913.2  13.88  191.20
+matrix    2 doc       3  128  4   4   573   318.6  14.00  243.38
+matrix    2 hd        1  128  2   2   867   319.8  13.87  122.59
+matrix    2 photo     3  512  4   4  1258   537.1  13.86  268.79
+matrix    2 doc       1 1024  8   8   207   339.3  16.13  486.40
+matrix    2 photo     1 1024  2   2   427   293.3  13.87  141.36
+matrix    2 doc       3 1024  4   4   573   354.5  14.18  275.60
+matrix    2 photo     1  512  1   1   427   164.4  13.17   74.28
+matrix    2 hd        1  128  4   4   867   370.0  13.35  247.75
+matrix    2 doc       3  128  1   1   573   178.4  13.08   69.56
+matrix    2 photo     1  512  4   4   427   319.7  14.12  271.63
+matrix    2 photo     3  512  2   2  1258   509.6  13.74  135.72
+matrix    2 doc       1  128  1   1   207   173.5  13.25   68.96
+matrix    2 photo     3  128  4   4  1258   541.7  13.09  232.15
+matrix    2 photo     1  512  2   2   427   293.9  13.81  139.16
+matrix    2 photo     1 1024  1   1   427   172.9  13.15   75.13
+matrix    2 hd        3  512  2   2  2553   834.0  13.73  130.31
+matrix    2 photo     3 1024  4   4  1258   532.2  14.06  274.67
+matrix    2 hd        3  512  8   8  2553  1274.5  16.28  426.55
+matrix    2 hd        1  512  2   2   867   316.4  13.83  138.57
+matrix    2 hd        1  512  4   4   867   372.5  13.87  274.48
+matrix    2 hd        3 1024  1   1  2553   553.3  13.08   73.47
+matrix    2 photo     1  128  2   2   427   157.7  13.65  135.35
+matrix    2 doc       1  512  1   1   207   166.2  13.21   74.00
+matrix    2 doc       3 1024  8   8   573   516.8  16.18  479.88
+matrix    2 hd        1  512  8   8   867   555.0  15.92  471.01
+matrix    2 photo     3  512  8   8  1258   757.9  15.63  468.04
+matrix    2 doc       1  128  2   2   207   290.5  13.96  123.68
+matrix    2 hd        1 1024  1   1   867   177.5  13.07   75.56
+matrix    2 doc       1  128  8   8   207   329.6  15.33  448.39
+matrix    2 photo     3  128  2   2  1258   505.1  13.50  114.99
+matrix    2 photo     3 1024  8   8  1258   766.2  16.18  472.94
+matrix    2 photo     1  128  1   1   427   159.3  13.10   70.22
+matrix    2 hd        3  512  1   1  2553   568.5  13.09   70.54
+matrix    2 photo     1 1024  8   8   427   219.1  16.17  488.72
+matrix    2 photo     1  128  4   4   427   324.1  13.68  248.23
+matrix    2 hd        3  128  1   1  2553   548.0  13.09   57.89
+matrix    2 doc       3  128  2   2   573   177.9  13.76  132.95
+matrix    2 doc       1 1024  2   2   207   300.7  13.90  141.02
+matrix    2 photo     3  128  1   1  1258   332.7  13.08   64.18
+matrix    2 hd        1 1024  2   2   867   318.0  13.74  142.43
+matrix    2 hd        1 1024  8   8   867   560.6  15.87  487.51
+matrix    2 hd        3 1024  4   4  2553   898.0  14.01  268.97
+matrix    2 doc       3 1024  1   1   573   175.0  13.12   75.34
+matrix    2 hd        3 1024  2   2  2553   832.0  13.71  137.83
+matrix    2 hd        1  512  1   1   867   181.6  13.09   74.50
+matrix    2 photo     3  512  1   1  1258   339.3  13.09   72.83
+matrix    2 doc       1  512  4   4   207   327.3  14.20  270.04
+matrix    2 doc       3 1024  2   2   573   307.9  13.74  142.50
+matrix    2 doc       3  128  8   8   573   492.6  15.52  414.75
+matrix    2 doc       3  512  8   8   573   520.9  16.05  469.47
+matrix    2 hd        1  128  8   8   867   553.0  15.68  401.60
+matrix    2 doc       3  512  2   2   573   174.3  13.81  141.62
+matrix    2 hd        3 1024  8   8  2553  1264.1  16.08  462.33
+matrix    2 doc       1 1024  4   4   207   313.2  14.15  276.78
+matrix    2 photo     3 1024  2   2  1258   492.4  13.74  140.69
+matrix    2 doc       3  512  1   1   573   176.0  13.15   74.26
+matrix    2 photo     1  128  8   8   427   348.5  15.08  451.28
+matrix    2 photo     1  512  8   8   427   341.7  16.11  477.69
+matrix    2 doc       1  128  4   4   207   326.3  14.03  242.81
+matrix    2 hd        1 1024  4   4   867   371.1  13.97  279.27
+matrix    2 hd        3  128  8   8  2553  1251.3  16.89  300.68
+matrix    2 hd        3  512  4   4  2553   892.3  13.92  255.74
+matrix    2 hd        3  128  2   2  2553   830.2  13.67   99.50
+matrix    2 photo     3  128  8   8  1258   772.4  14.83  385.06
+matrix    2 doc       1 1024  1   1   207   170.0  13.08   75.59
+COMPLETE matrix
+Sun Dec 27 08:18:16 PM UTC 2026
+steady C 8 request admission (s) 3600
+   60.0s completed=45 failures=0 output=17536 cached=0
+  120.0s completed=92 failures=0 output=37504 cached=0
+  180.0s completed=140 failures=0 output=57984 cached=0
+  240.0s completed=188 failures=0 output=78080 cached=0
+  300.0s completed=235 failures=0 output=98048 cached=0
+  360.0s completed=284 failures=0 output=117760 cached=0
+  420.0s completed=332 failures=0 output=138240 cached=0
+  480.0s completed=381 failures=0 output=158848 cached=0
+  540.0s completed=430 failures=0 output=179456 cached=0
+  600.0s completed=477 failures=0 output=199424 cached=0
+  660.0s completed=526 failures=0 output=220032 cached=0
+  720.0s completed=574 failures=0 output=240512 cached=0
+  780.0s completed=622 failures=0 output=260608 cached=0
+  840.0s completed=671 failures=0 output=281216 cached=0
+  900.0s completed=717 failures=0 output=300160 cached=0
+  960.0s completed=766 failures=0 output=320768 cached=0
+ 1020.0s completed=813 failures=0 output=340736 cached=0
+ 1080.0s completed=861 failures=0 output=360832 cached=0
+ 1140.0s completed=910 failures=0 output=381824 cached=0
+ 1200.0s completed=958 failures=0 output=401920 cached=0
+ 1260.0s completed=1007 failures=0 output=422528 cached=0
+ 1320.0s completed=1055 failures=0 output=442624 cached=0
+ 1380.0s completed=1103 failures=0 output=462208 cached=0
+ 1440.0s completed=1151 failures=0 output=482688 cached=0
+ 1500.0s completed=1198 failures=0 output=502656 cached=0
+ 1560.0s completed=1246 failures=0 output=523136 cached=0
+ 1620.0s completed=1294 failures=0 output=543232 cached=0
+ 1680.0s completed=1343 failures=0 output=563840 cached=0
+ 1740.0s completed=1391 failures=0 output=583936 cached=0
+ 1800.0s completed=1439 failures=0 output=603520 cached=0
+ 1860.0s completed=1487 failures=0 output=624000 cached=0
+ 1920.0s completed=1535 failures=0 output=644480 cached=0
+ 1980.0s completed=1583 failures=0 output=664576 cached=0
+ 2040.0s completed=1630 failures=0 output=684544 cached=0
+ 2100.0s completed=1679 failures=0 output=705152 cached=0
+ 2160.0s completed=1727 failures=0 output=725248 cached=0
+ 2220.0s completed=1775 failures=0 output=744832 cached=0
+ 2280.0s completed=1823 failures=0 output=765312 cached=0
+ 2340.0s completed=1872 failures=0 output=785920 cached=0
+ 2400.0s completed=1921 failures=0 output=806528 cached=0
+ 2460.0s completed=1968 failures=0 output=826496 cached=0
+ 2520.0s completed=2015 failures=0 output=846464 cached=0
+ 2580.0s completed=2063 failures=0 output=866560 cached=0
+ 2640.0s completed=2111 failures=0 output=886144 cached=0
+ 2700.0s completed=2159 failures=0 output=906624 cached=0
+ 2760.0s completed=2208 failures=0 output=927232 cached=0
+ 2820.0s completed=2257 failures=0 output=947840 cached=0
+ 2880.0s completed=2304 failures=0 output=967808 cached=0
+ 2940.0s completed=2353 failures=0 output=988416 cached=0
+ 3000.0s completed=2401 failures=0 output=1008896 cached=0
+ 3060.0s completed=2449 failures=0 output=1028992 cached=0
+ 3120.0s completed=2495 failures=0 output=1047936 cached=0
+ 3180.0s completed=2544 failures=0 output=1068544 cached=0
+ 3240.0s completed=2592 failures=0 output=1088640 cached=0
+ 3300.0s completed=2640 failures=0 output=1109120 cached=0
+ 3360.0s completed=2689 failures=0 output=1129728 cached=0
+ 3420.0s completed=2737 failures=0 output=1150208 cached=0
+ 3480.0s completed=2784 failures=0 output=1169792 cached=0
+ 3540.0s completed=2834 failures=0 output=1190912 cached=0
+ 3600.0s completed=2882 failures=0 output=1211008 cached=0
+{'ok': 2890, 'failures': 0, 'output': 1215360, 'prefix': 0, 'start': 1798402696.6701488, 'seconds': 3613.415840360103, 'duration': 3600, 'concurrency': 8}
+Sun Dec 27 09:18:30 PM UTC 2026
+RUN_COMPLETE
+RUN_EXIT=0

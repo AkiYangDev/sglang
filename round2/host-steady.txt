@@ -1,0 +1,14 @@
+SGLang DS1214   |   4 x 950DT   |   Engram packed host rows
+closed loop 8 clients   admission (s) 3600
+wall time incl. drain (s) 3613.42
+requests 2890   failed 0   cached 0
+output 1215360 tokens     throughput 336.35 tokens/s
+latency (ms)       P50      P95
+TTFT             556.43   5749.29
+TPOT              19.68     21.00
+E2E             10300.07  20987.09
+HBM samples 686      NPU0   NPU1   NPU2   NPU3
+HBM max (MiB)        92618 92226 92238 92183
+HBM last (MiB)       92618 92226 92238 92183
+output lengths {128: 1239, 512: 1238, 1024: 413}
+image groups {'photo': 964, 'doc': 964, 'hd': 962}

@@ -1,0 +1,63 @@
++ python3 -I check.py smoke
+model dsv41-1214
+task             expected     generated              TTFT       match
+> python3 -I -u cold.py smoke 4
+text             15           15                    220.1 ms   True
+red              RED          RED                 14644.2 ms   True
+same-size-blue   BLUE         BLUE                14436.5 ms   True
+red-again        RED          RED                 14417.7 ms   True
+wide-tall        RED,BLUE     RED,BLUE              256.2 ms   True
+tall-wide        BLUE,RED     BLUE,RED            14382.0 ms   True
+large            RED          RED                   406.9 ms   True
+case              exact        finished      cached input tokens
+text               1/1          1/1          0
+red                1/1          1/1          0
+same-size-blue     1/1          1/1          0
+red-again          1/1          1/1          0
+wide-tall          1/1          1/1          128
+tall-wide          1/1          1/1          0
+large              1/1          1/1          0
+
++ python3 -I measure.py 1 text/1/8 one/1/12 three/1/12 large/1/12
+SSE, greedy, 32 output tokens   |   ms/request   |   output tokens/s
+case   C   ok/N   input  cached   TTFT50  TTFT95  TPOT50   E2E50   E2E95    tok/s
+text    1  8/8      16      0    183.0   191.1   11.02    524.9   532.8    60.77
+one     1 12/12    220      0    234.1   242.7   10.78    568.5   576.4    56.31
+three   1 12/12    622      0    277.1   560.7   10.87    614.4   896.8    48.35
+large   1 12/12   1010      0    406.2  1009.5   10.75    739.9  1343.3    37.64
++ python3 -I measure.py 2 one/4/24 three/4/24 large/4/24 three/8/32
+SSE, greedy, 32 output tokens   |   ms/request   |   output tokens/s
+case   C   ok/N   input  cached   TTFT50  TTFT95  TPOT50   E2E50   E2E95    tok/s
+one     4 24/24    220      0    405.9  1262.5   17.55    952.7  1869.0   117.46
+three   4 24/24    622      0    465.3  1030.5   18.31   1036.4  1704.5   113.04
+large   4 24/24   1010      0    654.6  1476.2   19.97   1287.3  2092.8    96.68
+three   8 32/32    622      0    622.5  1430.7   18.08   1066.0  2050.8   178.86
++ python3 -I check.py order
+model dsv41-1214
+> python3 -I -u oracle.py
+case              exact        finished      cached input tokens
+574               16/27        27/27         0
+573               27/27        27/27         0
+photo              8/8          8/8          0
+
++ python3 -I check.py stress chunk
+model dsv41-1214
+> python3 -I -u cold.py stress 4
+case              exact        finished      cached input tokens
+legacy-triple     16/16        16/16         1664
+legacy-large      16/16        16/16         5376
+
+> python3 -I -u cold.py chunk 4
+case              exact        finished      cached input tokens
+order1210          8/8          8/8          0
+order1211          8/8          8/8          0
+
++ python3 -I padding.py v
+NPU DS1214   rank 0, no prefix hit   |  27 ordered triples
+case      exact    tokens     identical vs 573 / 574
+573       27/27    [659]        27 /  -
+574       12/27    [659]        12 / 27
+right     27/27    [659]        27 / 12
+full      12/27    [659]        12 / 27
+left      27/27    [659]        27 / 12
+QUICK_OK

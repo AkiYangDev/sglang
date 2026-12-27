@@ -1,0 +1,34 @@
+packed layer 1 exact BF16: 1, 2, 622, 1024; graph: 1, 2
+packed layer 14 exact BF16: 1, 2, 622, 1024; graph: 1, 2
+PASS packed 4 ranks
+EXIT=0
+patchify | npu RGB -> BF16
+color   case     content    canvas      grid    LLM   mismatched vs 574
+YELLOW  574      644x476    644x476    46x34   16x12            0
+YELLOW  573      643x476    644x476    46x34   16x12         1428
+YELLOW  right    644x476    644x476    46x34   16x12         1428
+YELLOW  full     644x476    644x476    46x34   16x12            0
+YELLOW  left     644x476    644x476    46x34   16x12         1428
+BLUE    574      644x476    644x476    46x34   16x12            0
+BLUE    573      643x476    644x476    46x34   16x12         1428
+BLUE    right    644x476    644x476    46x34   16x12         1428
+BLUE    full     644x476    644x476    46x34   16x12            0
+BLUE    left     644x476    644x476    46x34   16x12         1428
+RED     574      644x476    644x476    46x34   16x12            0
+RED     573      643x476    644x476    46x34   16x12         1428
+RED     right    644x476    644x476    46x34   16x12         1428
+RED     full     644x476    644x476    46x34   16x12            0
+RED     left     644x476    644x476    46x34   16x12         1428
+PASS  573 == right, 574 == full, 1428 differing BF16 elements per RGB input
+packed layer 1 exact BF16: 1, 2, 622, 1024; graph: 1, 2
+packed layer 14 exact BF16: 1, 2, 622, 1024; graph: 1, 2
+PASS packed 4 ranks
+EXIT=0
+base layer 1 exact BF16: 1, 2, 622, 1024; graph: 1, 2
+base layer 14 exact BF16: 1, 2, 622, 1024; graph: 1, 2
+PASS base 4 ranks
+EXIT=0
+base layer 1 exact BF16: 1, 2, 622, 1024; graph: 1, 2
+base layer 14 exact BF16: 1, 2, 622, 1024; graph: 1, 2
+PASS base 4 ranks
+EXIT=0

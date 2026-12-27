@@ -1,0 +1,8 @@
+NPU DS1214   rank 0, no prefix hit   |  27 ordered triples
+case      exact    tokens     identical vs 573 / 574
+573       27/27    [659]        27 /  -
+574       12/27    [659]        12 / 27
+right     27/27    [659]        27 / 12
+full      12/27    [659]        12 / 27
+left      27/27    [659]        27 / 12
+QUICK_OK
