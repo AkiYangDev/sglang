@@ -1,0 +1,19 @@
++ python3 -I check.py order
+model dsv41-1214
+> python3 -I -u oracle.py
+case              exact        finished      cached input tokens
+574               18/27        27/27         0
+573               27/27        27/27         0
+photo              8/8          8/8          0
+
++ python3 -I check.py stress chunk
+model dsv41-1214
+> python3 -I -u cold.py stress 4
+case              exact        finished      cached input tokens
+legacy-triple     16/16        16/16         0
+legacy-large      16/16        16/16         0
+
+> python3 -I -u cold.py chunk 4
+case              exact        finished      cached input tokens
+order1210          8/8          8/8          0
+order1211          8/8          8/8          0

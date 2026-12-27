@@ -1,0 +1,95 @@
++ python3 -I ready.py
+TP   EP    used by weights (GB)    free after load (GB)    load (s)
+0    0             80.72                    9.89              45.34
+1    1             80.72                   10.17              45.47
+2    2             80.72                   10.17              45.36
+3    3             80.72                   10.17              45.43
+slot=52.00 GiB, tables=52735.94 MiB  world=4 rank=3 contribute=True executor=mte
+slot=52.00 GiB, tables=52735.94 MiB  world=4 rank=2 contribute=True executor=mte
+slot=52.00 GiB, tables=52735.94 MiB  world=4 rank=0 contribute=True executor=mte
+slot=52.00 GiB, tables=52735.94 MiB  world=4 rank=1 contribute=True executor=mte
+Engram pool chunks ready: 8
+ViT fusion requested: True
+Missing ViT operator warnings: 0
+HBM sampled (MiB)    NPU0    NPU1    NPU2    NPU3
+last                 90742   90455   90456   90460
+peak                 90742   90455   90456   90460
+GET /v1/models 200 dsv41-1214
++ python3 -I check.py smoke
+model dsv41-1214
+task             expected     generated              TTFT       match
+> python3 -I -u cold.py smoke 4
+text             15           15                  37389.1 ms   True
+red              RED          RED                   190.8 ms   True
+same-size-blue   BLUE         BLUE                  176.9 ms   True
+red-again        RED          RED                   165.3 ms   True
+wide-tall        RED,BLUE     RED,BLUE              197.8 ms   True
+tall-wide        BLUE,RED     BLUE,RED              174.8 ms   True
+large            RED          RED                   213.2 ms   True
+case              exact        finished      cached input tokens
+text               1/1          1/1          0
+red                1/1          1/1          0
+same-size-blue     1/1          1/1          0
+red-again          1/1          1/1          128
+wide-tall          1/1          1/1          128
+tall-wide          1/1          1/1          0
+large              1/1          1/1          0
+
++ python3 -I measure.py 1 text/1/8 one/1/12 three/1/12 large/1/12
+SSE, greedy, 32 output tokens   |   ms/request   |   output tokens/s
+case   C   ok/N   input  cached   TTFT50  TTFT95  TPOT50   E2E50   E2E95    tok/s
+text    1  8/8      16      0    138.6   214.2   13.42    554.9   629.3    55.88
+one     1 12/12    220      0    171.1  7031.9   12.92    571.9  7432.6    18.68
+three   1 12/12    622      0    168.0   190.5   13.14    576.0   597.0    55.24
+large   1 12/12   1010      0    201.7   211.7   13.07    607.6   617.4    52.52
++ python3 -I measure.py 2 one/4/24 three/4/24 large/4/24 three/8/32
+SSE, greedy, 32 output tokens   |   ms/request   |   output tokens/s
+case   C   ok/N   input  cached   TTFT50  TTFT95  TPOT50   E2E50   E2E95    tok/s
+one     4 24/24    220      0    287.7   297.4   12.91    688.1   693.2   185.82
+three   4 24/24    622      0    317.3   330.7   13.15    725.7   734.4   176.17
+large   4 24/24   1010      0    406.7   423.4   13.56    825.8   846.3   154.42
+three   8 32/32    622      0    470.6   507.9   14.69    926.7   953.8   274.86
++ python3 -I check.py order
+model dsv41-1214
+> python3 -I -u oracle.py
+case              exact        finished      cached input tokens
+574               18/27        27/27         0
+573               27/27        27/27         0
+photo              8/8          8/8          0
+
++ python3 -I check.py stress chunk
+model dsv41-1214
+> python3 -I -u cold.py stress 4
+case              exact        finished      cached input tokens
+legacy-triple     16/16        16/16         0
+legacy-large      16/16        16/16         0
+
+> python3 -I -u cold.py chunk 4
+case              exact        finished      cached input tokens
+order1210          8/8          8/8          0
+order1211          8/8          8/8          0
+
++ python3 -I graph.py
+Decode log samples from SGLang
+rank    requests    npu_graph     log lines
+   0          1         True            39
+   0          2         True             5
+   1          1         True            25
+   1          2         True             5
+   2          1         True            25
+   2          2         True             5
+   3          1         True            25
+   3          2        False             1
+   3          2         True             4
+Chat responses, HTTP 200: 289
+bench1: measured=44 cached=0 generated=1408
+bench2: measured=104 cached=0 generated=3328
++ python3 -I padding.py sg
+NPU DS1214   rank 0, no prefix hit   |  27 ordered triples
+case      exact    tokens     identical vs 573 / 574
+573       27/27    [659]        27 /  -
+574       19/27    [659]        19 / 27
+right     27/27    [659]        27 / 19
+full      17/27    [659]        17 / 23
+left      27/27    [659]        27 / 19
+QUICK_OK

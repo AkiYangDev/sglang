@@ -1,0 +1,14 @@
++ python3 -I measure.py 1 text/1/8 one/1/12 three/1/12 large/1/12
+SSE, greedy, 32 output tokens   |   ms/request   |   output tokens/s
+case   C   ok/N   input  cached   TTFT50  TTFT95  TPOT50   E2E50   E2E95    tok/s
+text    1  8/8      16      0    138.6   214.2   13.42    554.9   629.3    55.88
+one     1 12/12    220      0    171.1  7031.9   12.92    571.9  7432.6    18.68
+three   1 12/12    622      0    168.0   190.5   13.14    576.0   597.0    55.24
+large   1 12/12   1010      0    201.7   211.7   13.07    607.6   617.4    52.52
++ python3 -I measure.py 2 one/4/24 three/4/24 large/4/24 three/8/32
+SSE, greedy, 32 output tokens   |   ms/request   |   output tokens/s
+case   C   ok/N   input  cached   TTFT50  TTFT95  TPOT50   E2E50   E2E95    tok/s
+one     4 24/24    220      0    287.7   297.4   12.91    688.1   693.2   185.82
+three   4 24/24    622      0    317.3   330.7   13.15    725.7   734.4   176.17
+large   4 24/24   1010      0    406.7   423.4   13.56    825.8   846.3   154.42
+three   8 32/32    622      0    470.6   507.9   14.69    926.7   953.8   274.86

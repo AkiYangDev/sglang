@@ -1,0 +1,9 @@
+mode    data   img  out C  N failed hit  in   TTFT50  TTFT95  TPOT50   E2E50   tok/s
+auto    control 1   32 4 72    0    0  220   293.3   310.9   13.01    695.5  183.12
+auto    control 1   32 8 96    0    0  220   313.7   346.9   13.55    736.2  348.11
+auto    control 3   32 4 72    0    0  622   323.9   337.6   13.37    737.9  173.37
+auto    control 3   32 8 96    0    0  622   471.8   504.9   14.44    928.9  286.38
+pinned  control 1   32 4 72    0    0  220   292.6   320.1   12.96    698.8  182.33
+pinned  control 1   32 8 96    0    0  220   313.0   347.0   13.62    735.3  346.56
+pinned  control 3   32 4 72    0    0  622   327.0   340.4   13.33    740.7  172.56
+pinned  control 3   32 8 96    0    0  622   477.8   502.5   14.74    938.0  276.96

@@ -1,0 +1,16 @@
+TP   EP    used by weights (GB)    free after load (GB)    load (s)
+0    0             80.72                    9.89              45.34
+1    1             80.72                   10.17              45.47
+2    2             80.72                   10.17              45.36
+3    3             80.72                   10.17              45.43
+slot=52.00 GiB, tables=52735.94 MiB  world=4 rank=3 contribute=True executor=mte
+slot=52.00 GiB, tables=52735.94 MiB  world=4 rank=2 contribute=True executor=mte
+slot=52.00 GiB, tables=52735.94 MiB  world=4 rank=0 contribute=True executor=mte
+slot=52.00 GiB, tables=52735.94 MiB  world=4 rank=1 contribute=True executor=mte
+Engram pool chunks ready: 8
+ViT fusion requested: True
+Missing ViT operator warnings: 0
+HBM sampled (MiB)    NPU0    NPU1    NPU2    NPU3
+last                 90742   90455   90456   90460
+peak                 90742   90455   90456   90460
+GET /v1/models 200 dsv41-1214
