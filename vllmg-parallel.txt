@@ -1,0 +1,10 @@
+model dsv41-1214
+> python3 -I -u cold.py stress 4
+case              exact        finished      cached input tokens
+legacy-triple     16/16        16/16         1792
+legacy-large      16/16        16/16         5376
+
+> python3 -I -u cold.py chunk 4
+case              exact        finished      cached input tokens
+order1210          8/8          8/8          0
+order1211          8/8          8/8          0

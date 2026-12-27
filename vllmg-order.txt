@@ -1,0 +1,6 @@
+model dsv41-1214
+> python3 -I -u oracle.py
+case              exact        finished      cached input tokens
+574               15/27        27/27         0
+573               27/27        27/27         0
+photo              8/8          8/8          0

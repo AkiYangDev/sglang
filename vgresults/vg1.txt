@@ -1,0 +1,394 @@
+version=9.3.0.P036
+innerversion=V100R001C13SPC001B226
+(Worker_DP2_EP2 pid=711) WARNING 12-27 19:01:58 [edp_buffer.py:145] No layer 1 CLOS on the Engram group. Using native HostRegister UVA offload.
+(Worker_DP3_EP3 pid=710) WARNING 12-27 19:01:58 [edp_buffer.py:145] No layer 1 CLOS on the Engram group. Using native HostRegister UVA offload.
+(Worker_DP1_EP1 pid=714) WARNING 12-27 19:01:58 [edp_buffer.py:145] No layer 1 CLOS on the Engram group. Using native HostRegister UVA offload.
+(Worker_DP0_EP0 pid=709) WARNING 12-27 19:01:58 [edp_buffer.py:145] No layer 1 CLOS on the Engram group. Using native HostRegister UVA offload.
+(Worker_DP3_EP3 pid=710) INFO 12-27 19:02:58 [npu.py:415] Shared Engram registration end rank=3 layer=1 table=codes bytes=98305579008 elapsed=59.766284s rc=0
+(Worker_DP1_EP1 pid=714) INFO 12-27 19:02:58 [npu.py:415] Shared Engram registration end rank=1 layer=1 table=codes bytes=98305579008 elapsed=59.901595s rc=0
+(Worker_DP0_EP0 pid=709) INFO 12-27 19:02:58 [npu.py:415] Shared Engram registration end rank=0 layer=1 table=codes bytes=98305579008 elapsed=59.940367s rc=0
+(Worker_DP2_EP2 pid=711) INFO 12-27 19:02:58 [npu.py:415] Shared Engram registration end rank=2 layer=1 table=codes bytes=98305579008 elapsed=60.008236s rc=0
+(Worker_DP0_EP0 pid=709) INFO 12-27 19:03:00 [npu.py:415] Shared Engram registration end rank=0 layer=1 table=scales bytes=3072049344 elapsed=1.870638s rc=0
+(Worker_DP1_EP1 pid=714) INFO 12-27 19:03:00 [npu.py:415] Shared Engram registration end rank=1 layer=1 table=scales bytes=3072049344 elapsed=1.903592s rc=0
+(Worker_DP2_EP2 pid=711) INFO 12-27 19:03:00 [npu.py:415] Shared Engram registration end rank=2 layer=1 table=scales bytes=3072049344 elapsed=1.915879s rc=0
+(Worker_DP3_EP3 pid=710) INFO 12-27 19:03:00 [npu.py:415] Shared Engram registration end rank=3 layer=1 table=scales bytes=3072049344 elapsed=1.929554s rc=0
+(Worker_DP0_EP0 pid=709) INFO 12-27 19:04:07 [npu.py:415] Shared Engram registration end rank=0 layer=14 table=codes bytes=98308270592 elapsed=66.383296s rc=0
+(Worker_DP2_EP2 pid=711) INFO 12-27 19:04:07 [npu.py:415] Shared Engram registration end rank=2 layer=14 table=codes bytes=98308270592 elapsed=66.485353s rc=0
+(Worker_DP1_EP1 pid=714) INFO 12-27 19:04:07 [npu.py:415] Shared Engram registration end rank=1 layer=14 table=codes bytes=98308270592 elapsed=66.560826s rc=0
+(Worker_DP3_EP3 pid=710) INFO 12-27 19:04:07 [npu.py:415] Shared Engram registration end rank=3 layer=14 table=codes bytes=98308270592 elapsed=66.619294s rc=0
+(Worker_DP0_EP0 pid=709) INFO 12-27 19:04:09 [npu.py:415] Shared Engram registration end rank=0 layer=14 table=scales bytes=3072133456 elapsed=1.853027s rc=0
+(Worker_DP3_EP3 pid=710) INFO 12-27 19:04:09 [npu.py:415] Shared Engram registration end rank=3 layer=14 table=scales bytes=3072133456 elapsed=1.880074s rc=0
+(Worker_DP2_EP2 pid=711) INFO 12-27 19:04:09 [npu.py:415] Shared Engram registration end rank=2 layer=14 table=scales bytes=3072133456 elapsed=1.895260s rc=0
+(Worker_DP1_EP1 pid=714) INFO 12-27 19:04:09 [npu.py:415] Shared Engram registration end rank=1 layer=14 table=scales bytes=3072133456 elapsed=1.905158s rc=0
+(Worker_DP0_EP0 pid=709) INFO 12-27 19:05:17 [embedding.py:779] Engram rows [0, 384006168) loaded from model-00047-of-00048.safetensors
+(Worker_DP0_EP0 pid=709) INFO 12-27 19:05:23 [embedding.py:779] Engram rows [0, 384016682) loaded from model-00048-of-00048.safetensors
+Loading safetensors checkpoint shards: 100% Completed | 48/48 [01:15<00:00,  2.27s/it]
+Loading safetensors checkpoint shards: 100% Completed | 48/48 [01:15<00:00,  1.57s/it]
+(Worker_DP3_EP3 pid=710) INFO 12-27 19:05:33 [worker.py:863] Available KV cache memory: 6.54 GiB
+(Worker_DP0_EP0 pid=709) INFO 12-27 19:05:33 [worker.py:863] Available KV cache memory: 6.54 GiB
+(EngineCore_DP3 pid=309) INFO 12-27 19:05:33 [kv_cache_utils.py:1218] NPU KV cache size: 507,469 tokens, Maximum concurrency for 8,192 tokens per request: 61.95x
+(EngineCore_DP0 pid=306) INFO 12-27 19:05:33 [kv_cache_utils.py:1218] NPU KV cache size: 507,603 tokens, Maximum concurrency for 8,192 tokens per request: 61.96x
+(Worker_DP1_EP1 pid=714) INFO 12-27 19:05:34 [worker.py:863] Available KV cache memory: 6.54 GiB
+(EngineCore_DP1 pid=307) INFO 12-27 19:05:34 [kv_cache_utils.py:1218] NPU KV cache size: 507,536 tokens, Maximum concurrency for 8,192 tokens per request: 61.96x
+(Worker_DP2_EP2 pid=711) INFO 12-27 19:05:34 [worker.py:863] Available KV cache memory: 6.54 GiB
+(EngineCore_DP2 pid=308) INFO 12-27 19:05:34 [kv_cache_utils.py:1218] NPU KV cache size: 507,603 tokens, Maximum concurrency for 8,192 tokens per request: 61.96x
+(Worker_DP2_EP2 pid=711) INFO 12-27 19:06:31 [model_runner.py:1247] Graph capturing finished in 2 secs, took 0.12 GiB
+(Worker_DP3_EP3 pid=710) INFO 12-27 19:06:31 [model_runner.py:1247] Graph capturing finished in 2 secs, took 0.12 GiB
+(Worker_DP1_EP1 pid=714) INFO 12-27 19:06:31 [model_runner.py:1247] Graph capturing finished in 2 secs, took 0.12 GiB
+(Worker_DP0_EP0 pid=709) INFO 12-27 19:06:31 [model_runner.py:1247] Graph capturing finished in 2 secs, took 0.12 GiB
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(Worker_DP1_EP1 pid=714) INFO 12-27 19:06:43 [aclgraph_utils.py:162] ACL graph replay is active for the V2 target model (logged once).
+(Worker_DP2_EP2 pid=711) INFO 12-27 19:06:43 [aclgraph_utils.py:162] ACL graph replay is active for the V2 target model (logged once).
+(Worker_DP3_EP3 pid=710) INFO 12-27 19:06:43 [aclgraph_utils.py:162] ACL graph replay is active for the V2 target model (logged once).
+(Worker_DP0_EP0 pid=709) INFO 12-27 19:06:43 [aclgraph_utils.py:162] ACL graph replay is active for the V2 target model (logged once).
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /start_profile HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /stop_profile HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     loopback - "POST /v1/chat/completions HTTP/1.1" 200 OK
