@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="491" viewBox="0 0 920 491"><title>两组单图请求每段内容到达时刻的中位数之差</title>
+<rect x="0" y="0" width="920" height="491" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="33" y="33" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#19232b">默认组到达时刻 − 调整组到达时刻，单位 ms</text>
+<text x="78" y="403.0" font-family="Consolas, monospace" text-anchor="end" font-weight="450" font-size="21" fill="#495861">-200</text>
+<path d="M89,397.0L841,397.0" stroke="#dce0e3" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="78" y="339.0" font-family="Consolas, monospace" text-anchor="end" font-weight="450" font-size="21" fill="#495861">-100</text>
+<path d="M89,333.0L841,333.0" stroke="#dce0e3" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="78" y="275.0" font-family="Consolas, monospace" text-anchor="end" font-weight="450" font-size="21" fill="#495861">0</text>
+<path d="M89,269.0L841,269.0" stroke="#19232b" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="78" y="211.0" font-family="Consolas, monospace" text-anchor="end" font-weight="450" font-size="21" fill="#495861">100</text>
+<path d="M89,205.0L841,205.0" stroke="#dce0e3" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="78" y="147.0" font-family="Consolas, monospace" text-anchor="end" font-weight="450" font-size="21" fill="#495861">200</text>
+<path d="M89,141.0L841,141.0" stroke="#dce0e3" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="78" y="83.0" font-family="Consolas, monospace" text-anchor="end" font-weight="450" font-size="21" fill="#495861">300</text>
+<path d="M89,77.0L841,77.0" stroke="#dce0e3" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="111" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">1</text>
+<text x="158" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">2</text>
+<text x="205" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">3</text>
+<text x="252" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">4</text>
+<text x="299" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">5</text>
+<text x="346" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">6</text>
+<text x="393" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">7</text>
+<text x="440" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">8</text>
+<text x="487" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">9</text>
+<text x="534" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">10</text>
+<text x="581" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">11</text>
+<text x="628" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">12</text>
+<text x="675" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">13</text>
+<text x="722" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">14</text>
+<text x="769" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">15</text>
+<text x="816" y="432" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">16</text>
+<circle cx="111" cy="242.435548832" r="5.1" fill="#19232b"/>
+<path d="M111,242.435548832L158,326.178239936" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="158" cy="326.178239936" r="5.1" fill="#19232b"/>
+<path d="M158,326.178239936L205,330.3570592000001" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="205" cy="330.3570592000001" r="5.1" fill="#19232b"/>
+<path d="M205,330.3570592000001L252,333.272352" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="252" cy="333.272352" r="5.1" fill="#19232b"/>
+<path d="M252,333.272352L299,335.8656800320001" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="299" cy="335.8656800320001" r="5.1" fill="#19232b"/>
+<path d="M299,335.8656800320001L346,338.41923836800004" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="346" cy="338.41923836800004" r="5.1" fill="#19232b"/>
+<path d="M346,338.41923836800004L393,340.86732796800004" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="393" cy="340.86732796800004" r="5.1" fill="#19232b"/>
+<path d="M393,340.86732796800004L440,343.80153590400005" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="440" cy="343.80153590400005" r="5.1" fill="#19232b"/>
+<path d="M440,343.80153590400005L487,346.2777471680001" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="487" cy="346.2777471680001" r="5.1" fill="#19232b"/>
+<path d="M487,346.2777471680001L534,348.48138547199994" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="534" cy="348.48138547199994" r="5.1" fill="#19232b"/>
+<path d="M534,348.48138547199994L581,353.48351996800005" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="581" cy="353.48351996800005" r="5.1" fill="#19232b"/>
+<path d="M581,353.48351996800005L628,358.30932147199985" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="628" cy="358.30932147199985" r="5.1" fill="#19232b"/>
+<path d="M628,358.30932147199985L675,362.93792950400007" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="675" cy="362.93792950400007" r="5.1" fill="#19232b"/>
+<path d="M675,362.93792950400007L722,367.64958076799985" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="722" cy="367.64958076799985" r="5.1" fill="#19232b"/>
+<path d="M722,367.64958076799985L769,372.4643935680001" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="769" cy="372.4643935680001" r="5.1" fill="#19232b"/>
+<path d="M769,372.4643935680001L816,373.4635424319998" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="816" cy="373.4635424319998" r="5.1" fill="#19232b"/>
+<text x="881" y="380.4635424319998" font-family="Consolas, monospace" text-anchor="middle" font-weight="600" font-size="22" fill="#19232b">C1</text>
+<circle cx="111" cy="85.983795168" r="5.1" fill="#ad2e23"/>
+<path d="M111,85.983795168L158,175.10837439999995" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="158" cy="175.10837439999995" r="5.1" fill="#ad2e23"/>
+<path d="M158,175.10837439999995L205,181.25559993600007" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="205" cy="181.25559993600007" r="5.1" fill="#ad2e23"/>
+<path d="M205,181.25559993600007L252,187.33923196800004" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="252" cy="187.33923196800004" r="5.1" fill="#ad2e23"/>
+<path d="M252,187.33923196800004L299,193.55285430400005" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="299" cy="193.55285430400005" r="5.1" fill="#ad2e23"/>
+<path d="M299,193.55285430400005L346,203.44100150399987" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="346" cy="203.44100150399987" r="5.1" fill="#ad2e23"/>
+<path d="M346,203.44100150399987L393,212.57214396800003" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="393" cy="212.57214396800003" r="5.1" fill="#ad2e23"/>
+<path d="M393,212.57214396800003L440,217.20277116800003" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="440" cy="217.20277116800003" r="5.1" fill="#ad2e23"/>
+<path d="M440,217.20277116800003L487,220.68125436800008" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="487" cy="220.68125436800008" r="5.1" fill="#ad2e23"/>
+<path d="M487,220.68125436800008L534,224.93309119999992" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="534" cy="224.93309119999992" r="5.1" fill="#ad2e23"/>
+<path d="M534,224.93309119999992L581,228.79812489600008" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="581" cy="228.79812489600008" r="5.1" fill="#ad2e23"/>
+<path d="M581,228.79812489600008L628,230.82281596799993" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="628" cy="230.82281596799993" r="5.1" fill="#ad2e23"/>
+<path d="M628,230.82281596799993L675,232.82138556800027" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="675" cy="232.82138556800027" r="5.1" fill="#ad2e23"/>
+<path d="M675,232.82138556800027L722,234.83061119999968" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="722" cy="234.83061119999968" r="5.1" fill="#ad2e23"/>
+<path d="M722,234.83061119999968L769,237.56623369599984" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="769" cy="237.56623369599984" r="5.1" fill="#ad2e23"/>
+<path d="M769,237.56623369599984L816,212.08595516800005" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="816" cy="212.08595516800005" r="5.1" fill="#ad2e23"/>
+<text x="881" y="219.08595516800005" font-family="Consolas, monospace" text-anchor="middle" font-weight="600" font-size="22" fill="#ad2e23">C8</text>
+<text x="203" y="119" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#ad2e23">并发 8，首段提前 285.96 ms</text>
+<text x="235" y="299" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#19232b">并发 1，从第二段开始晚于默认组</text>
+<text x="91" y="473" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#495861">横轴是客户端收到的第几段内容。正值表示调整后更早收到。</text>
+</svg>

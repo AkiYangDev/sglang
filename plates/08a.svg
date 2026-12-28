@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="302" viewBox="0 0 920 302"><title>单图 JPEG 的一条真实流式响应，按收到内容的时刻标记</title>
+<rect x="0" y="0" width="920" height="302" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="35" y="39" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="24" fill="#19232b">并发 8，单图 JPEG</text>
+<text x="872" y="39" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="450" font-size="21" fill="#495861">收到一段非空内容，记一条短线</text>
+<path d="M57,160L864,160" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M57.0,161L57.0,168" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="57.0" y="196" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">0</text>
+<path d="M217.0,161L217.0,168" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="217.0" y="196" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">500</text>
+<path d="M377.0,161L377.0,168" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="377.0" y="196" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">1000</text>
+<path d="M537.0,161L537.0,168" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="537.0" y="196" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">1500</text>
+<path d="M697.0,161L697.0,168" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="697.0" y="196" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">2000</text>
+<path d="M857.0,161L857.0,168" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="857.0" y="196" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">2500</text>
+<path d="M138.195740768,121L138.195740768,159" stroke="#ad2e23" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M228.38337276800002,121L228.38337276800002,159" stroke="#ad2e23" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M274.51584320000006,121L274.51584320000006,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M320.4935616,121L320.4935616,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M365.673072,121L365.673072,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M410.9301472,121L410.9301472,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M456.538396736,121L456.538396736,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M501.933744,121L501.933744,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M547.191347136,121L547.191347136,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M592.6857568,121L592.6857568,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M638.175401568,121L638.175401568,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M683.504105568,121L683.504105568,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M728.550390336,121L728.550390336,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M774.1099712,121L774.1099712,159" stroke="#19232b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M819.319583968,121L819.319583968,159" stroke="#19232b" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M820.669609568,121L820.669609568,159" stroke="#19232b" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M138.195740768,120L137,90" stroke="#ad2e23" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="137" y="81" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="22" fill="#ad2e23">首段 253.74</text>
+<path d="M228.38337276800002,120L324,90" stroke="#ad2e23" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="324" y="81" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="22" fill="#ad2e23">第二段 535.57</text>
+<path d="M820.669609568,120L723,90" stroke="#19232b" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="723" y="81" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="22" fill="#19232b">末段 2386.47</text>
+<text x="38" y="243" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">从发起请求算起，单位 ms。客户端在 2386.69 ms 结束计时。</text>
+<text x="38" y="281" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="20" fill="#495861">最后两段仅相隔 4.22 ms，在这个刻度下几乎重合。</text>
+</svg>

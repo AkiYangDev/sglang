@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="439" viewBox="0 0 920 439"><title>rank 0 上以图文批次 run_batch 返回为零点的主机调用</title>
+<rect x="0" y="0" width="920" height="439" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="24" y="32" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#19232b">rank 0     从图文批次提交返回开始计时</text>
+<path d="M146.0,76L146.0,381" stroke="#dce0e3" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="146.0" y="66" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">0</text>
+<path d="M323.2,76L323.2,381" stroke="#dce0e3" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="323.2" y="66" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">40</text>
+<path d="M500.4,76L500.4,381" stroke="#dce0e3" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="500.4" y="66" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">80</text>
+<path d="M677.5999999999999,76L677.5999999999999,381" stroke="#dce0e3" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="677.5999999999999" y="66" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">120</text>
+<path d="M854.8,76L854.8,381" stroke="#dce0e3" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="854.8" y="66" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">160</text>
+<text x="897" y="66" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#495861">ms</text>
+<text x="26" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#19232b">默认</text>
+<path d="M146.0,174L854.8,174" stroke="#495861" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<rect x="165.1533708" y="159" width="646.5744479999998" height="30" fill="#e2e8eb" stroke="none" stroke-width="1"/>
+<text x="488.4405948" y="181" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#19232b">提交下一批  DECODE</text>
+<path d="M146.2802418,151L146.2802418,197" stroke="#495861" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<circle cx="146.2802418" cy="174" r="5.4" fill="#495861"/>
+<path d="M146.2802418,150L257,116" stroke="#495861" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="257" y="107" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="22" fill="#495861">处理空批次  0.06</text>
+<path d="M812.1307273,151L812.1307273,197" stroke="#ad2e23" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<circle cx="812.1307273" cy="174" r="5.4" fill="#ad2e23"/>
+<path d="M812.1307273,150L677,116" stroke="#ad2e23" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="677" y="107" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="22" fill="#ad2e23">处理图文结果  150.37</text>
+<text x="501" y="224" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">4.32 – 150.28 ms</text>
+<text x="26" y="339" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#19232b">调整后</text>
+<path d="M146.0,331L854.8,331" stroke="#495861" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<rect x="177.9748097" y="316" width="648.2197942999999" height="30" fill="#e2e8eb" stroke="none" stroke-width="1"/>
+<text x="502.08470685" y="338" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#19232b">提交下一批  DECODE</text>
+<path d="M151.7885924,308L151.7885924,354" stroke="#ad2e23" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<circle cx="151.7885924" cy="331" r="5.4" fill="#ad2e23"/>
+<path d="M151.7885924,307L286,273" stroke="#ad2e23" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="286" y="264" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="22" fill="#ad2e23">处理图文结果  1.31</text>
+<text x="501" y="381" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">7.22 – 153.54 ms</text>
+<text x="24" y="420" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="20" fill="#495861">竖线标出结果处理的起点。灰色横条是主机调用 run_batch 的时段。</text>
+</svg>

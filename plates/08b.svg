@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="489" viewBox="0 0 920 489"><title>各 rank 采集到的执行步骤，按本地出现的先后顺序排列</title>
+<rect x="0" y="0" width="920" height="489" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="292" y="38" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="24" fill="#19232b">默认调度</text>
+<text x="173.0" y="78" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">第一步</text>
+<text x="292.0" y="78" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">第二步</text>
+<text x="411.0" y="78" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">第三步</text>
+<text x="697" y="38" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="24" fill="#19232b">两项调整同时开启</text>
+<text x="637.5" y="78" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">第一步</text>
+<text x="756.5" y="78" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">第二步</text>
+<path d="M35,93L868,93" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="69" y="78" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">rank</text>
+<text x="69" y="125" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">0</text>
+<path d="M35,136L868,136" stroke="#dce0e3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="173.0" y="125" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#495861">IDLE</text>
+<text x="292.0" y="125" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="411.0" y="125" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="69" y="165" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">1</text>
+<path d="M35,176L868,176" stroke="#dce0e3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="173.0" y="165" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#495861">IDLE</text>
+<text x="292.0" y="165" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="411.0" y="165" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="69" y="205" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">2</text>
+<path d="M35,216L868,216" stroke="#dce0e3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="173.0" y="205" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#495861">IDLE</text>
+<text x="292.0" y="205" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="411.0" y="205" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="69" y="245" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">3</text>
+<path d="M35,256L868,256" stroke="#dce0e3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="173.0" y="245" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#495861">IDLE</text>
+<text x="292.0" y="245" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="411.0" y="245" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="69" y="285" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">4</text>
+<path d="M35,296L868,296" stroke="#dce0e3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="173.0" y="285" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#495861">IDLE</text>
+<text x="292.0" y="285" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="411.0" y="285" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="69" y="325" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">5</text>
+<path d="M35,336L868,336" stroke="#dce0e3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="173.0" y="325" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="292.0" y="325" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="411.0" y="325" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#495861">IDLE</text>
+<text x="69" y="365" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">6</text>
+<path d="M35,376L868,376" stroke="#dce0e3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="173.0" y="365" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#495861">IDLE</text>
+<text x="292.0" y="365" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="411.0" y="365" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="69" y="405" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">7</text>
+<path d="M35,416L868,416" stroke="#dce0e3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="173.0" y="405" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#495861">IDLE</text>
+<text x="292.0" y="405" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="411.0" y="405" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="637.5" y="125" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="756.5" y="125" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="637.5" y="165" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="756.5" y="165" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="637.5" y="205" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="756.5" y="205" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="637.5" y="245" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="756.5" y="245" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="637.5" y="285" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="756.5" y="285" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="637.5" y="325" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="756.5" y="325" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="637.5" y="365" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="756.5" y="365" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<text x="637.5" y="405" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#ad2e23">EXTEND</text>
+<text x="756.5" y="405" font-family="Consolas, monospace" text-anchor="middle" font-weight="500" font-size="21" fill="#19232b">DECODE</text>
+<path d="M496,57L496,417" stroke="#9ca6ac" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="36" y="464" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#ad2e23">EXTEND  读入图文</text>
+<text x="299" y="464" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#19232b">DECODE  续写</text>
+<text x="530" y="464" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#495861">IDLE  本地无请求，参与同步</text>
+</svg>
