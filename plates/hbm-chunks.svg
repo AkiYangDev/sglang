@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="468" viewBox="0 0 920 468"><title>同一组 4096 个预填充位置的三种排法</title>
+<rect x="0" y="0" width="920" height="468" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="24" y="40" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">一次预填充的长度预算</text>
+<text x="890" y="40" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="450" font-size="23" fill="#556068">每组 4,096 个位置</text>
+<path d="M24,60L896,60" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="36" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="23" fill="#19232b">单张猫图</text>
+<text x="212" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#175476">16 × 228 = 3,648</text>
+<text x="880" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="500" font-size="23" fill="#af4320">剩 448</text>
+<rect x="36" y="117" width="848" height="37" fill="#f5dfd2" stroke="none" stroke-width="1"/>
+<rect x="36.0" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="83.203125" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="130.40625" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="177.609375" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="224.8125" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="272.015625" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="319.21875" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="366.421875" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="413.625" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="460.828125" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="508.03125" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="555.234375" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="602.4375" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="649.640625" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="696.84375" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="744.046875" y="117" width="45.703125" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="36" y="222" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="23" fill="#19232b">单张大图</text>
+<text x="212" y="222" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#175476">4 × 1,012 = 4,048</text>
+<text x="880" y="222" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="500" font-size="23" fill="#af4320">剩 48</text>
+<rect x="36" y="236" width="848" height="37" fill="#f5dfd2" stroke="none" stroke-width="1"/>
+<rect x="36.0" y="236" width="208.015625" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="245.515625" y="236" width="208.015625" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="455.03125" y="236" width="208.015625" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="664.546875" y="236" width="208.015625" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="36" y="341" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="23" fill="#19232b">三张混合图</text>
+<text x="212" y="341" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#175476">1 × 2,194 = 2,194</text>
+<text x="880" y="341" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="500" font-size="23" fill="#af4320">剩 1,902</text>
+<rect x="36" y="355" width="848" height="37" fill="#f5dfd2" stroke="none" stroke-width="1"/>
+<rect x="36.0" y="355" width="452.7265625" height="37" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="460" y="449" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#556068">蓝色表示完整的输入。第一行已达 16 条，后两行的余量装不下下一条同类输入。</text>
+</svg>

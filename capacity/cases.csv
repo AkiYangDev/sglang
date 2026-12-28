@@ -1,0 +1,5 @@
+case,samples,prompt,output,rows,width,patches
+single,52,228,16,206,5120,1564
+triple,52,646,16,622,5120,4692
+large,52,1012,16,990,5120,8580
+mixed,52,2194,16,2170,5120,18336
