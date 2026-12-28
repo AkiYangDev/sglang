@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="397" viewBox="0 0 920 397"><title>每组都是 1728 行，第二张图片开始的位置不同</title>
+<rect x="0" y="0" width="920" height="397" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">两张图拼成一个输入</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">行号从 0 开始，按图块数等比例绘制</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="31" y="161" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="27" fill="#19232b">X</text>
+<rect x="94.0" y="127" width="345.6" height="52" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="266.8" y="161" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#ffffff">第一张   768 行</text>
+<rect x="439.6" y="127" width="432.0" height="52" fill="#a6c5d3" stroke="none" stroke-width="1"/>
+<text x="655.6" y="161" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#19232b">第二张   960 行</text>
+<text x="94.0" y="113" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="20" fill="#4a606b">0</text>
+<text x="439.6" y="113" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="20" fill="#ad4424">768</text>
+<text x="871.6" y="113" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="20" fill="#4a606b">1,728</text>
+<path d="M439.6,179L439.6,257" stroke="#ad4424" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/>
+<path d="M482.8,179L482.8,257" stroke="#ad4424" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/>
+<path d="M439.6,213L482.8,213" stroke="#ad4424" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="492.8" y="221" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="520" font-size="21" fill="#ad4424">相差 96 行</text>
+<text x="31" y="301" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="27" fill="#19232b">Y</text>
+<rect x="94.0" y="267" width="388.8" height="52" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="288.4" y="301" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#ffffff">第一张   864 行</text>
+<rect x="482.8" y="267" width="388.8" height="52" fill="#a6c5d3" stroke="none" stroke-width="1"/>
+<text x="677.2" y="301" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#19232b">第二张   864 行</text>
+<text x="94.0" y="253" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="20" fill="#4a606b">0</text>
+<text x="482.8" y="253" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="20" fill="#ad4424">864</text>
+<text x="871.6" y="253" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="20" fill="#4a606b">1,728</text>
+<text x="460" y="371" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#19232b">第 800 行在 X 中属于第二张图，在 Y 中仍属于第一张。</text>
+</svg>

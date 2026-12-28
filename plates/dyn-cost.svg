@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="536" viewBox="0 0 920 536"><title>950DT 横图与方图各 25 次调用的累计节省时间</title>
+<rect x="0" y="0" width="920" height="536" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">从第 1 次开始累计</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">Ascend 950DT，单位 ms</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="25" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">累计节省 ＝ 只开融合的总时间 − 融合加执行图的总时间</text>
+<path d="M87,458.0L720,458.0" stroke="#e1e7ea" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="68" y="465.0" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="450" font-size="20" fill="#4a606b">−40</text>
+<path d="M87,411.0L720,411.0" stroke="#e1e7ea" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="68" y="418.0" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="450" font-size="20" fill="#4a606b">−30</text>
+<path d="M87,364.0L720,364.0" stroke="#e1e7ea" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="68" y="371.0" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="450" font-size="20" fill="#4a606b">−20</text>
+<path d="M87,317.0L720,317.0" stroke="#e1e7ea" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="68" y="324.0" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="450" font-size="20" fill="#4a606b">−10</text>
+<path d="M87,270.0L720,270.0" stroke="#4a606b" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="68" y="277.0" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="450" font-size="20" fill="#4a606b">0</text>
+<path d="M87,223.0L720,223.0" stroke="#e1e7ea" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="68" y="230.0" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="450" font-size="20" fill="#4a606b">10</text>
+<path d="M87,176.0L720,176.0" stroke="#e1e7ea" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<text x="68" y="183.0" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="450" font-size="20" fill="#4a606b">20</text>
+<text x="88" y="496" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">1</text>
+<text x="140" y="496" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">3</text>
+<text x="192" y="496" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">5</text>
+<text x="296" y="496" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">9</text>
+<text x="400" y="496" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">13</text>
+<text x="504" y="496" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">17</text>
+<text x="608" y="496" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">21</text>
+<text x="712" y="496" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">25</text>
+<path d="M88 270.4794 L114 271.0716 L140 443.5616 L166 430.9515 L192 416.9972 L218 405.9851 L244 395.0623 L270 382.82820000000004 L296 370.7069 L322 358.924 L348 346.5301 L374 332.4865 L400 322.4567 L426 309.5364 L452 295.85 L478 282.8404 L504 268.5712 L530 256.2149 L556 243.4074 L582 230.7268 L608 220.1847 L634 213.1394 L660 201.38 L686 188.0696 L712 173.7628" stroke="#185474" stroke-width="3.3" fill="none" stroke-dasharray="none"/>
+<circle cx="88" cy="270.4794" r="3.7" fill="#185474"/>
+<circle cx="114" cy="271.0716" r="3.7" fill="#185474"/>
+<circle cx="140" cy="443.5616" r="3.7" fill="#185474"/>
+<circle cx="166" cy="430.9515" r="3.7" fill="#185474"/>
+<circle cx="192" cy="416.9972" r="3.7" fill="#185474"/>
+<circle cx="218" cy="405.9851" r="3.7" fill="#185474"/>
+<circle cx="244" cy="395.0623" r="3.7" fill="#185474"/>
+<circle cx="270" cy="382.82820000000004" r="3.7" fill="#185474"/>
+<circle cx="296" cy="370.7069" r="3.7" fill="#185474"/>
+<circle cx="322" cy="358.924" r="3.7" fill="#185474"/>
+<circle cx="348" cy="346.5301" r="3.7" fill="#185474"/>
+<circle cx="374" cy="332.4865" r="3.7" fill="#185474"/>
+<circle cx="400" cy="322.4567" r="3.7" fill="#185474"/>
+<circle cx="426" cy="309.5364" r="3.7" fill="#185474"/>
+<circle cx="452" cy="295.85" r="3.7" fill="#185474"/>
+<circle cx="478" cy="282.8404" r="3.7" fill="#185474"/>
+<circle cx="504" cy="268.5712" r="3.7" fill="#185474"/>
+<circle cx="530" cy="256.2149" r="3.7" fill="#185474"/>
+<circle cx="556" cy="243.4074" r="3.7" fill="#185474"/>
+<circle cx="582" cy="230.7268" r="3.7" fill="#185474"/>
+<circle cx="608" cy="220.1847" r="3.7" fill="#185474"/>
+<circle cx="634" cy="213.1394" r="3.7" fill="#185474"/>
+<circle cx="660" cy="201.38" r="3.7" fill="#185474"/>
+<circle cx="686" cy="188.0696" r="3.7" fill="#185474"/>
+<circle cx="712" cy="173.7628" r="3.7" fill="#185474"/>
+<text x="738" y="169.7628" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="22" fill="#185474">34 × 46</text>
+<text x="738" y="198.7628" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="22" fill="#185474">+20.476</text>
+<path d="M88 277.5294 L114 278.7467 L140 384.66589999999997 L166 385.0372 L192 380.7931 L218 380.4688 L244 378.2034 L270 376.0132 L296 375.5479 L322 374.7724 L348 376.14009999999996 L374 377.70050000000003 L400 375.844 L426 376.1354 L452 375.39750000000004 L478 374.5985 L504 372.9723 L530 371.1581 L556 369.48490000000004 L582 368.29110000000003 L608 366.9986 L634 366.2513 L660 365.0904 L686 363.7697 L712 363.2668" stroke="#ad4424" stroke-width="3.3" fill="none" stroke-dasharray="none"/>
+<circle cx="88" cy="277.5294" r="3.7" fill="#ad4424"/>
+<circle cx="114" cy="278.7467" r="3.7" fill="#ad4424"/>
+<circle cx="140" cy="384.66589999999997" r="3.7" fill="#ad4424"/>
+<circle cx="166" cy="385.0372" r="3.7" fill="#ad4424"/>
+<circle cx="192" cy="380.7931" r="3.7" fill="#ad4424"/>
+<circle cx="218" cy="380.4688" r="3.7" fill="#ad4424"/>
+<circle cx="244" cy="378.2034" r="3.7" fill="#ad4424"/>
+<circle cx="270" cy="376.0132" r="3.7" fill="#ad4424"/>
+<circle cx="296" cy="375.5479" r="3.7" fill="#ad4424"/>
+<circle cx="322" cy="374.7724" r="3.7" fill="#ad4424"/>
+<circle cx="348" cy="376.14009999999996" r="3.7" fill="#ad4424"/>
+<circle cx="374" cy="377.70050000000003" r="3.7" fill="#ad4424"/>
+<circle cx="400" cy="375.844" r="3.7" fill="#ad4424"/>
+<circle cx="426" cy="376.1354" r="3.7" fill="#ad4424"/>
+<circle cx="452" cy="375.39750000000004" r="3.7" fill="#ad4424"/>
+<circle cx="478" cy="374.5985" r="3.7" fill="#ad4424"/>
+<circle cx="504" cy="372.9723" r="3.7" fill="#ad4424"/>
+<circle cx="530" cy="371.1581" r="3.7" fill="#ad4424"/>
+<circle cx="556" cy="369.48490000000004" r="3.7" fill="#ad4424"/>
+<circle cx="582" cy="368.29110000000003" r="3.7" fill="#ad4424"/>
+<circle cx="608" cy="366.9986" r="3.7" fill="#ad4424"/>
+<circle cx="634" cy="366.2513" r="3.7" fill="#ad4424"/>
+<circle cx="660" cy="365.0904" r="3.7" fill="#ad4424"/>
+<circle cx="686" cy="363.7697" r="3.7" fill="#ad4424"/>
+<circle cx="712" cy="363.2668" r="3.7" fill="#ad4424"/>
+<text x="738" y="359.2668" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="22" fill="#ad4424">48 × 48</text>
+<text x="738" y="388.2668" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="22" fill="#ad4424">−19.844</text>
+<path d="M504,261.5712L504,210" stroke="#185474" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+<text x="467" y="196" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="21" fill="#185474">第 17 次转正</text>
+<text x="165" y="454" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="20" fill="#185474">第 3 次录图</text>
+<text x="747" y="496" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="20" fill="#4a606b">调用次数</text>
+</svg>
