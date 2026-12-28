@@ -1,0 +1,4 @@
+C8 auto routing, four windows. Latencies in ms, output tokens/s.
+run         N    tokens    sec   tok/s  TTFT50  TTFT95  >5s  TPOT50    E2E50    E2E95
+mixed      336    141312 417.60  338.39  504.62 7586.13   32   18.96  9985.89 21050.64
+room-mix   336    141312 385.62  366.46  345.44  798.85    0   19.85  9869.27 21589.65

@@ -1,0 +1,7 @@
+mixed           N  TTFT50  TTFT95  TPOT50   E2E50   tok/s   >5s
+cycle-auto    168   496.9  7354.6   19.20 10105.2  329.37    18
+shuffle-auto  168   504.6  7596.4   18.82  9823.8  347.93    14
+room-mix        N  TTFT50  TTFT95  TPOT50   E2E50   tok/s   >5s
+cycle-auto    168   329.3   772.2   20.26 10510.5  357.82     0
+shuffle-auto  168   352.5   857.5   19.58  9679.2  375.52     0
+336 requests per run. Inputs, lengths and rank hints match. No prefix hits.

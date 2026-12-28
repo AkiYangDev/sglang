@@ -81,3 +81,27 @@ cd ..
 ln -s main/micro micro
 python3 audit3.py device host
 ```
+
+## Admission capacity and long outputs
+
+The supplemental run uses the same inline scales with four running slots per rank, 16,384 KV tokens per rank and decode graphs for batches 1 through 4. The client still uses only eight concurrent requests. The expanded configuration changes all three settings together. The two mixed runs have 336 timed requests each, excluding warm-up. The long-output run uses explicit rank hints and 108 timed requests.
+
+```bash
+python3 compare.py mixed room-mix
+python3 aggregate.py
+python3 compare.py ../../round2/gresults/balanced ../../round2/vgresults/balanced balanced
+python3 audit3.py device host room
+```
+
+[Mixed traffic](pooled.png) · [Queue samples](schedule.png) · [Long outputs](long-runs.png) · [Four-device profile](room.zip)
+
+After the service comparison, from the same experiment directory, run the following before changing to the separate main checkout.
+
+```bash
+bash run.sh room
+docker exec -w /work ds1214-fm4 bash recheck.sh
+test "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/work"}}{{.Source}}{{end}}{{end}}' ds1214-fm4)" = "$PWD"
+docker stop -t 32 ds1214-fm4
+docker rm ds1214-fm4
+python3 service_stats.py mixed room-mix balanced
+```

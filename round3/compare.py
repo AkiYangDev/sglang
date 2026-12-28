@@ -59,7 +59,7 @@ def compare(labels):
                 f"{e2e:7.1f} {speed:7.2f} {sum(t > 5000 for t in ttft):5}"
             )
     print(
-        f"{len(expected)} requests per run. Inputs, lengths and routing matched. No prefix hits."
+        f"{len(expected)} requests per run. Inputs, lengths and rank hints match. No prefix hits."
     )
 
 
