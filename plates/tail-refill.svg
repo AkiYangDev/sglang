@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="519" viewBox="0 0 920 519"><title>轮转和客户端绑定的四组在途数示例</title>
+<rect x="0" y="0" width="920" height="519" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="24" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">第 2 组先完成一条，下一条请求到达</text>
+<text x="889" y="40" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="450" font-size="22" fill="#52646c">示例</text>
+<path d="M24,65L895,65" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="342" y="116" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#19232b">组 0</text>
+<text x="492" y="116" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#19232b">组 1</text>
+<text x="642" y="116" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#19232b">组 2</text>
+<text x="792" y="116" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#19232b">组 3</text>
+<text x="23" y="186" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#19232b">刚完成一条</text>
+<rect x="307" y="161" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="345" y="161" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="307" y="161" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="345" y="161" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="342" y="223" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">2</text>
+<rect x="457" y="161" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="495" y="161" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="457" y="161" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="495" y="161" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="492" y="223" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">2</text>
+<rect x="607" y="161" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="645" y="161" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="607" y="161" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="642" y="223" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">1</text>
+<rect x="757" y="161" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="795" y="161" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="757" y="161" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="795" y="161" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="792" y="223" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">2</text>
+<text x="23" y="287" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#19232b">轮转指针指向组 0</text>
+<rect x="307" y="262" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="345" y="262" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="307" y="262" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="345" y="262" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="383" y="262" width="31" height="33" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="399" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#ffffff">+</text>
+<text x="342" y="324" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">3</text>
+<rect x="457" y="262" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="495" y="262" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="457" y="262" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="495" y="262" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="492" y="324" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">2</text>
+<rect x="607" y="262" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="645" y="262" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="607" y="262" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="642" y="324" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">1</text>
+<rect x="757" y="262" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="795" y="262" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="757" y="262" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="795" y="262" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="792" y="324" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">2</text>
+<text x="23" y="388" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#19232b">组 2 的客户端补位</text>
+<rect x="307" y="363" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="345" y="363" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="307" y="363" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="345" y="363" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="342" y="425" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">2</text>
+<rect x="457" y="363" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="495" y="363" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="457" y="363" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="495" y="363" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="492" y="425" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">2</text>
+<rect x="607" y="363" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="645" y="363" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="607" y="363" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="645" y="363" width="31" height="33" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="661" y="387" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#ffffff">+</text>
+<text x="642" y="425" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">2</text>
+<rect x="757" y="363" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="795" y="363" width="31" height="33" fill="white" stroke="#c6d1d7" stroke-width="2"/>
+<rect x="757" y="363" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<rect x="795" y="363" width="31" height="33" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="792" y="425" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#52646c">2</text>
+<path d="M22,449L898,449" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="23" y="490" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#52646c">蓝色为仍在途的请求，橙色为新增请求。每组假设可同时运行两条。</text>
+</svg>

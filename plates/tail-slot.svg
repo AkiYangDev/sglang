@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="548" viewBox="0 0 920 548"><title>一小时长测中三种发送位置的超时比例</title>
+<rect x="0" y="0" width="920" height="548" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="20" y="44" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">同样输出 128 个 token，按入队位置分组</text>
+<text x="20" y="86" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#52646c">每格为首段正文等待超过 5 秒的条数 / 该组条数</text>
+<path d="M22,107L898,107" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="105" y="145" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="23" fill="#19232b">图片</text>
+<text x="302" y="145" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="23" fill="#19232b">第 1 位</text>
+<text x="542" y="145" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="23" fill="#19232b">第 4 位</text>
+<text x="782" y="145" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="23" fill="#19232b">第 6 位</text>
+<rect x="22" y="160" width="876" height="50" fill="#f3f6f7" stroke="none" stroke-width="1"/>
+<text x="30" y="194" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">照片 1 张</text>
+<rect x="208" y="179" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<rect x="208" y="179" width="1.318840579710145" height="14" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="310" y="194" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#b24724">1/69</text>
+<rect x="448" y="179" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<rect x="448" y="179" width="91.0" height="14" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="550" y="194" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#b24724">69/69</text>
+<rect x="688" y="179" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<text x="790" y="194" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#52646c">0/69</text>
+<text x="30" y="248" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">照片 3 张</text>
+<rect x="208" y="233" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<text x="310" y="248" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#52646c">0/69</text>
+<rect x="448" y="233" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<rect x="448" y="233" width="35.608695652173914" height="14" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="550" y="248" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#b24724">27/69</text>
+<rect x="688" y="233" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<text x="790" y="248" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#52646c">0/69</text>
+<rect x="22" y="268" width="876" height="50" fill="#f3f6f7" stroke="none" stroke-width="1"/>
+<text x="30" y="302" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">文档 1 张</text>
+<rect x="208" y="287" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<rect x="208" y="287" width="1.318840579710145" height="14" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="310" y="302" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#b24724">1/69</text>
+<rect x="448" y="287" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<rect x="448" y="287" width="91.0" height="14" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="550" y="302" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#b24724">68/68</text>
+<rect x="688" y="287" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<text x="790" y="302" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#52646c">0/69</text>
+<text x="30" y="356" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">文档 3 张</text>
+<rect x="208" y="341" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<rect x="208" y="341" width="1.318840579710145" height="14" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="310" y="356" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#b24724">1/69</text>
+<rect x="448" y="341" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<rect x="448" y="341" width="89.68115942028986" height="14" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="550" y="356" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#b24724">68/69</text>
+<rect x="688" y="341" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<text x="790" y="356" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#52646c">0/69</text>
+<rect x="22" y="376" width="876" height="50" fill="#f3f6f7" stroke="none" stroke-width="1"/>
+<text x="30" y="410" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">高清截图 1 张</text>
+<rect x="208" y="395" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<rect x="208" y="395" width="17.144927536231883" height="14" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="310" y="410" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#b24724">13/69</text>
+<rect x="448" y="395" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<rect x="448" y="395" width="89.68115942028986" height="14" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="550" y="410" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#b24724">68/69</text>
+<rect x="688" y="395" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<text x="790" y="410" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#52646c">0/68</text>
+<text x="30" y="464" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">高清截图 3 张</text>
+<rect x="208" y="449" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<text x="310" y="464" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#52646c">0/68</text>
+<rect x="448" y="449" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<rect x="448" y="449" width="91.0" height="14" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="550" y="464" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#b24724">69/69</text>
+<rect x="688" y="449" width="91" height="14" fill="#d3dee3" stroke="none" stroke-width="1"/>
+<text x="790" y="464" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#52646c">0/69</text>
+<path d="M22,489L898,489" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="24" y="526" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#52646c">入队顺序循环为   128、512、1,024、128、512、128、512</text>
+</svg>

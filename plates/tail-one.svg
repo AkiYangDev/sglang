@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="497" viewBox="0 0 920 497"><title>第 14129 号请求在四个窗口的等待和回答时间</title>
+<rect x="0" y="0" width="920" height="497" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="25" y="42" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="29" fill="#19232b">请求 14129　文档三图，输出 128 个 token</text>
+<path d="M25,64L893,64" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<rect x="210" y="86" width="31" height="18" fill="#b24724" stroke="none" stroke-width="1"/>
+<text x="253" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#b24724">发出至首段正文</text>
+<rect x="525" y="86" width="31" height="18" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="568" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#175476">首段正文至收完</text>
+<path d="M190,130L190,433" stroke="#c6d1d7" stroke-width="1" fill="none" stroke-dasharray="4 5"/>
+<text x="190" y="466" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#19232b">0</text>
+<path d="M324,130L324,433" stroke="#c6d1d7" stroke-width="1" fill="none" stroke-dasharray="4 5"/>
+<text x="324" y="466" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#19232b">2</text>
+<path d="M458,130L458,433" stroke="#c6d1d7" stroke-width="1" fill="none" stroke-dasharray="4 5"/>
+<text x="458" y="466" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#19232b">4</text>
+<path d="M592,130L592,433" stroke="#c6d1d7" stroke-width="1" fill="none" stroke-dasharray="4 5"/>
+<text x="592" y="466" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#19232b">6</text>
+<path d="M726,130L726,433" stroke="#c6d1d7" stroke-width="1" fill="none" stroke-dasharray="4 5"/>
+<text x="726" y="466" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#19232b">8</text>
+<path d="M860,130L860,433" stroke="#c6d1d7" stroke-width="1" fill="none" stroke-dasharray="4 5"/>
+<text x="860" y="466" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#19232b">10</text>
+<text x="893" y="466" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#19232b">秒</text>
+<text x="24" y="192" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="24" fill="#19232b">原序 · 自动</text>
+<rect x="190" y="172" width="518.6145432004705" height="24" fill="#b24724" stroke="none" stroke-width="1"/>
+<rect x="708.6145432004705" y="172" width="146.7031979826279" height="24" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="711.6145432004705" y="165" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="21" fill="#b24724">7.741</text>
+<text x="861.3177411830984" y="193" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#175476">9.93</text>
+<text x="24" y="261" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="24" fill="#19232b">原序 · 绑定</text>
+<rect x="190" y="241" width="12.55958415963687" height="24" fill="#b24724" stroke="none" stroke-width="1"/>
+<rect x="202.55958415963687" y="241" width="154.3394928353373" height="24" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="205.55958415963687" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="21" fill="#b24724">0.187</text>
+<text x="362.89907699497417" y="262" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#175476">2.49</text>
+<text x="24" y="356" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="24" fill="#19232b">打乱 · 自动</text>
+<rect x="190" y="336" width="23.411387900821865" height="24" fill="#b24724" stroke="none" stroke-width="1"/>
+<rect x="213.41138790082186" y="336" width="182.64294803934172" height="24" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="216.41138790082186" y="329" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="21" fill="#b24724">0.349</text>
+<text x="402.0543359401636" y="357" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#175476">3.08</text>
+<text x="24" y="425" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="24" fill="#19232b">打乱 · 绑定</text>
+<rect x="190" y="405" width="39.86955935554579" height="24" fill="#b24724" stroke="none" stroke-width="1"/>
+<rect x="229.8695593555458" y="405" width="181.35259504173882" height="24" fill="#175476" stroke="none" stroke-width="1"/>
+<text x="232.8695593555458" y="398" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="21" fill="#b24724">0.595</text>
+<text x="417.2221543972846" y="426" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#175476">3.30</text>
+<path d="M24,286L893,286" stroke="#c6d1d7" stroke-width="1" fill="none" stroke-dasharray="none"/>
+</svg>
