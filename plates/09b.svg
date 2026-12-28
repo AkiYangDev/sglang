@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="420" viewBox="0 0 920 420"><title>输入状态与新输出相差一个位置，左边已知的这和右边新生成的猫不在同一行</title>
+<rect x="0" y="0" width="920" height="420" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="249" y="45" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">222</text>
+<text x="362" y="45" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">223</text>
+<text x="475" y="45" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">224</text>
+<text x="588" y="45" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">225</text>
+<text x="701" y="45" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">226</text>
+<text x="814" y="45" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">227</text>
+<text x="33" y="45" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#495861">序列位置</text>
+<path d="M31,63L891,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="33" y="116" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#19232b">验证输入</text>
+<text x="249" y="116" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="34" fill="#19232b">这</text>
+<text x="362" y="116" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="34" fill="#19232b">只</text>
+<text x="475" y="116" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="34" fill="#9ca6ac">狗</text>
+<text x="588" y="116" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="34" fill="#9ca6ac">在</text>
+<text x="701" y="116" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="34" fill="#9ca6ac">睡</text>
+<path d="M265,132L347,189" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path transform="translate(347 189) rotate(34.80401175271321)" d="M0 0l-11 -4v8Z" fill="#19232b"/>
+<path d="M378,132L460,189" stroke="#ad2e23" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path transform="translate(460 189) rotate(34.80401175271321)" d="M0 0l-11 -4v8Z" fill="#ad2e23"/>
+<text x="33" y="218" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#19232b">本轮新输出</text>
+<text x="362" y="218" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="34" fill="#19232b">只</text>
+<text x="475" y="218" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="34" fill="#ad2e23">猫</text>
+<path d="M203,142L251,142" stroke="#495861" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<text x="234" y="170" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#495861">已输出</text>
+<path d="M31,247L891,247" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="33" y="302" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#19232b">本轮保留的 KV</text>
+<rect x="202" y="262" width="94" height="59" fill="#e4e9eb" stroke="none" stroke-width="1"/>
+<text x="249" y="302" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="31" fill="#19232b">这</text>
+<rect x="315" y="262" width="94" height="59" fill="#e4e9eb" stroke="none" stroke-width="1"/>
+<text x="362" y="302" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="31" fill="#19232b">只</text>
+<path d="M419,251L419,337" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+<text x="475" y="302" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="31" fill="#ad2e23">猫</text>
+<path d="M500,291L567,291" stroke="#ad2e23" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path transform="translate(567 291) rotate(0.0)" d="M0 0l-11 -4v8Z" fill="#ad2e23"/>
+<text x="580" y="301" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#ad2e23">下一轮从这里读入</text>
+<text x="34" y="364" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">已缓存 222 个位置，加上“这”和“只”，有效长度变为 224。</text>
+<text x="34" y="399" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="20" fill="#495861">位置从 0 起算。位置 224 上的“猫”已经选定，下一轮才计算它对应的状态。</text>
+</svg>

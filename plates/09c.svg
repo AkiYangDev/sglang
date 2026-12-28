@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="424" viewBox="0 0 920 424"><title>普通草稿预填充逐请求左移，保留每段自己的尾部</title>
+<rect x="0" y="0" width="920" height="424" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="413" y="40" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#19232b">请求 A，文字与两行图片向量</text>
+<text x="791" y="40" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#19232b">请求 B，纯文字</text>
+<path d="M178,59L649,59" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M689,59L893,59" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M668,53L668,351" stroke="#495861" stroke-width="1.4" fill="none" stroke-dasharray="6 6"/>
+<text x="24" y="110" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#19232b">原输入</text>
+<text x="24" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#19232b">左移后</text>
+<text x="24" y="329" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#19232b">主模型状态</text>
+<rect x="181" y="197" width="88" height="53" fill="#e4e9eb" stroke="none" stroke-width="1"/>
+<text x="225" y="111" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#19232b">看</text>
+<text x="225" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#19232b">图 1</text>
+<text x="225" y="329" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">A[0]</text>
+<path d="M339,134L235,189" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path transform="translate(235 189) rotate(152.12804747359667)" d="M0 0l-11 -4v8Z" fill="#19232b"/>
+<path d="M225,259L225,298" stroke="#9ca6ac" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+<rect x="306" y="73" width="88" height="53" fill="#e4e9eb" stroke="none" stroke-width="1"/>
+<rect x="306" y="197" width="88" height="53" fill="#e4e9eb" stroke="none" stroke-width="1"/>
+<text x="350" y="111" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#19232b">图 1</text>
+<text x="350" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#19232b">图 2</text>
+<text x="350" y="329" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">A[1]</text>
+<path d="M464,134L360,189" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path transform="translate(360 189) rotate(152.12804747359667)" d="M0 0l-11 -4v8Z" fill="#19232b"/>
+<path d="M350,259L350,298" stroke="#9ca6ac" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+<rect x="431" y="73" width="88" height="53" fill="#e4e9eb" stroke="none" stroke-width="1"/>
+<text x="475" y="111" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#19232b">图 2</text>
+<text x="475" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#19232b">答</text>
+<text x="475" y="329" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">A[2]</text>
+<path d="M589,134L485,189" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path transform="translate(485 189) rotate(152.12804747359667)" d="M0 0l-11 -4v8Z" fill="#19232b"/>
+<path d="M475,259L475,298" stroke="#9ca6ac" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+<text x="600" y="111" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#19232b">答</text>
+<text x="600" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#ad2e23">这</text>
+<text x="600" y="329" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">A[3]</text>
+<text x="600" y="165" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#ad2e23">补入</text>
+<path d="M600,172L600,194" stroke="#ad2e23" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path transform="translate(600 194) rotate(90.0)" d="M0 0l-11 -4v8Z" fill="#ad2e23"/>
+<path d="M600,259L600,298" stroke="#9ca6ac" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+<text x="735" y="111" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#19232b">请</text>
+<text x="735" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#19232b">说</text>
+<text x="735" y="329" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">B[0]</text>
+<path d="M834,134L745,189" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path transform="translate(745 189) rotate(148.28486648490218)" d="M0 0l-11 -4v8Z" fill="#19232b"/>
+<path d="M735,259L735,298" stroke="#9ca6ac" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+<text x="845" y="111" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#19232b">说</text>
+<text x="845" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="27" fill="#ad2e23">好</text>
+<text x="845" y="329" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="24" fill="#495861">B[1]</text>
+<text x="845" y="165" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#ad2e23">补入</text>
+<path d="M845,172L845,194" stroke="#ad2e23" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path transform="translate(845 194) rotate(90.0)" d="M0 0l-11 -4v8Z" fill="#ad2e23"/>
+<path d="M845,259L845,298" stroke="#9ca6ac" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+<path d="M26,351L893,351" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="26" y="395" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#495861">灰底表示图像行。每条请求各补一个尾项，下方的隐藏状态保留原来的行序。</text>
+</svg>

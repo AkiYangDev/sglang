@@ -4,6 +4,7 @@
 
 | 主题 | 对应文章 |
 | --- | --- |
+| 草稿验证、缓存提交与图像行对齐 | [多模态与投机解码](09-speculative.md) 第 2 至 4 节 |
 | 图文请求的组批与首段返回时间 | [调度与首 Token 延迟](07-scheduling.md) 第 3 至 5 节 |
 | 重复请求的前端预处理耗时 | [多模态缓存](06-cache.md) 第 1、5 节 |
 | 分块预填充时的图像切片 | [图像输入与拼接](01-inputs.md) 第 4 节 |
@@ -17,6 +18,7 @@
 - [一条多模态请求在 SGLang 中的完整生命周期](05-lifecycle.md)
 - [SGLang 多模态请求中的三层缓存](06-cache.md)
 - [多模态请求的调度与首 Token 延迟优化](07-scheduling.md)
+- [多模态与投机解码的协同设计](09-speculative.md)
 - [从 MindStudio Profiling 到多模态性能优化](08-profiling.md)
 - [DeepSeek V4.1 的图像编码与图文输入](00-introduction.md)
 - [DeepSeek V4.1 在 Ascend 上的图像输入与 MoE 路由](01-inputs.md)
