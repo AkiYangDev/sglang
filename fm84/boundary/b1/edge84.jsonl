@@ -1,0 +1,5 @@
+{"case": "one", "c": 1, "limit": 128, "target": 7935, "fill": 7715, "seconds": 12.015653371810913, "rows": [{"start": 1798530399.9659328, "end": 1798530411.9812217, "error": "timed out"}]}
+{"case": "one", "c": 1, "limit": 128, "target": 7936, "fill": 7716, "seconds": 12.012664794921875, "rows": [{"start": 1798530411.9905224, "end": 1798530424.0029373, "error": "timed out"}]}
+{"case": "one", "c": 1, "limit": 127, "target": 7936, "fill": 7716, "seconds": 12.006049633026123, "rows": [{"start": 1798530424.0121586, "end": 1798530436.0179818, "error": "timed out"}]}
+{"case": "one", "c": 1, "limit": 256, "target": 7936, "fill": 7716, "seconds": 12.00541639328003, "rows": [{"start": 1798530436.0271482, "end": 1798530448.0323431, "error": "timed out"}]}
+{"case": "one", "c": 1, "limit": 16, "target": 220, "fill": 0, "seconds": 0.4138045310974121, "rows": [{"start": 1798530448.0413651, "end": 1798530448.454966, "prompt": 220, "output": 16, "cached": 0, "finish": "length", "events": 16, "ttft_ms": 225.55977999581955, "tpot_ms": 12.520119999923432, "e2e_ms": 413.5909299948253}]}
