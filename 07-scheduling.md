@@ -366,7 +366,7 @@ if process_last_batch_early:
 
 </details>
 
-## 5　首段提前后，后续文字的到达时间
+## 5　流式回答中各段文字的到达时间
 
 回到关闭 profiler 的正式测试。对单图 JPEG 的每条记录，把 16 段内容各自的到达时间排开。先在默认组找出第 1 段的中位数，减去调整组第 1 段的中位数，再对第 2 段、第 3 段依次做同样的计算。
 
@@ -417,9 +417,12 @@ if process_last_batch_early:
 
 ### 两个设置的四种组合
 
-下面只列需要变动的两项，沿用已有的启动命令。环境变量在启动服务前设置，命令行参数加在 `python3 -m sglang.launch_server` 原有参数后。每次重启后核对实际配置，尤其要清掉上一组遗留的选项。
+沿用已有的启动命令，每次重启只改两处。
 
-| 组别 | `SGLANG_DISABLE_OVERLAP_AFTER_PREFILL` | `--enable-prefill-delayer` |
+- **提前处理结果**对应环境变量 `SGLANG_DISABLE_OVERLAP_AFTER_PREFILL`。启动前用 `export SGLANG_DISABLE_OVERLAP_AFTER_PREFILL=1` 开启，设为 `0` 关闭。
+- **等待组批**对应命令行参数 `--enable-prefill-delayer`。开启时将它加到原启动命令末尾，关闭时移除。
+
+| 组别 | 提前处理结果 | 等待组批 |
 | --- | --- | --- |
 | A　默认对照 | `0` | 不加 |
 | B　先处理预填充结果 | `1` | 不加 |
