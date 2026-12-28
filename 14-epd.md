@@ -1,16 +1,14 @@
 # 多模态推理中的 Encoder、Prefill 与 Decode 分离
 
-用户上传两张照片。第一张是仪表盘近照，第二张是横着拍的整排仪表。问题只有一句，“请按图片顺序，先读出近照里的数值，再读出全景图最右侧的数值。”
+用户上传两张照片。第一张是仪表盘近照，第二张是整排仪表。用户希望先读出近照里的数值，再读出全景图最右侧的数值。
 
-服务把两张图分给两个视觉编码器，每个处理一张。第二张先算完，第一张还在排队。假如接收端把先回来的结果放在前面，这次请求有可能一路算完，连一条尺寸报错都没有，两个读数却对调了。
+服务把两张照片分给两个视觉编码器。全景图先算完，近照还在排队。这时就有了第一次交接。**交给语言模型的两份结果必须按上传顺序排列。** 这两张照片各有 256 行特征，哪怕把它们互换，行数仍然完全正确。
 
-文末的 CPU 实验复现了其中最容易漏掉的一步。**两张图的特征各有 256 行，交换以后，SGLang 的行数校验仍然通过。** 要查出这种错误，得跟着同一条请求，看每张图分到了哪个编号、传回了哪些数据、最后填进了提示词的哪一段。
-
-再往后还有一次交接。假设回答以“第一张”开头，选出第一个输出 token 的是 Prefill 端，向路由器返回这段文字的却是 Decode 端。两端之间还要交接一份足以让模型接着写下去的计算结果。
+等模型把问题和两张图一起读完，已经选出了回答的第一个 token。接下来还要把这个编号和读过的上下文交给负责续写的服务。客户端收到的第一段正文从这里返回。
 
 视觉编码、预填充、逐步生成分别交给独立的服务，就是本文讨论的 EPD 分离。下面沿用 [SGLang 的 HTTP 部署示例](https://github.com/sgl-project/sglang/blob/f85f18620aab35c025dd3e30c3b9e7d1cbef50c6/docs/docs/advanced_features/epd_disaggregation.mdx#L203-L238)，模型为 Qwen3-VL-8B-Instruct，两个视觉服务、一个预填充服务、一个生成服务。源码截图取自 [SGLang 提交 `f85f186`](https://github.com/sgl-project/sglang/commit/f85f18620aab35c025dd3e30c3b9e7d1cbef50c6)，红框标出正文讲到的行。
 
-照片尺寸用于算例，实验用两组有标记的数字代替真实照片的特征。下文的数据量按模型配置计算，未测整机时延。
+下文有三类数字。图片尺寸和提示词长度用于手算，数据量按模型配置推导。第 6 节的时间线是计时示例。第 8 节是本机 CPU 实验，用两组有标记的数检验乱序到达和人为错放两种情况。
 
 ## 1. 一条请求经过的三个阶段
 
@@ -102,7 +100,7 @@ let (response_worker, response_leg, response_load_guards, prefill_task) =
 
 </details>
 
-## 2. 图片发出去时就有了顺序
+## 2. 发给视觉编码器的图片编号与网格
 
 为便于查日志，给这条请求取名 `r7`。假设两个 E 各领到一张，A 是近照，B 是横拍的照片。
 
@@ -182,7 +180,7 @@ if isinstance(obj, GenerateReqInput) and obj.contains_mm_input():
 
 ### 两张图各占 256 个位置，行列却不同
 
-尺寸统一用**预处理后的宽 × 高**。A 为 512 × 512，B 为 1024 × 256。按 [Qwen3-VL-8B-Instruct 配置](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/blob/main/config.json)，`patch_size` 为 16，每 16 × 16 个像素切出一个小块。`spatial_merge_size` 为 2，每 2 行、2 列共 4 个相邻小块再合成一个视觉位置。
+尺寸统一用**预处理后的宽 × 高**。A 为 512 × 512，B 为 1024 × 256。按 [Qwen3-VL-8B-Instruct 配置](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/blob/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b/config.json)，`patch_size` 为 16，每 16 × 16 个像素切出一个小块。`spatial_merge_size` 为 2，每 2 行、2 列共 4 个相邻小块再合成一个视觉位置。
 
 |  | A 近照 | B 横拍 |
 | --- | --- | --- |
@@ -321,7 +319,9 @@ def load_zmq_embedding(self, parts) -> None:
 
 </details>
 
-### 分片编号决定写入位置
+### 接收端按分片编号还原图片顺序
+
+后面会看到三种编号。用 `r7` 查同一条请求，用 `part_idx` 区分这条请求的不同分片。等到 P 给 D 传上下文时，再用 `bootstrap_room` 核对这次交接。看日志时，不能用其中一种编号替代另外两种。
 
 接收端把子请求名中的[原始编号还原为 `r7`](https://github.com/sgl-project/sglang/blob/f85f18620aab35c025dd3e30c3b9e7d1cbef50c6/python/sglang/srt/disaggregation/encoder/receiver.py#L819-L854)，这样两份结果能找到同一条请求。再看它把特征写到哪里。
 
@@ -382,7 +382,7 @@ def ready(self):
 
 `ready=True` 只说明视觉结果齐了。调度器仍要准备模型输入，等待能容纳这条请求的批次。测量 E 的速度时，把后面的等待全算进去会高估视觉耗时。
 
-### 图片在提示词里占哪一段
+### 从视觉矩阵的下标 256 到提示词的下标 266
 
 实验构造了一段很短的输入，先放 4 个文字 token，两图中间放 3 个，末尾放 21 个。每张图各有一个开始标记、一个占位符和一个结束标记。展开前总共 34 个位置。
 
@@ -461,7 +461,9 @@ for modality, offset in zip(modality_list, offsets):
 
 到这里，P 才能把照片的特征和提问放在各自的位置上。接下来的语言模型会一起处理它们。比如末尾的“按顺序读数”可以关注两张图，后面生成的内容还可以继续关注整个问题。
 
-## 4. P 和 D 交接时，首个输出已经选好
+本例的下标从 0 数到 543，下一步就要写下标 544。模型做位置编码时用到的坐标却是 80。两者的换算见[图文位置编码的双图复算](https://github.com/AkiYangDev/sglang/issues/69)。
+
+## 4. P 把上下文和首个输出交给 D
 
 语言模型在 P 上逐层读完这 544 个位置。每层会为这些位置算出 Key 和 Value。以后每写一个新 token，注意力都要查找前面的信息。有了保留下来的 KV，D 可以用新位置产生的查询向量（Query）和过去的 Key 计算相关性，再按相关性汇集 Value，省去从第一张照片开始重算的开销。
 
@@ -672,7 +674,7 @@ def process_prebuilt(
 
 这也解释了一个测量上的例外。[这个版本允许只请求一个 token 时直接由 P 作答](https://github.com/sgl-project/sglang/blob/f85f18620aab35c025dd3e30c3b9e7d1cbef50c6/docs/docs/advanced_features/pd_disaggregation.mdx#L97-L99)。请求直发 P、没有 `bootstrap_host` 且最多生成一个 token 时，能省掉 KV 传输。通过路由器也有对应的可选开关。用这种配置测到的首 token 时间，不能替代走过 D 的多 token 生成测试。
 
-## 5. 两次交接分别要传多少数据
+## 5. 双图请求的视觉特征与 KV 传输量
 
 先按最简单的情况算。两张图都要重新编码，提示词没有命中前缀缓存，特征和 KV 都用 BF16，每个数占 2 字节。按完整模型算一份有效数据，不计多卡复制、内存页对齐、协议头和原始请求体。1 MiB 等于 1,048,576 字节。
 
@@ -684,7 +686,7 @@ def process_prebuilt(
 512 行 × 16,384 列 × 2 字节 = 16 MiB
 ```
 
-**P 到 D** 要算全部 544 个位置。打开[模型配置的 text_config](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/blob/main/config.json)，语言模型有 36 层。每层有 32 个查询头，共享 8 个 KV 头，每个头宽 128。传输的是 K 和 V，公式里要填 8。误用查询头数会把结果放大四倍。
+**P 到 D** 要算全部 544 个位置。打开[模型配置的 text_config](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/blob/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b/config.json)，语言模型有 36 层。每层有 32 个查询头，共享 8 个 KV 头，每个头宽 128。传输的是 K 和 V，公式里要填 8。误用查询头数会把结果放大四倍。
 
 ```text
 每个位置  36 层 × 2 份（K 和 V）× 8 个头 × 128 个数 × 2 字节
@@ -699,9 +701,11 @@ def process_prebuilt(
 
 假设两段传输各自能持续达到 10 GiB/s，单看搬运这些字节，分别约需 1.56 ms 和 7.47 ms。这里只做除法，实际带宽要测。D 已有可复用的前缀、KV 使用其他精度、多卡之间有分片或复制，都会改变每条链路上的流量。换成使用其他注意力结构的模型，例如 DeepSeek 的 MLA，也得重新看实际缓存布局。
 
-## 6. 从首字慢查到具体一段等待
+## 6. 客户端首段延迟与服务端的重叠计时
 
 假设 P 的日志显示只算了 20 ms，D 却报了 28 ms 的 `transfer_duration`。直接相加会得到 48 ms。先看一份假设的时间记录，所有时刻都已经对齐到同一个时钟。
+
+![示例时间线，D 在第 8 至 36 毫秒等待，期间 P 用了 20 毫秒计算](plates/epd-overlap.png)
 
 | 时刻 | 发生的事 |
 | --- | --- |
@@ -716,7 +720,7 @@ def process_prebuilt(
 
 在真实服务中，先按请求编号关联两端记录，跨机器还要确认时钟同步。没有共同时间基准时，先在各进程内部计算时长，再配合发送、接收事件核对先后。直接拿两台机器的 `perf_counter()` 相减会引入时钟偏差。
 
-### 日志里的三个停顿
+### 等图片、等接收空间和等正文返回
 
 **E 已算完一张，P 迟迟没有开算。** 按原请求编号列出每个 `part_idx` 的派发、编码完成和接收时间。假设 A 在 12 ms 才到，B 从 8 ms 提前到 3 ms，两份齐备的时刻仍是 12 ms。若两份都已收到，转查 P 的等待队列和批次容量。
 
@@ -724,7 +728,7 @@ def process_prebuilt(
 
 **D 已经拿到首个编号，客户端仍未见字。** 核对 D 的首次调度、输出处理、路由器转发和客户端读流。流式接口可能先返回角色、空内容或推理字段。统计首段正文时，要把这些事件和第一段非空正文区分开。一个流式消息也可能带多个 token。
 
-### D 为还没到的 KV 保留多久的空间
+### D 预留接收空间的时机
 
 在长输入多、生成中的请求又占了大量 KV 页时，过早预留会挤压 D 能同时服务的请求数。SGLang 的 [`--disaggregation-decode-allocation-policy`](https://github.com/sgl-project/sglang/blob/f85f18620aab35c025dd3e30c3b9e7d1cbef50c6/docs/docs/advanced_features/pd_disaggregation.mdx#L24-L61) 控制的是**单条请求何时开始申请接收空间**。整块 KV 池仍然在那里，所以切换策略后设备总显存读数可能没变化。
 

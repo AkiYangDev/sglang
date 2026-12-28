@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="392" viewBox="0 0 920 392"><title>首段正文的 40 毫秒内，P 计算的 20 毫秒在 D 的 28 毫秒内</title>
+<rect x="0" y="0" width="920" height="392" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">同一条请求的三段计时</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">示例，横轴单位为毫秒</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<rect x="375.0" y="119" width="350.0" height="203" fill="#f4eee2" stroke="none" stroke-width="1"/>
+<text x="165.0" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">0</text>
+<path d="M165.0,112L165.0,324" stroke="#4a606b" stroke-width="1" fill="none" stroke-dasharray="4 4"/>
+<text x="305.0" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">8</text>
+<path d="M305.0,112L305.0,324" stroke="#4a606b" stroke-width="1" fill="none" stroke-dasharray="4 4"/>
+<text x="375.0" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">12</text>
+<path d="M375.0,112L375.0,324" stroke="#4a606b" stroke-width="1" fill="none" stroke-dasharray="4 4"/>
+<text x="725.0" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">32</text>
+<path d="M725.0,112L725.0,324" stroke="#4a606b" stroke-width="1" fill="none" stroke-dasharray="4 4"/>
+<text x="795.0" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">36</text>
+<path d="M795.0,112L795.0,324" stroke="#4a606b" stroke-width="1" fill="none" stroke-dasharray="4 4"/>
+<text x="865.0" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">40</text>
+<path d="M865.0,112L865.0,324" stroke="#4a606b" stroke-width="1" fill="none" stroke-dasharray="4 4"/>
+<text x="22" y="167" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="23" fill="#19232b">客户端</text>
+<rect x="165.0" y="139" width="700.0" height="40" fill="#4a606b" stroke="none" stroke-width="1"/>
+<text x="515.0" y="167" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">发出请求至收到正文    40 ms</text>
+<text x="22" y="236" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="23" fill="#19232b">P 预填充</text>
+<rect x="375.0" y="208" width="350.0" height="40" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="550.0" y="236" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">计算    20 ms</text>
+<text x="22" y="305" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="23" fill="#19232b">D 传输队列</text>
+<rect x="305.0" y="277" width="490.0" height="40" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="550.0" y="305" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">入队至离队    28 ms</text>
+<text x="460" y="370" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#4a606b">12 到 32 毫秒之间，P 在计算，D 已经在等同一条请求的数据。</text>
+</svg>

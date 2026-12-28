@@ -35,14 +35,15 @@ def positions():
     use("forward_batch_info", 1747, 1769)
     start, image, end = 151652, 151655, 151653
 
-    def compare(shapes):
-        ids = [10]
+    def compare(shapes, *, prefix=1, between=1, suffix=1):
+        ids = [10] * prefix
         grids, spans = [], []
-        for h, w in shapes:
+        for i, (h, w) in enumerate(shapes):
             ids.append(start)
             spans.append((len(ids), len(ids) + h*w))
             grids.append([1, 2*h, 2*w])
-            ids += [image]*(h*w) + [end, 11]
+            ids += [image]*(h*w) + [end]
+            ids += [11] * (between if i + 1 < len(shapes) else suffix)
         direct, delta = get_image_mrope_positions(
             len(ids), spans, grids, 2, torch.long, torch.device("cpu")
         )
@@ -66,15 +67,22 @@ def positions():
     print("same offset, different positions:", (a != b).any().item())
     compare([(1, 6)])
     compare([(2, 3), (3, 2)])
+    # The two-image prompt in issue 68.
+    full = compare([(16, 16), (8, 32)], prefix=4, between=3, suffix=21)
+    assert full.shape == (3, 544) and full.max().item() == 79
+    assert full[:, 266].tolist() == [26, 26, 26]
     bad = get_image_mrope_positions(10, [(2, 7)], [[1, 4, 6]], 2,
                                     torch.long, torch.device("cpu"))
     assert bad is None
-    print("short span: fallback, all four valid cases match the general path")
+    print("short span: fallback, all five valid cases match the general path")
 
 
 class VideoDecoderWrapper:
-    """Constant-rate test source. A white lamp appears on frames 55 to 57."""
+    """Constant-rate test source. A white lamp stays on for three frames."""
     avg_fps = 24
+
+    def __init__(self, onset=55):
+        self.onset = onset
 
     def __len__(self):
         return 120
@@ -82,7 +90,7 @@ class VideoDecoderWrapper:
     def get_frames_as_tensor(self, indices):
         frames = torch.zeros(len(indices), 448, 448, 3, dtype=torch.uint8)
         for j, index in enumerate(indices):
-            if 55 <= index <= 57:
+            if self.onset <= index < self.onset + 3:
                 frames[j, 96:160, 96:160] = 255
         return frames
 
@@ -116,6 +124,10 @@ def video(path):
         idx = meta["frames_indices"].tolist()
         lit = [i for i, f in zip(idx, frames) if f[0, 100, 100].item()]
         assert lit == ([] if fps == 2 else [56])
+        shifted, info = preprocess_video_sync(VideoDecoderWrapper(52), video_config={"fps": fps})
+        assert info["frames_indices"].tolist() == idx
+        earlier = [i for i, f in zip(idx, shifted) if f[0, 100, 100].item()]
+        assert earlier == ([52] if fps == 2 else [])
         ts = _calculate_timestamps(None, idx.copy(), meta["fps"], 2)
         stamps = []
 
@@ -138,6 +150,7 @@ def video(path):
                                 input_ids=torch.tensor([ids]), video_grid_thw=grid)
         assert pos.shape[-1] == len(ids)
         print("fps", fps, "indices", idx, "lit", lit)
+        print("lit if shifted to 52-54", earlier)
         print("tags", " ".join(t[0].split()[0][1:] for t in stamps))
         print("visual", ids.count(video_id), "timestamp tokens", sum(n for _, n in stamps),
               "total", len(ids), "first span", offsets[0])
@@ -200,6 +213,12 @@ def audio():
             assert spans == [(2, 26), (30, 55)] and markers == [1, 2]
         else:
             assert markers == [1, 1]
+    edge = extractor([tone(160*n) for n in range(100, 105)],
+                     return_attention_mask=True, **options)
+    counts = edge.attention_mask.sum(-1)
+    rows = _get_feat_extract_output_lengths(demo, counts)
+    assert rows.tolist() == [25, 25, 25, 26, 26]
+    print("boundary", counts.tolist(), "rows", rows.tolist())
     demo.model_type = "qwen3_asr"
     print("qwen3_asr rows for 100 frames:", _get_feat_extract_output_lengths(demo, raw[:1]).item())
 

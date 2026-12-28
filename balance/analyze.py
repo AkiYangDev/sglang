@@ -3,6 +3,7 @@
 import argparse
 import json
 import statistics
+from collections import Counter
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -97,6 +98,22 @@ def compare(windows, order):
               f" {medians[0]:12.2f} {medians[1]:13.2f}")
 
 
+def joint(windows, order):
+    """Compare the first chunk and completion on the same requests."""
+    pairs = list(zip(*(collect(windows, f"{order}-{route}") for route in ROUTES)))
+    print("output  both  first_only  end_only  neither")
+    for length in (128, 512, 1024, None):
+        counts = Counter()
+        for x, y in pairs:
+            if length is not None and x["output"] != length:
+                continue
+            earlier = y["ttft_ms"] < x["ttft_ms"]
+            shorter = y["e2e_ms"] < x["e2e_ms"]
+            counts[earlier, shorter] += 1
+        print(f"{length or 'all':>6} {counts[True, True]:5} {counts[True, False]:11}"
+              f" {counts[False, True]:9} {counts[False, False]:8}")
+
+
 def inspect(windows, serial):
     print("mode           pos  prompt  output  first_ms   end_ms")
     found = 0
@@ -117,10 +134,13 @@ if __name__ == "__main__":
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--order", choices=ORDERS)
     options.add_argument("--serial", type=int)
+    options.add_argument("--joint", choices=ORDERS)
     args = parser.parse_args()
     replay = read_replay()
     if args.serial is not None:
         inspect(replay, args.serial)
+    elif args.joint:
+        joint(replay, args.joint)
     elif args.order:
         compare(replay, args.order)
     else:
