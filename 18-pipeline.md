@@ -580,13 +580,18 @@ NPU 注意力   0.000 ───── 59.709
 
 脚本通过记录之间的关联编号来配对。按名称找离得最近的一条，在主机提前提交很多任务时容易错配。
 
-| 第 16 组 | 注意力 | 输出投影 |
-| --- | --- | --- |
-| `PYTORCH_API` 外层名称 | `npu::npu_fused_infer_attention_score` | `aten::linear` |
-| 同线程内层调用 | `aclnnFusedInferAttentionScoreV5` | `aclnnAddmm` |
-| 内层的 `connectionId` | 13646 | 13647 |
-| 通过 `CONNECTION_IDS.id` 查到的关联号 | 21416 | 21421 |
-| 对上 `TASK.connectionId` 后的 `globalTaskId` | 470 | 471 |
+在 `PYTORCH_API` 表里可以查到两对嵌套调用。
+
+- 注意力的外层是 `npu::npu_fused_infer_attention_score`，内层是 `aclnnFusedInferAttentionScoreV5`。
+- 投影的外层是 `aten::linear`，内层是 `aclnnAddmm`。
+
+把内层调用的 `connectionId` 对到 `CONNECTION_IDS.id`，再用查出的关联号匹配 `TASK.connectionId`，就能读到设备任务的 `globalTaskId`。
+
+| 第 16 组 | 注意力 | 投影 |
+| --- | ---: | ---: |
+| 内层调用编号 | 13646 | 13647 |
+| 关联号 | 21416 | 21421 |
+| 设备任务编号 | 470 | 471 |
 
 外层事件本身没有可直接用的编号。脚本先从设备任务反查内层调用，再找同一线程上完整包住它的外层事件。入队和取出下发有另一套关联号，例如投影的 7033 和 376 经映射都指向 1345873458。工作区查询按同一调用线程和时间范围匹配。每一步都要求唯一匹配。
 
