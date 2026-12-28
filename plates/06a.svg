@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="716" viewBox="0 0 920 716"><title>单条请求的进程时序，竖向表示先后顺序</title>
+<rect x="0" y="0" width="920" height="716" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="94" y="45" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">客户端</text>
+<text x="94" y="78" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="20" fill="#495861">HTTP</text>
+<path d="M94,102L94,681" stroke="#9ca6ac" stroke-width="1.5" fill="none" stroke-dasharray="6 6"/>
+<text x="313" y="45" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">服务前端</text>
+<text x="313" y="78" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="20" fill="#495861">TokenizerManager</text>
+<path d="M313,102L313,681" stroke="#9ca6ac" stroke-width="1.5" fill="none" stroke-dasharray="6 6"/>
+<text x="571" y="45" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">调度与推理</text>
+<text x="571" y="78" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="20" fill="#495861">Scheduler / Worker</text>
+<path d="M571,102L571,681" stroke="#9ca6ac" stroke-width="1.5" fill="none" stroke-dasharray="6 6"/>
+<text x="806" y="45" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">反分词</text>
+<text x="806" y="78" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="20" fill="#495861">Detokenizer</text>
+<path d="M806,102L806,681" stroke="#9ca6ac" stroke-width="1.5" fill="none" stroke-dasharray="6 6"/>
+<path d="M25,96L895,96" stroke="#19232b" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<rect x="308" y="156" width="10" height="145" fill="#edf0f1" stroke="#19232b" stroke-width="1.4"/>
+<rect x="566" y="275" width="10" height="189" fill="#edf0f1" stroke="#19232b" stroke-width="1.4"/>
+<rect x="801" y="443" width="10" height="72" fill="#edf0f1" stroke="#19232b" stroke-width="1.4"/>
+<rect x="308" y="504" width="10" height="149" fill="#edf0f1" stroke="#19232b" stroke-width="1.4"/>
+<path d="M94,157L308,157" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M308 157l-12 -5v10Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="201" y="141" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#19232b">图片和问题</text>
+<text x="334" y="201" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#495861">按模板分词，处理图片</text>
+<text x="334" y="236" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#495861">预留 202 个图像位置</text>
+<path d="M318,275L566,275" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M566 275l-12 -5v10Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="442" y="314" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#19232b">编号序列、图片数据</text>
+<text x="591" y="320" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#495861">选出本轮请求</text>
+<text x="591" y="356" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#495861">视觉编码与拼接</text>
+<text x="591" y="392" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#495861">读完输入，选词</text>
+<path d="M576,443L801,443" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M801 443l-12 -5v10Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="687" y="432" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#19232b">输出编号</text>
+<path d="M801,504L318,504" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="7 5"/>
+<path d="M318 504l12 -5v10Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="560" y="489" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#19232b">请求编号、文字、结束状态</text>
+<path d="M308,562L94,562" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="7 5"/>
+<path d="M94 562l12 -5v10Z" stroke="#ad2e23" stroke-width="1" fill="#ad2e23" stroke-dasharray="none"/>
+<text x="200" y="547" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="650" font-size="26" fill="#ad2e23">正文  RED</text>
+<text x="336" y="576" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#495861">按请求编号找到原连接</text>
+<path d="M308,647L94,647" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="7 5"/>
+<path d="M94 647l12 -5v10Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="200" y="631" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="23" fill="#19232b">[DONE]</text>
+<text x="336" y="652" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#495861">本次响应结束</text>
+</svg>

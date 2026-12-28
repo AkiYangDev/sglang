@@ -1,0 +1,10 @@
+device,case,answer,prompt_tokens,completion_tokens,total_tokens,finish_reason,received_done
+Ascend 910C,red,RED,222,2,224,stop,True
+Ascend 910C,same-size-blue,BLUE,222,3,225,stop,True
+Ascend 910C,red-again,RED,222,2,224,stop,True
+Ascend 950DT,red,RED,222,2,224,stop,True
+Ascend 950DT,same-size-blue,BLUE,222,3,225,stop,True
+Ascend 950DT,red-again,RED,222,2,224,stop,True
+H20,red,RED,222,2,224,stop,True
+H20,same-size-blue,BLUE,222,3,225,stop,True
+H20,red-again,RED,222,2,224,stop,True
