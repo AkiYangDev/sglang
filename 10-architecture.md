@@ -1,34 +1,91 @@
 # SGLang 与 vLLM Ascend 多模态架构对比
 
-给模型发一张猫的照片，请它描述画面。图片和提问一起排进输入序列。服务有时会把这条输入分两轮处理，分界恰好落在图片中间。翻看第二轮的日志，能看到语言模型读到了图像向量，却找不到视觉网络运行的记录。
+在同一台 Ascend 服务器上，给 DeepSeek V4.1 Flash 1214 发一张猫图，请它用一个英文单词说出动物名。再换成一张狗的照片，问题一个字也没改。
 
-原因在于，**视觉编码器可以一次算完整张图，语言模型再分两轮读取结果**。第一轮用完的只是前几行。只要余下的行还在，第二轮就可以直接接着读。
+| 输入 | 回答 | SGLang 输入长度 | vLLM Ascend 输入长度 |
+| --- | --- | ---: | ---: |
+| 横图，574 × 424 | Cat | 219 | 219 |
+| 竖图，424 × 574 | Dog | 223 | 223 |
 
-在这次对照的 DeepSeek V4.1 实现里，SGLang 把本轮的输入范围交给模型，模型准备输入时再查哪些图要算。vLLM 的调度器会先列一份待编码图片清单，执行器照着清单算图，再按输入范围取行。两边最后都要把这些行写回正确的位置。
+两张照片的像素数相同，切出来的小块一样多。竖图多占的四个输入位置，**恰好是多出来的四个换行**。
+
+这个差别可以一直追到 NPU 上。两边先给图片留出位置，再用视觉网络算出每个位置对应的一串数，叫作向量（embedding）。一个位置放一行向量，所有行排在一起，就得到语言模型要读的输入矩阵。
+
+[同一句提问](https://github.com/AkiYangDev/sglang/blob/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/client.py#L22-L25) · [SGLang 返回记录](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/sg-check.jsonl) · [vLLM Ascend 返回记录](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/vl-check.jsonl)
+
+## 1. 横图和竖图相差四行
+
+先看语言模型读到的内容。蓝格是画面内容，橙格是模型学到的换行标记。每一个格子都要在输入矩阵里占一行。
+
+![横图是十二排十六列，竖图是十六排十二列。两张图各含 192 个内容位置，竖图多四个换行。](plates/arch-grid.png)
+
+猫图有 12 排，每排 16 格。按从左到右、从上到下的顺序读，每排读完加一个换行，整张图前后各放一个边界。算下来是 `12 × (16 + 1) + 2 = 206` 行。狗图的长短边刚好调换，`16 × (12 + 1) + 2 = 210` 行。
+
+从两条请求的输入长度里扣掉图片，`219 − 206` 和 `223 − 210` 都剩 **13**，对应同一句提问、聊天模板等占用的位置。后面做性能测试用的是更长的英文描述题，猫图仍占 206 行，整条请求变成了 **228** 个位置。
+
+图片占多少位置，由这款模型的规则决定。接下来对比两边怎样安排这些行的计算和写入。
+
+<details>
+<summary>从 574 × 424 像素算到 206 行</summary>
+
+视觉 Transformer（ViT）先把照片切成小块，每块称为一个 patch。处理器会先规划一张能被块边长整除的画布。按[样本尺寸](https://github.com/AkiYangDev/sglang/blob/3e26bd81054323236e6b6e338527e3a35709b0bb/README.md)和[视觉配置](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/test/registered/unit/npu/dsv4/test_dsv41_vision_preprocess.py#L41-L48)，这张猫图的计算过程如下。
+
+1. 原图面积小于 295,936 像素。宽和高都乘以 `√(295936 ÷ (574 × 424))`，取整得 632 × 467。
+2. 宽高分别向上取到 14 的倍数，画布为 644 × 476。每块 14 × 14 像素，得到 34 排、46 列，共 **1,564 块**。
+3. 对齐层每个方向按 3 个块一组，边缘不满 3 个也保留。34 排变成 12 排，46 列变成 16 列，共 **192 个内容位置**。
+4. 加 12 个换行和首尾两个边界，得到 **206 行向量**。每行宽度是 5,120，所以在设备记录里能找到 `[206, 5120]`。
+
+两边的尺寸计算见 [SGLang](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/multimodal/deepseek_v41_image_processing.py#L94-L116) 和 [vLLM](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/models/deepseek_v41/common/mm_preprocess.py#L151-L165)。大图还要检查最大位置预算，不能直接沿用这张小图的放大比例。
+
+</details>
+
+### 图片在两套框架里的传递方式
+
+调度器决定本轮处理哪些请求、每条请求处理多少位置。执行器接到这一批工作，调用模型完成计算。在这组固定版本里，两边交给执行器的信息有一处重要区别。
+
+- **SGLang** 把本轮的输入范围和图片信息带入模型。模型准备输入时，查哪些图需要新算，哪些行可以复用。
+- **vLLM** 在调度时还会列出待编码的图片编号，执行器据此算图，再按本轮范围取行。**vLLM Ascend** 接入了这套流程，提供模型封装和 NPU 实现。
 
 ![同一条请求在两套实现中的调用关系。左侧在模型准备输入时找出缺失图片，右侧由调度器先列出图片编号。](plates/arch-calls.png)
 
-图里的「一行」是一个位置对应的一串数，代码里叫 embedding。文本位置可以用词表编号查出这串数。图片随输入变化，即使两张照片都用同一个占位符，模型也得分别读出画面。把整段输入的向量从上到下摞起来，就是图中最后提到的输入矩阵。
+左图对应 [SGLang #59860](https://github.com/sgl-project/sglang/pull/59860) 的实验版本，右图里的调度和执行代码分布在两个仓库。源码截图链接到实测时的提交，版本和启动条件列在第 6 节。
 
-本文跟读 DeepSeek V4.1 Flash 1214 在 Ascend 上的一组固定版本。左边是带 [SGLang #59860](https://github.com/sgl-project/sglang/pull/59860) 的实现。右边分两层读，调度器和通用执行逻辑在 **vLLM**，适配这款模型的视觉网络和设备处理在 **vLLM Ascend**。下文的截图都链接到当时实测的提交。只看流程可以先读图和算例，展开代码能逐行核对。
+<details>
+<summary>图片缩放在前端和 NPU 之间的分工</summary>
 
-## 1. 一张图片占用的输入位置
+两边可以先算出网格尺寸，再决定在哪里做像素运算。这个细节影响计时。
 
-把一张照片缩小到便于手算的程度。假设经过视觉网络和投影后，语言模型看到一个 2 × 2 的网格，四个格子依次记为甲、乙、丙、丁。模型还要知道每行在哪里结束，以及整张图的边界。
+- SGLang 的 [Ascend 图像处理器](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_preprocess.py#L81-L87) 允许把 [RGB 像素和缩放计划](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_preprocess.py#L161-L183) 一起交给后面的工作进程。遇到超出支持范围的缩小比例，会改走 CPU。选择设备路径时，[取到计划后](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_inputs.py#L44-L53) 才在 [NPU 上缩放、补边、切块并归一化](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_preprocess.py#L346-L362)。
+- 这版 vLLM Ascend [注册了 vLLM 的处理器](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/models/deepseek_v41/vl_model.py#L50-L68)。沿着 [load_image](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/models/deepseek_v41/common/mm_preprocess.py#L162-L181) 往下看，PIL 先调整尺寸，NumPy 再改变数组布局，得到按 patch 排好的像素。打开归一化时，还会查表生成 BF16 数据。
 
-```text
-网格       甲  乙
-           丙  丁
+因此，测到某边的图像处理器先返回，可能只是因为它把缩放留到了后面。比较完整视觉路径时，可以从相同的 JPEG 字节开始，直到得到按图分好的完整向量。若要测用户等待时间，还得继续跟到首段文字返回。
 
-输入顺序   始  甲  乙  换行  丙  丁  换行  末
-图内行号   0   1   2    3    4   5    6    7
-```
+</details>
 
-四格照片占了八个位置。高为 H、宽为 W 的网格共占 **H × (W + 1) + 2** 个位置。长度公式可以直接对照 [SGLang](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/multimodal/deepseek_v41_image_processing.py#L49-L50) 和 [vLLM](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/models/deepseek_v41/common/mm_preprocess.py#L93-L94)。这里 H、W 指投影后的网格尺寸。前面送给视觉 Transformer（ViT）的小块叫 patch，数量常常更多。服务报告的输入 token 数还包括提问和聊天模板。
+## 2. 一张图分两轮读
 
-### 两边对同一段位置的记录
+模型读入提示词的过程叫预填充（Prefill）。如果本轮的计算预算只够读一部分输入，剩余位置会留给下一轮，称为分块预填充。**一张图可以整张编码，再分两轮把结果交给语言模型。**
 
-假设图片前面有三个文本位置，从 0 开始编号，图片就占第 3 到第 10 位。
+下面用一个教学例子演示分块。前面实测的猫图在第 5 节采集时一次就读完了。
+
+把网格缩成两排两列，四个格子依次记为甲、乙、丙、丁。加上边界和换行，图片占八个位置。请求 B 在图片前有三个文本位置，图片后还有一个，一共十二个。编号从 0 开始，`[0:5]` 表示读第 0 到第 4 位，停在第 5 位之前。下面用「换」表示换行。
+
+| 分块 | 请求位置 | 内容 |
+| --- | --- | --- |
+| `B[0:5]` | 0 至 4 | 文　文　文　始　甲 |
+| `B[5:12]` | 5 至 11 | 乙　换　丙　丁　换　末　文 |
+
+假设允许切进图片，第一轮没有现成结果，第二轮还保留着第一轮的编码结果。第一轮虽然只用到「始、甲」，但计算甲的特征时，视觉注意力要参考整张图。
+
+| 本轮处理范围 | 语言模型读入 | 其中的图像行 | 新编码的图片 |
+| --- | ---: | ---: | ---: |
+| 第一轮 `B[0:5]` | 5 个位置 | 2 行 | 1 张 |
+| 第二轮 `B[5:12]` | 7 个位置 | 6 行 | 0 张 |
+
+第二轮的「6 行、0 张」是读调度日志时最容易混淆的两个数。编码清单记录还要算哪些图片，输入矩阵记录语言模型这轮要读哪些内容。
+
+<details>
+<summary>源码对照 · 图片起点为 3，末位为 10</summary>
 
 [SGLang · deepseek_v41.py 第 337–347 行](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/multimodal/processors/deepseek_v41.py#L337-L347)
 
@@ -53,7 +110,7 @@ items.append(item)
 
 </details>
 
-SGLang 第 337 行先算长度，第 338 行保存当前文本长度 3。第 339 行把同一个图片编号重复八次。第 343 行的 `offsets` 记作 `[(3, 10)]`，**末位 10 包含在内**。这条记录还带着图像数据和网格信息。若只记下重复的八个整数，后面就找不到这张猫图的像素了。
+这个例子里，图像段从第 3 位开始。SGLang 第 337 行先算长度，第 338 行保存当前文本长度 3。第 339 行把同一个图片编号重复八次。第 343 行的 `offsets` 记作 `[(3, 10)]`，**末位 10 包含在内**。这条记录还带着图像数据和网格信息。若只记下重复的八个整数，后面就找不到这张猫图的像素了。
 
 [vLLM · mm_preprocess.py 第 432–448 行](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/models/deepseek_v41/common/mm_preprocess.py#L432-L448)
 
@@ -88,20 +145,9 @@ vLLM 第 436 行取出 `llm_grid`，第 440 行同样展开八个编号。第 44
 
 此时八个位置的编号相同，职责却不同。vLLM 用 `types` 区分格子、换行和边界。SGLang 的 NPU 实现可以直接根据网格形状拼出这个顺序。第 3 节会看到对应代码。
 
-### 缩放和切块的位置
+长度公式见 [SGLang](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/multimodal/deepseek_v41_image_processing.py#L49-L50) 和 [vLLM](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/models/deepseek_v41/common/mm_preprocess.py#L93-L94)。
 
-两边可以先算出网格尺寸，再决定在哪里做像素运算。这个细节影响计时。
-
-- SGLang 的 [Ascend 图像处理器](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_preprocess.py#L81-L87) 允许把 [RGB 像素和缩放计划](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_preprocess.py#L161-L183) 一起交给后面的工作进程。遇到超出支持范围的缩小比例，会改走 CPU。选择设备路径时，[取到计划后](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_inputs.py#L44-L53) 才在 [NPU 上缩放、补边、切块并归一化](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_preprocess.py#L346-L362)。
-- 这版 vLLM Ascend [注册了 vLLM 的处理器](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/models/deepseek_v41/vl_model.py#L50-L68)。沿着 [load_image](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/models/deepseek_v41/common/mm_preprocess.py#L162-L181) 往下看，PIL 先调整尺寸，NumPy 再改变数组布局，得到按 patch 排好的像素。打开归一化时，还会查表生成 BF16 数据。
-
-因此，测到某边的图像处理器先返回，可能只是因为它把缩放留到了后面。比较完整视觉路径时，可以从相同的 JPEG 字节开始，直到得到按图分好的完整向量。若要测用户等待时间，还得继续跟到首段文字返回。
-
-## 2. 调度器和模型之间传递的数据
-
-服务把输入交给模型做第一轮计算，通常叫预填充（Prefill）。输入较长或这一批剩余空间有限时，预填充可以分成多轮。这里把某一轮读到的连续区间叫分块。
-
-还是上面的图片。把整条请求记作 B，前面三个文本位置，图片占八个位置，最后再放一个文本位置，一共十二个。假设允许切进图片，第一轮处理 `B[0:5]`，第二轮处理 `B[5:12]`。这是用于讲解的分块，后面的八卡测试用了更大的预算。
+</details>
 
 ### SGLang 在模型前向里找到缺失的图片
 
@@ -141,6 +187,10 @@ if (
 2. [检查留下的行和图像缓存](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/managers/mm_schedule.py#L610-L660)。先看前一个分块有没有留下可用的行，再查整图结果。相同缓存键和预期长度的缺失项会合并。
 3. [批量计算缺失项](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/managers/mm_schedule.py#L663-L680)。结果按图返回，再由 [分块函数](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/managers/mm_schedule.py#L816-L831) 取出本轮需要的部分。下一轮能取到余下的六行时，就不用重跑这张图的 ViT。
 
+再看第二轮读的六行存在哪里。SGLang [把请求编号、图片标识和原始位置放进键里](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/managers/mm_schedule.py#L355-L373)。整份结果已有缓存持有时，可以继续引用它。否则，[保留逻辑](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/managers/mm_schedule.py#L388-L424) 会把没读完的后缀复制出来。这样即使下一次编码复用了原来的缓冲区，这张图的「乙」也还在。
+
+这个区别会影响行号。若手里保存的是八行完整结果，「乙」在第 2 行。若只留下从「乙」开始的六行，它在这块存储里就是第 0 行。[切片代码](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/managers/mm_schedule.py#L323-L337) 因此还要减去 `first_row`。第 4 节换算位置时仍然沿用完整图片的编号。
+
 这段代码位于 `mm_schedule.py`，但调用它的是模型输入准备函数。只看文件名，容易把它误读成服务端排队时就完成了视觉编码。
 
 ### vLLM 在调度结果里单独列出图片编号
@@ -166,6 +216,11 @@ scheduled_encoder_inputs: dict[str, list[int]]
 </details>
 
 红框里的 `scheduled_encoder_inputs` 是一张表。键是请求编号，值是这轮要交给编码器的媒体编号列表。如果 B 只有这一张未编码的图片，表里可以出现 `{"B": [0]}`。这里的 0 表示第 1 张图，与它从提示词的第 3 位开始无关。
+
+第一轮，表里有图片 0，执行器算出八行。第二轮，只要这份结果仍可用，调度器就可以省去图片 0。执行器照常根据 `B[5:12]` 取回后六行。
+
+<details>
+<summary>源码对照 · 编码预算、图片编号和执行器缓存</summary>
 
 [vLLM · scheduler.py 第 2644–2655 行](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/v1/core/sched/scheduler.py#L2644-L2655)
 
@@ -223,7 +278,7 @@ if mm_kwargs:
 
 清单到达执行器后，[按请求和图片编号取出数据](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/v1/worker/gpu/mm/encoder_runner.py#L83-L111)。第 229 行运行编码器，第 230 行把结果和媒体标识逐一配对，存入 `encoder_outputs`。调度器侧的 [EncoderCacheManager](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/v1/core/encoder_cache_manager.py#L204-L254) 管引用和容量，执行器这里才持有真正的向量。
 
-到第二轮，清单可以为空。执行器仍会根据请求区间取出上轮存下的图像行。排查「这轮没有调用 ViT」时，先看本轮是否需要**新算**，再看有没有**取到**现成结果。
+</details>
 
 <details>
 <summary>从 Ascend 的模型执行器跟到 vLLM 公共代码</summary>
@@ -233,6 +288,8 @@ if mm_kwargs:
 这也是这里会链接到 vLLM 的 `worker/gpu` 目录的原因。Ascend 的实现沿用了这些接口，实际算子仍运行在 NPU 上。
 
 </details>
+
+从这两个入口还可以看出排查方向的区别。假如一批图文请求在送到视觉网络前就被推迟，在 vLLM 里可以先看[编码预算不足时如何缩短本轮输入](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/v1/core/sched/scheduler.py#L2607-L2633)。在这里的 SGLang 路径上，要先分清[请求有没有被编入这一批](https://github.com/AkiYangDev/sglang/issues/59)，以及编入后是否在模型内找到了可用的图像行。这两件事分别发生在调度器和模型里。
 
 ## 3. 从照片到八行向量
 
@@ -353,7 +410,13 @@ vLLM 执行器[按模态组织输入](https://github.com/vllm-project/vllm/blob/
 
 </details>
 
-用户给了三张图，执行器实际收到的可能只有两张。例如「猫、狗、猫」中，若两份猫图被认作同一缓存项，编码只需两份结果。但语言模型仍要按「猫、狗、猫」读三段。检查多图顺序时，应当保留每一处出现的位置。
+### 同一张猫图出现两次
+
+输入「猫、狗、猫」，语言模型需要按顺序读 `206 + 210 + 206 = 622` 行图片内容。前后两段猫图即使取自同一份结果，也得写两次。
+
+能否共用结果，还要看图片的标识。SGLang 的[批内去重](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/managers/mm_schedule.py#L628-L665) 比较缓存键和预期行数。vLLM 这次关了处理器缓存和前缀复用，客户端也没指定媒体标识。在这组条件下，[渲染器按请求、模态和图片序号生成标识](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/renderers/base.py#L1123-L1142)。第 0 张和第 2 张照片即便字节相同，也会得到不同标识。
+
+因此，读性能记录时要分清三项计数。用户交了三张图，执行器实际新算的图片数取决于去重与缓存，设备上发起的注意力次数还取决于多图打包。第 5 节的采集只有单图，无法用来统计这组三图的编码次数。
 
 ## 4. 第二轮的六行在批内的位置
 
@@ -369,7 +432,12 @@ vLLM 执行器[按模态组织输入](https://github.com/vllm-project/vllm/blob/
 
 三个范围都含六行。检查时先认准同一个「乙」，再换算起点。批内第 9 行仍是 B 末尾的文字。
 
+把同一张图换到批首再算一遍。假如 A 排到了 B 后面，乙仍是图内第 2 行、请求第 5 位，却会移动到批内第 0 行。**这三个坐标中，只有批内行号随组批顺序变化。**
+
 ### SGLang 直接给出目标起点和行数
+
+<details>
+<summary>源码对照 · 纯文本请求也占据批内行号</summary>
 
 [SGLang · vision_inputs.py 第 156–169 行](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_inputs.py#L156-L169)
 
@@ -401,6 +469,10 @@ return spans
 
 [图内切片](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/managers/mm_schedule.py#L323-L337) 的左端为 `max(3, 5) − 3 = 2`，右端为 `min(10 + 1, 12) − 3 = 8`。第 167 行再算这段图距离本轮 B 开头有多远，`max(3 − 5, 0) = 0`。第 168 行加上 B 的批内起点 3，目标就是第 3 行。
 
+</details>
+
+SGLang 累加每条请求在本轮的长度。A 占三行，B 读到的第一项就是乙，目标起点为 3，接下来连续写六行。
+
 [SGLang · vision_inputs.py 第 190–200 行](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_inputs.py#L190-L200)
 
 ![vision_inputs.py 红框标出第 195 至 198 行，一次写入一段连续的图像向量](plates/code-11-vision_inputs-190.png)
@@ -428,6 +500,9 @@ return model_ids, embeds
 
 ### vLLM 先收集向量，再标记写入位置
 
+<details>
+<summary>源码对照 · 从整张图片里截出第 2 到第 7 行</summary>
+
 [vLLM · encoder_runner.py 第 286–298 行](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/v1/worker/gpu/mm/encoder_runner.py#L286-L298)
 
 ![encoder_runner.py 红框标出第 296 至 297 行，把本轮输入范围换算到图内行号](plates/code-11-encoder_runner-286.png)
@@ -454,6 +529,10 @@ for idx in range(lo, hi):
 </details>
 
 第 296、297 行得到 `start_idx = max(5 − 3, 0) = 2`，`end_idx = min(12 − 3, 8) = 8`。执行器按媒体标识[取出编码结果](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/v1/worker/gpu/mm/encoder_runner.py#L307-L321)。如果一类模型只给部分占位符提供向量，还要根据 `is_embed` 换算有效行号。这里的八个位置全都有向量。
+
+</details>
+
+vLLM 收集乙到末尾这六行，同时准备一个和本批输入等长的布尔数组。这个数组叫掩码，1 表示这里要写图像向量，0 表示保留文本。
 
 [vLLM · encoder_runner.py 第 317–335 行](https://github.com/vllm-project/vllm/blob/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/v1/worker/gpu/mm/encoder_runner.py#L317-L335)
 
@@ -486,7 +565,7 @@ return mm_embeds, is_mm_embed
 
 </details>
 
-第 323 行的 `req_start_pos` 是换算坐标时用的基数。代入本例，`3 + 3 − 5 = 1`。再加上图内起止行 `[2:8]`，红框里标记的范围就是 `[3:9]`。把这一批的布尔掩码写成 0 和 1，刚好能看出三段。
+第 323 行把三个数字放在一起。B 在批内从第 3 行开始，图在 B 里从第 3 位开始，本轮跳过了 B 的前 5 位。按这个顺序算，`req_start_pos = 3 + 3 − 5 = 1`。这个 1 是换算坐标的基数。再加上图内起止行 `[2:8]`，红框里标记的范围就是 `[3:9]`。把这一批的布尔掩码写成 0 和 1，刚好能看出三段。
 
 ```text
 批内行号     0 1 2   3 4 5 6 7 8   9
@@ -546,15 +625,18 @@ except RuntimeError as e:
 
 </details>
 
-连续写入需要预先知道每段的起点和长度，适合这里一张图占连续一段的布局。掩码能描述一段里夹着不该改动的位置，代价是准备标记并确保收集顺序与标记顺序一致。两种写法都可能出现**总行数正确，内容顺序错误**。把 A 移到 B 后面重试一次，是排查批内偏移的简单办法。
+连续写入需要预先知道每段的起点和长度，适合这里一张图占连续一段的布局。掩码能描述一段里夹着不该改动的位置，代价是准备标记并确保收集顺序与标记顺序一致。两种写法都可能出现**总行数正确，内容顺序错误**。
 
-### 输入矩阵之外还要保留的编号
+<details>
+<summary>图像向量写入后，模型还要用到原始编号</summary>
 
 图像行已经写好，V4.1 仍要区分文本和图片。SGLang [保留调度器的哈希编号，另建模型用的编号](https://github.com/sgl-project/sglang/blob/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_inputs.py#L172-L188)。vLLM Ascend [声明需要原始 token](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/models/deepseek_v41/vl_model.py#L63-L68)，在 [forward](https://github.com/vllm-project/vllm-ascend/blob/cf929ec9bcb1c03ea591e1459c8c8ad00d8cb26a/vllm_ascend/models/deepseek_v41/vl_model.py#L315-L329) 中同时传入编号和向量。模型还用编号决定哪些位置参与 Engram 的文本历史处理，以及哪些位置走视觉专家路由。
 
 接下来语言模型读完这段输入，把注意力需要的键和值留在 KV 缓存里，生成首个输出，再逐步续写。这里的 KV 对应整段上下文。前面按图保存的八行向量，只对应那一张图片。两者的复用条件不同，详见[多模态缓存](https://github.com/AkiYangDev/sglang/issues/58)。
 
-### 实际请求里的图片顺序
+</details>
+
+### 交换图片后的实际回答
 
 八卡实验在计时之外还单独做了顺序检查。下面摘的是接口返回的原文。每种输入各取一条，SGLang 两组在这五项上回答相同。
 
@@ -570,11 +652,39 @@ except RuntimeError as e:
 
 [输入与问题](https://github.com/AkiYangDev/sglang/blob/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/client.py#L22-L50) · [默认组原始记录](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/sg-default-check.jsonl) · [调整组原始记录](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/sg-check.jsonl) · [vLLM Ascend 原始记录](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/vl-check.jsonl)
 
-## 5. MindStudio 里的单图预填充
+## 5. 在 MindStudio 里找到这 206 行
 
-下面换回真实请求。一张猫图加英文提问，含模板共 228 个输入位置。两套服务先后独占同一台八卡 Ascend 950DT。采集时并发发出 8 条请求，每条只生成 2 个 token。两张图都取 rank 0，显示 42 ms 的局部窗口，各自的时间原点独立。
+回到开头的猫图。性能测试要求模型用英文描述画面，图片和提示词共 228 个输入位置。两套服务先后独占同一台八卡 Ascend 950DT。单独采集时，并发发出 8 条请求，每条只生成 2 个 token。以下看第 0 个工作进程（rank 0）的记录。
 
-### SGLang 调整调度后的时间线
+### 视觉网络输出到语言模型输入
+
+先找视觉注意力算子 `FusedInferAttentionScore`，简称 FIA。三份记录里都能找到 32 次视觉 FIA，输入形状中都有 `1564,16,64`。第一个数就是那张猫图的 **34 × 46 个小块**。再往后找输出为 `[192, 5120]` 的最后一个矩阵乘法，视觉内容向量到这里已经算好。
+
+从这个位置继续往后读，两边出现了不同的设备任务。下面按发生顺序列出与拼接有关的记录，省去共同的向量宽度 5,120。
+
+| 处理步骤 | SGLang 调整组 | vLLM Ascend |
+| --- | --- | --- |
+| 拼出图片段 | 将 12 排的每排从 16 列补到 17 列，再拼成 `1 + 204 + 1` 行 | 给 206 行的目标分别写入 1 行开头、1 行结尾、12 行换行、192 行内容 |
+| 按编号查词表 | 生成 228 行 | 生成 228 行 |
+| 把图片放回提示词 | `InplaceCopy` 拷贝连续的 206 行 | `IndexPutV2` 将 206 行写入总长 228 的矩阵 |
+
+第一行对应第 3 节，两边各自在做一张图的完整向量。最后一行对应第 4 节，此时才涉及这张图在整条请求中的位置。**vLLM Ascend 前四次索引写入的目标有 206 行，第五次的目标有 228 行。** 这两组操作可以用目标矩阵的行数区分。
+
+![按最后一次投影结束对齐。SGLang 调整组和 vLLM Ascend 分别在 176.4 和 2135.7 微秒完成图像写入。主机和设备分轨显示。](plates/arch-write.png)
+
+图中每组的零点都取最后一个投影矩阵乘法的设备结束时间，终点取上表最后一次图像写入完成时间。按原始纳秒相减，SGLang 默认组为 **155.406 µs**，调整组为 **176.387 µs**，vLLM Ascend 为 **2,135.694 µs**。每组只有这一次采样。这个间隔还包括查词表、数据搬运和等待，无法直接折算成一个算子的收益。
+
+横条只画了与拼接、写入相关的几类主机调用。底下的竖线标出两次拼接和一次拷贝，或五次索引写入的设备结束时间。两条轨道可以重叠，空白处还有未画出的任务。
+
+以 vLLM Ascend 最后一次写入为例，主机上的 `aten::index_put_` 持续 300.14 µs，设备上的 `IndexPutV2` 只运行了 4.743 µs。中间能找到 `NonzeroV2`，它负责找出掩码中选中的位置。**若只统计最终写入算子，就看不到准备索引和提交任务所花的时间。** 要单独估计连续写入的收益，可以在同一套实现中固定图像向量和目标位置，仅替换写入方法后重复测量。
+
+[两条轨道的时间与张量形状](image-rows.csv) · [从原始数据库提取记录的脚本](image_rows.py)
+
+### 视觉注意力所在的时间段
+
+上面的写入发生在视觉网络的后面。把时间线往前移，可以看见第 1 层到第 32 层的注意力。下面两张 MindStudio 原图都显示 42 ms 的局部窗口，各自的时间原点独立。
+
+**SGLang 调整调度组**
 
 [MindStudio 原图](plates/arch-sg-insight.png) · [rank 0 原始 DB 和 trace](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/sg-r0.zip)
 
@@ -584,7 +694,7 @@ except RuntimeError as e:
 
 再看下方 `Slice Detail`。选中的是第 16 次 `npu::npu_fused_infer_attention_score`，主机调用的 `Wall Duration` 为 **62.35 µs**。切到设备任务表，按时间顺序数到第 16 个同名视觉注意力计算任务，持续 **59.709 µs**。这两个数对应不同轨道，主机和设备可以重叠执行。
 
-### vLLM Ascend 的同一层
+**vLLM Ascend**
 
 [MindStudio 原图](plates/arch-vl-insight.png) · [rank 0 原始 DB 和 trace](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/vl-r0.zip)
 
@@ -594,7 +704,7 @@ except RuntimeError as e:
 
 ### 32 次注意力之间的时间
 
-FIA 是 Ascend 的融合注意力算子 `FusedInferAttentionScore`。下面给每次采集独立对齐起点，从第一次视觉 FIA 开始，到第 32 次结束。三条横带按同一个毫秒刻度绘制。每条细线的位置来自原始 DB，窄任务请点开原图看。
+下面从第一次视觉 FIA 开始，到第 32 次结束。三条横带按同一个毫秒刻度绘制，每个任务的位置来自原始 DB。上一张写入图里的工作发生在这个窗口之后。
 
 ![rank 0 设备任务实测。三组的 FIA 累计接近 1.94 毫秒，从首次开始到末次结束为 12.042、12.620 和 20.586 毫秒。](plates/arch-tasks.png)
 
@@ -615,7 +725,9 @@ FIA 是 Ascend 的融合注意力算子 `FusedInferAttentionScore`。下面给�
 
 ## 6. 用户等到第一段文字的时间
 
-正式测试关掉 profiler，每条固定输出 16 个 token。客户端从发起 POST 开始计时，第一次收到非空的 `delta.content` 时记下 TTFT。这里测到的是首段文字到达时间，流式接口的一段可以含多个 token。
+用户等到第一段文字，要经过服务端解析图片、调度、视觉编码、语言模型预填充和结果回传。前面两张设备图只覆盖了其中一部分。**把默认组和调整组放在一起看，能看出视觉路径更短的服务，首段也可能来得更晚。**
+
+正式测试关闭 profiler，每条固定输出 16 个 token。客户端提前准备好图片和请求体，从发起 POST 开始计时，收到第一段非空的 `delta.content` 时记下首段延迟（TTFT）。一段文字可能包含多个 token。
 
 先看并发 8 的单图 JPEG。每组 64 条请求，合并两轮样本后计算中位数和第 95 百分位。P95 对应从快到慢排在第 61 位的请求。TPOT 是首段之后平均每个输出 token 的用时。
 
@@ -627,7 +739,7 @@ FIA 是 Ascend 的融合注意力算子 `FusedInferAttentionScore`。下面给�
 | 请求全程 P50，ms | 2458.86 | 2370.18 | 3824.09 |
 | 整机输出，token/s | 52.16 | 54.03 | 33.25 |
 
-默认调度的 SGLang 在上一节里用更短的时间跑完了那段视觉计算，客户端却比 vLLM Ascend 晚 **23.75 ms** 收到首段。只调 SGLang 的两项设置，首段中位数就提前了 **285.96 ms**，而两次采集中的视觉 FIA 累计时间几乎没变。
+看表中第一行。默认组比 vLLM Ascend 晚 **23.75 ms** 收到首段。同一份 SGLang 代码，只改两项调度设置，首段中位数就比默认组提前 **285.96 ms**。再看 TPOT 那一行，首段之后每个 token 的平均耗时却从 130.56 ms 增加到了 142.02 ms。
 
 - `--enable-prefill-delayer` 让多个数据并行进程协商启动预填充的时机。各进程接收图片的速度可能不同，部分进程可以短暂等待其他进程。
 - `SGLANG_DISABLE_OVERLAP_AFTER_PREFILL=1` 改变预填充之后的处理顺序。先处理刚得到的结果，再提交下一批。
@@ -678,16 +790,29 @@ FIA 是 Ascend 的融合注意力算子 `FusedInferAttentionScore`。下面给�
 | 重复图片时顺序异常 | 用猫、狗、猫和狗、猫、猫对照。分开记录编码的媒体标识与每次写入的位置，检查同一份猫图是否被正确放回两处。 |
 | 视觉算子接近，首段相差很大 | 分别标记图片就绪、预填充提交、结果处理、首段到达。先找时间差出现在哪一段，再决定看调度器还是算子。 |
 
-### 本地复算
+<details>
+<summary>复算位置、视觉注意力和图像写入时间</summary>
 
-下载[位置与耗时复算脚本](compare_vision.py)和[设备任务明细](vision-tasks.csv)，放在同一目录，用 Python 3.10 或以上执行。只用标准库，在没有 NPU 的电脑上也能运行。
+解压文末的系列包后，在 `10-architecture.md` 所在目录打开终端。以下两条命令只用 Python 3.10 以上的标准库，无需模型和 NPU。
 
 ```bash
 python compare_vision.py
+python image_rows.py
 ```
 
-第一行应为 `B[5:12] packed: ...2|34|E.`。点号代表文本，1、2、3、4 依次代表甲乙丙丁，竖线是换行，E 是图像结束。脚本检查这条十二位置示例的全部 78 种非空连续分块。它验证位置换算，不运行模型。
+第一条命令的首行应为 `B[5:12] packed: ...2|34|E.`。点号代表文本，1、2、3、4 依次代表甲乙丙丁，竖线是换行，E 是图像结束。脚本检查这条十二位置示例的全部 78 种非空连续分块。它验证位置换算，不运行模型。
 
-接下来的三行从设备任务明细重算第 5 节的数据。明细把每次采集的第一条视觉 FIA 起点平移到零，保留每个任务在窗口内的起止纳秒和算子名。若从原始库复查，下载 [SGLang 默认组](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/sg-default-r0.zip)、[SGLang 调整组](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/sg-r0.zip)、[vLLM Ascend](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/vl-r0.zip) 和 [vision_trace.py](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/vision_trace.py)，保留文件名，放在同一目录运行 `python vision_trace.py` 即可。
+[第一个脚本](compare_vision.py)还会用[视觉任务明细](vision-tasks.csv)复算 FIA 累计和首尾跨度。[第二个脚本](image_rows.py)读取[写入明细](image-rows.csv)，输出三组从投影结束到图像写入结束的微秒数，以及五次索引赋值的来源和目标形状。两份 CSV 的零点不同，前者以第一次视觉 FIA 的开始时刻为零，后者以最后一次视觉 FIA 的结束时刻为零。复算写入区间时，脚本再把最后一次投影结束的时刻对齐到零。
 
-本文沿用这组八卡实验的固定提交和原始记录。代码截图来自对应的 GitHub 源码页，红框为阅读标记。两张 MindStudio 截图保留原图，三条设备时间线由同批次采集库绘制。
+如果要核对原始采集，把 [SGLang 默认组](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/sg-default-r0.zip)、[SGLang 调整组](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/sg-r0.zip)、[vLLM Ascend](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/vl-r0.zip) 和 [vision_trace.py](https://raw.githubusercontent.com/AkiYangDev/sglang/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/vision_trace.py) 下载到这个目录。三个 ZIP 保持原名，无需解压。
+
+```bash
+python image_rows.py .
+python vision_trace.py
+```
+
+第一条会从三个库中重新读取记录，逐行比对 104 条数据。第二条会列出三个窗口的算子计数和覆盖时间。
+
+</details>
+
+本文沿用这组八卡实验的固定提交和原始记录。代码截图来自对应的 GitHub 源码页，红框为阅读标记。两张 MindStudio 截图保留原图，写入时序和视觉注意力时间线从同一批采集库绘制。
