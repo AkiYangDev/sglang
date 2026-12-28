@@ -1,0 +1,15 @@
+{"device": "H20", "name": "red", "text": "RED", "finish": "stop", "prompt_tokens": 222, "cached_tokens": 0, "image_tokens": 202}
+{"device": "H20", "name": "same-size-blue", "text": "BLUE", "finish": "stop", "prompt_tokens": 222, "cached_tokens": 0, "image_tokens": 202}
+{"device": "H20", "name": "red-again", "text": "RED", "finish": "stop", "prompt_tokens": 222, "cached_tokens": 0, "image_tokens": 202}
+{"device": "H20", "name": "wide-tall", "text": "RED,BLUE", "finish": "stop", "prompt_tokens": 439, "cached_tokens": 0, "image_tokens": 413}
+{"device": "H20", "name": "tall-wide", "text": "BLUE,RED", "finish": "stop", "prompt_tokens": 439, "cached_tokens": 0, "image_tokens": 413}
+{"device": "Ascend 910C", "name": "red", "text": "RED", "finish": "stop", "prompt_tokens": 222, "cached_tokens": 0, "image_tokens": 202}
+{"device": "Ascend 910C", "name": "same-size-blue", "text": "BLUE", "finish": "stop", "prompt_tokens": 222, "cached_tokens": 0, "image_tokens": 202}
+{"device": "Ascend 910C", "name": "red-again", "text": "RED", "finish": "stop", "prompt_tokens": 222, "cached_tokens": 128, "image_tokens": 202}
+{"device": "Ascend 910C", "name": "wide-tall", "text": "RED,BLUE", "finish": "stop", "prompt_tokens": 439, "cached_tokens": 128, "image_tokens": 413}
+{"device": "Ascend 910C", "name": "tall-wide", "text": "BLUE,RED", "finish": "stop", "prompt_tokens": 439, "cached_tokens": 0, "image_tokens": 413}
+{"device": "950DT", "name": "red", "text": "RED", "finish": "stop", "prompt_tokens": 222, "cached_tokens": 0, "image_tokens": 202}
+{"device": "950DT", "name": "same-size-blue", "text": "BLUE", "finish": "stop", "prompt_tokens": 222, "cached_tokens": 0, "image_tokens": 202}
+{"device": "950DT", "name": "red-again", "text": "RED", "finish": "stop", "prompt_tokens": 222, "cached_tokens": 128, "image_tokens": 202}
+{"device": "950DT", "name": "wide-tall", "text": "RED,BLUE", "finish": "stop", "prompt_tokens": 439, "cached_tokens": 128, "image_tokens": 413}
+{"device": "950DT", "name": "tall-wide", "text": "BLUE,RED", "finish": "stop", "prompt_tokens": 439, "cached_tokens": 0, "image_tokens": 413}

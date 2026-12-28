@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="351" viewBox="0 0 920 351"><title>两种输入的图像位置总数相同。第二张图分别从第203和第212个图像位置开始。</title>
+<rect x="0" y="0" width="920" height="351" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">两张图的交界处</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">只数图像位置，从 1 开始</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="25" y="153" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="25" fill="#19232b">红在前</text>
+<rect x="138" y="116" width="363.6" height="56" fill="#f6e1db" stroke="none" stroke-width="1"/>
+<text x="319.8" y="153" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="26" fill="#ad4424">红图    202</text>
+<rect x="501.6" y="116" width="379.8" height="56" fill="#dcecf7" stroke="none" stroke-width="1"/>
+<text x="691.5" y="153" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="26" fill="#185474">蓝图    211</text>
+<path d="M501.6,105L501.6,179" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="509.6" y="104" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#19232b">第 203 个</text>
+<text x="138" y="201" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">1</text>
+<text x="881.4000000000001" y="201" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">413</text>
+<text x="25" y="283" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="25" fill="#19232b">蓝在前</text>
+<rect x="138" y="246" width="379.8" height="56" fill="#dcecf7" stroke="none" stroke-width="1"/>
+<text x="327.9" y="283" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="26" fill="#185474">蓝图    211</text>
+<rect x="517.8" y="246" width="363.6" height="56" fill="#f6e1db" stroke="none" stroke-width="1"/>
+<text x="699.5999999999999" y="283" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="26" fill="#ad4424">红图    202</text>
+<path d="M517.8,235L517.8,309" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="525.8" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#19232b">第 212 个</text>
+<text x="138" y="331" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">1</text>
+<text x="881.4" y="331" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">413</text>
+</svg>
