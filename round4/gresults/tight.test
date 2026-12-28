@@ -1,0 +1,75 @@
+model dsv41-1214
+task             expected     generated              TTFT       match
+> python3 -I -u cold.py smoke 4
+text             15           15                    167.3 ms   True
+red              RED          RED                   194.2 ms   True
+same-size-blue   BLUE         BLUE                  175.2 ms   True
+red-again        RED          RED                   175.3 ms   True
+wide-tall        RED,BLUE     RED,BLUE              200.7 ms   True
+tall-wide        BLUE,RED     BLUE,RED              179.0 ms   True
+large            RED          RED                   226.3 ms   True
+case              exact        finished      cached input tokens
+text               1/1          1/1          0
+red                1/1          1/1          0
+same-size-blue     1/1          1/1          0
+red-again          1/1          1/1          128
+wide-tall          1/1          1/1          128
+tall-wide          1/1          1/1          0
+large              1/1          1/1          0
+
+model dsv41-1214
+> python3 -I -u oracle.py
+case              exact        finished      cached input tokens
+574               19/27        27/27         0
+573               27/27        27/27         0
+photo              8/8          8/8          0
+
+model dsv41-1214
+> python3 -I -u cold.py stress 4
+case              exact        finished      cached input tokens
+legacy-triple     16/16        16/16         0
+legacy-large      16/16        16/16         0
+
+model dsv41-1214
+> python3 -I -u cold.py chunk 4
+case              exact        finished      cached input tokens
+order1210          8/8          8/8          0
+order1211          8/8          8/8          0
+
+burn      0 photo     1   32  8   8   427   404.7  12.04  327.78
+burn      0 photo     3   32  8   8  1258   852.7  12.43  206.61
+burn      0 hd        3   32  8   8  2553  1273.3  17.86  139.51
+explicit  0 photo     3  256  1   1  1258   355.9  11.01   80.94
+explicit  0 hd        3  256  1   1  2553   564.7  11.03   75.80
+explicit  0 photo     3  256  4   4  1258   606.2  11.34  292.63
+explicit  0 photo     1  256  4   4   427   325.4  11.66  310.39
+explicit  0 photo     3  256  8   8  1258   747.9  12.54  518.03
+explicit  0 hd        3  256  8   8  2553  1242.1  13.60  434.02
+explicit  0 hd        3  256  4   4  2553   889.3  11.39  269.75
+explicit  0 photo     1  256  1   1   427   162.8  11.12   85.38
+explicit  0 photo     1  256  8   8   427   360.0  13.22  548.80
+explicit  1 hd        3  256  4   4  2553   881.5  11.38  270.47
+explicit  1 photo     1  256  4   4   427   315.4  11.35  318.38
+explicit  1 hd        3  256  1   1  2553   553.0  11.02   76.10
+explicit  1 photo     1  256  8   8   427   343.3  12.98  560.25
+explicit  1 photo     3  256  1   1  1258   341.2  11.01   81.29
+explicit  1 photo     1  256  1   1   427   167.7  11.13   85.15
+explicit  1 hd        3  256  8   8  2553  1240.2  13.67  432.64
+explicit  1 photo     3  256  8   8  1258   755.9  12.27  526.75
+explicit  1 photo     3  256  4   4  1258   519.4  11.13  304.94
+explicit  2 photo     3  256  1   1  1258   345.6  11.01   81.20
+explicit  2 photo     1  256  4   4   427   322.0  11.53  313.83
+explicit  2 photo     1  256  1   1   427   170.4  11.13   85.08
+explicit  2 photo     3  256  4   4  1258   538.5  11.32  298.93
+explicit  2 hd        3  256  1   1  2553   559.0  11.03   75.94
+explicit  2 photo     3  256  8   8  1258   758.3  12.90  504.84
+explicit  2 photo     1  256  8   8   427   347.0  12.92  562.06
+explicit  2 hd        3  256  4   4  2553   890.2  11.49  267.84
+explicit  2 hd        3  256  8   8  2553  1255.2  13.68  431.07
+TRIAL_OK
+start_profile 200 Start profiling.
+
+three prompt 622 output 4 cached 0 length
+stop_profile 200 Stop profiling. This will take some time.
+
+PROFILE_OK

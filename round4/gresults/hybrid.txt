@@ -1,0 +1,39 @@
+version=9.3.0.P250
+innerversion=V100R001C13SPC001B221
+[2026-12-28 10:02:41 DP2 TP2 EP2 PID73] [engram_offload] pool init: slot=52.00 GiB, tables=52735.94 MiB (99.0% used), row=288B, world=4 rank=0 owners=[0, 1, 2, 3] contribute=True executor=mte
+[2026-12-28 10:02:41 DP1 TP1 EP1 PID72] [engram_offload] pool init: slot=52.00 GiB, tables=52735.94 MiB (99.0% used), row=288B, world=4 rank=3 owners=[0, 1, 2, 3] contribute=True executor=mte
+[2026-12-28 10:02:41 DP3 TP3 EP3 PID74] [engram_offload] pool init: slot=52.00 GiB, tables=52735.94 MiB (99.0% used), row=288B, world=4 rank=1 owners=[0, 1, 2, 3] contribute=True executor=mte
+[2026-12-28 10:02:41 DP0 TP0 EP0 PID71] [engram_offload] pool init: slot=52.00 GiB, tables=52735.94 MiB (99.0% used), row=288B, world=4 rank=2 owners=[0, 1, 2, 3] contribute=True executor=mte
+[2026-12-28 10:03:16 DP2 TP2 EP2 PID73] [engram_offload] rank 0: layer 1 pool chunk ready (96001542 rows x 288B @ slot off 0)
+[2026-12-28 10:03:16 DP0 TP0 EP0 PID71] [engram_offload] rank 2: layer 1 pool chunk ready (96001542 rows x 288B @ slot off 0)
+[2026-12-28 10:03:16 DP3 TP3 EP3 PID74] [engram_offload] rank 1: layer 1 pool chunk ready (96001542 rows x 288B @ slot off 0)
+[2026-12-28 10:03:16 DP1 TP1 EP1 PID72] [engram_offload] rank 3: layer 1 pool chunk ready (96001542 rows x 288B @ slot off 0)
+[2026-12-28 10:03:16 DP3 TP3 EP3 PID74] [engram_offload] rank 1: layer 1 forward buffers pre-sized and frozen (capacity=24576 ids for max 1024 tokens x 24 cols)
+[2026-12-28 10:03:16 DP1 TP1 EP1 PID72] [engram_offload] rank 3: layer 1 forward buffers pre-sized and frozen (capacity=24576 ids for max 1024 tokens x 24 cols)
+[2026-12-28 10:03:16 DP2 TP2 EP2 PID73] [engram_offload] rank 0: layer 1 forward buffers pre-sized and frozen (capacity=24576 ids for max 1024 tokens x 24 cols)
+[2026-12-28 10:03:16 DP0 TP0 EP0 PID71] [engram_offload] rank 2: layer 1 forward buffers pre-sized and frozen (capacity=24576 ids for max 1024 tokens x 24 cols)
+[2026-12-28 10:03:16 DP1 TP1 EP1 PID72] [engram_offload] rank 3: layer 14 pool chunk ready (96004171 rows x 288B @ slot off 27648444096)
+[2026-12-28 10:03:16 DP2 TP2 EP2 PID73] [engram_offload] rank 0: layer 14 pool chunk ready (96004171 rows x 288B @ slot off 27648444096)
+[2026-12-28 10:03:16 DP3 TP3 EP3 PID74] [engram_offload] rank 1: layer 14 pool chunk ready (96004171 rows x 288B @ slot off 27648444096)
+[2026-12-28 10:03:16 DP0 TP0 EP0 PID71] [engram_offload] rank 2: layer 14 pool chunk ready (96004171 rows x 288B @ slot off 27648444096)
+[2026-12-28 10:03:16 DP1 TP1 EP1 PID72] [engram_offload] rank 3: layer 14 forward buffers pre-sized and frozen (capacity=24576 ids for max 1024 tokens x 24 cols)
+[2026-12-28 10:03:16 DP2 TP2 EP2 PID73] [engram_offload] rank 0: layer 14 forward buffers pre-sized and frozen (capacity=24576 ids for max 1024 tokens x 24 cols)
+[2026-12-28 10:03:16 DP3 TP3 EP3 PID74] [engram_offload] rank 1: layer 14 forward buffers pre-sized and frozen (capacity=24576 ids for max 1024 tokens x 24 cols)
+[2026-12-28 10:03:16 DP0 TP0 EP0 PID71] [engram_offload] rank 2: layer 14 forward buffers pre-sized and frozen (capacity=24576 ids for max 1024 tokens x 24 cols)
+[2026-12-28 10:03:18 DP1 TP1 EP1 PID72] Load weight end. elapsed=44.79 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=10.17 GB, mem usage=80.72 GB.
+[2026-12-28 10:03:18 DP3 TP3 EP3 PID74] Load weight end. elapsed=44.82 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=10.17 GB, mem usage=80.72 GB.
+[2026-12-28 10:03:18 DP2 TP2 EP2 PID73] Load weight end. elapsed=44.85 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=10.17 GB, mem usage=80.72 GB.
+[2026-12-28 10:03:18 DP0 TP0 EP0 PID71] Load weight end. elapsed=44.89 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=9.89 GB, mem usage=80.72 GB.
+[2026-12-28 10:03:20 DP3 TP3 EP3 PID74] Memory pool end. avail mem=9.96 GB
+[2026-12-28 10:03:20 DP2 TP2 EP2 PID73] Memory pool end. avail mem=9.96 GB
+[2026-12-28 10:03:20 DP1 TP1 EP1 PID72] Memory pool end. avail mem=9.96 GB
+[2026-12-28 10:03:20 DP0 TP0 EP0 PID71] Memory pool end. avail mem=9.68 GB
+[2026-12-28 10:03:58 DP1 TP1 EP1 PID72] Capture target decode NPU graph end. bs=[1, 2, 3, 4], elapsed=37.66 s, mem usage=2.33 GB, avail mem=7.60 GB.
+[2026-12-28 10:03:58 DP0 TP0 EP0 PID71] Capture target decode NPU graph end. bs=[1, 2, 3, 4], elapsed=37.67 s, mem usage=2.32 GB, avail mem=7.34 GB.
+[2026-12-28 10:03:58 DP3 TP3 EP3 PID74] Capture target decode NPU graph end. bs=[1, 2, 3, 4], elapsed=37.68 s, mem usage=2.33 GB, avail mem=7.61 GB.
+[2026-12-28 10:03:58 DP2 TP2 EP2 PID73] Capture target decode NPU graph end. bs=[1, 2, 3, 4], elapsed=37.69 s, mem usage=2.33 GB, avail mem=7.61 GB.
+[2026-12-28 10:03:59] Engine startup timings (s): load_weight=44.89, kv_cache_allocation=0.34, scheduler_e2e=94.48, cuda_graph={prefill=0.00, decode=37.69, target_verify=0.00, draft_prefill=0.00, draft_decode=0.00, draft_extend=0.00}, tokenizer_e2e=109.43
+[2026-12-28 10:04:00] INFO:     Application startup complete.
+[2026-12-28 10:04:48] The server is fired up and ready to roll!
+chat completions, HTTP 200 259
+profiler start and stop, HTTP 200 1 1
