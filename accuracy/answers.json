@@ -1,0 +1,170 @@
+{
+  "sg-default": {
+    "rgb": {
+      "case": "rgb",
+      "stage": "answer",
+      "concurrency": 1,
+      "count": 1,
+      "seconds": 1.0141232199966908,
+      "sha256": "ba7885c5ba87de7efbc9982bec7c8e381a0da37a81bb9dbe2f676ddcdd4b7456",
+      "rows": [
+        {
+          "content_ms": [
+            374.45878982543945,
+            504.07602987252176,
+            632.061269832775,
+            759.0321598108858,
+            885.8739398419857
+          ],
+          "finish": "stop",
+          "prompt": 577,
+          "output": 6,
+          "cached": 0,
+          "ttft": 374.45878982543945,
+          "text": "red, green, blue",
+          "tpot": 102.28303000330925,
+          "e2e": 1014.0099299605936
+        }
+      ]
+    },
+    "bgr": {
+      "case": "bgr",
+      "stage": "answer",
+      "concurrency": 1,
+      "count": 1,
+      "seconds": 1.0840073099825531,
+      "sha256": "312d31d3f7ff2bec5b68b1a7b6a6eeb6d758561f1a243289e016576a1e4f1bd1",
+      "rows": [
+        {
+          "content_ms": [
+            396.5421400498599,
+            534.3844501767308,
+            671.2393600028008,
+            808.3491500001401,
+            945.493380073458
+          ],
+          "finish": "stop",
+          "prompt": 577,
+          "output": 6,
+          "cached": 0,
+          "ttft": 396.5421400498599,
+          "text": "blue, green, green",
+          "tpot": 109.79024800471961,
+          "e2e": 1083.906670100987
+        }
+      ]
+    }
+  },
+  "sg": {
+    "rgb": {
+      "case": "rgb",
+      "stage": "answer",
+      "concurrency": 1,
+      "count": 1,
+      "seconds": 1.0700537499506027,
+      "sha256": "ba7885c5ba87de7efbc9982bec7c8e381a0da37a81bb9dbe2f676ddcdd4b7456",
+      "rows": [
+        {
+          "content_ms": [
+            309.0482500847429,
+            563.9141099527478,
+            690.3486200608313,
+            816.7885600123554,
+            943.0853999219835
+          ],
+          "finish": "stop",
+          "prompt": 577,
+          "output": 6,
+          "cached": 0,
+          "ttft": 309.0482500847429,
+          "text": "red, green, blue",
+          "tpot": 126.80742996744812,
+          "e2e": 1069.947610143572
+        }
+      ]
+    },
+    "bgr": {
+      "case": "bgr",
+      "stage": "answer",
+      "concurrency": 1,
+      "count": 1,
+      "seconds": 1.0942323801573366,
+      "sha256": "312d31d3f7ff2bec5b68b1a7b6a6eeb6d758561f1a243289e016576a1e4f1bd1",
+      "rows": [
+        {
+          "content_ms": [
+            331.6297298297286,
+            595.0703599955887,
+            720.0586998369545,
+            844.4867399521172,
+            968.8473499845713
+          ],
+          "finish": "stop",
+          "prompt": 577,
+          "output": 6,
+          "cached": 0,
+          "ttft": 331.6297298297286,
+          "text": "blue, green, green",
+          "tpot": 127.44352403096855,
+          "e2e": 1094.1336997784674
+        }
+      ]
+    }
+  },
+  "vl": {
+    "rgb": {
+      "case": "rgb",
+      "stage": "answer",
+      "concurrency": 1,
+      "count": 1,
+      "seconds": 1.354063170030713,
+      "sha256": "ba7885c5ba87de7efbc9982bec7c8e381a0da37a81bb9dbe2f676ddcdd4b7456",
+      "rows": [
+        {
+          "content_ms": [
+            434.81210991740227,
+            617.6789300516248,
+            800.0379800796509,
+            981.6604300867766,
+            1163.2911700289696
+          ],
+          "finish": "stop",
+          "prompt": 577,
+          "output": 6,
+          "cached": null,
+          "ttft": 434.81210991740227,
+          "text": "red, green, blue",
+          "tpot": 145.69581202231348,
+          "e2e": 1353.9500599727035
+        }
+      ]
+    },
+    "bgr": {
+      "case": "bgr",
+      "stage": "answer",
+      "concurrency": 1,
+      "count": 1,
+      "seconds": 1.3451867399271578,
+      "sha256": "312d31d3f7ff2bec5b68b1a7b6a6eeb6d758561f1a243289e016576a1e4f1bd1",
+      "rows": [
+        {
+          "content_ms": [
+            446.81253004819155,
+            625.0001899898052,
+            803.9844399318099,
+            984.0777900535613,
+            1165.0015900377184
+          ],
+          "finish": "stop",
+          "prompt": 577,
+          "output": 6,
+          "cached": null,
+          "ttft": 446.81253004819155,
+          "text": "blue, green, blue",
+          "tpot": 143.63781199790537,
+          "e2e": 1345.0803798623383
+        }
+      ]
+    }
+  }
+}

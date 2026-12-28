@@ -1,0 +1,18 @@
+{
+  "deepseek_v41_image_processing.py": {
+    "sha256": "4e3481850b8a2da5697efcdb810cafc453087f261045ea8d1c129cc4f946c464",
+    "url": "https://raw.githubusercontent.com/sgl-project/sglang/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/multimodal/deepseek_v41_image_processing.py"
+  },
+  "vision_inputs.py": {
+    "sha256": "82af73b98d60b9c0e98233dca5bfe2f169d005a86391c083f9193d0d57ce2196",
+    "url": "https://raw.githubusercontent.com/sgl-project/sglang/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/hardware_backend/npu/dsv4/vision_inputs.py"
+  },
+  "mm_schedule.py": {
+    "sha256": "eb6f0bdd919a4002e5043ae53c594de757cf383204fcf2b102584278a056f7ec",
+    "url": "https://raw.githubusercontent.com/sgl-project/sglang/98dcd6e0dd2e2a1edbb5d572e87053ff45ddab5a/python/sglang/srt/managers/mm_schedule.py"
+  },
+  "mm_preprocess.py": {
+    "sha256": "2c9e0190aa540a769342ad6fa710b55a0b02f57492dd4a5d69e157255b8dfb3e",
+    "url": "https://raw.githubusercontent.com/vllm-project/vllm/a29e776ce1705c3976f375441aec6cb2afed8f1f/vllm/models/deepseek_v41/common/mm_preprocess.py"
+  }
+}

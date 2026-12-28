@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="440" viewBox="0 0 920 440"><title>相同的分数偏移，在两个候选接近时改变了选择</title>
+<rect x="0" y="0" width="920" height="440" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="27" y="43" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="29" fill="#19232b">A 降低 0.03，B 提高 0.03</text>
+<text x="613" y="43" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#495861">右侧数字为候选分数</text>
+<path d="M27,65L889,65" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="230" y="108" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#19232b">原来相差 0.50</text>
+<text x="28" y="189" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#5b676d">原来</text>
+<text x="97" y="169" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#235572">A</text>
+<path d="M132,161L332,161" stroke="#c4cdd1" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<circle cx="316.24999999999994" cy="161" r="7" fill="#235572"/>
+<text x="394" y="169" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#235572">3.00</text>
+<text x="28" y="319" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#5b676d">改后</text>
+<text x="97" y="299" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#235572">A</text>
+<path d="M132,291L332,291" stroke="#c4cdd1" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<circle cx="306.20000000000005" cy="291" r="7" fill="#235572"/>
+<text x="394" y="299" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#235572">2.97</text>
+<text x="97" y="216" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#b73c20">B</text>
+<path d="M132,208L332,208" stroke="#c4cdd1" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<circle cx="148.74999999999994" cy="208" r="7" fill="#b73c20"/>
+<text x="394" y="216" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#b73c20">2.50</text>
+<text x="97" y="346" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#b73c20">B</text>
+<path d="M132,338L332,338" stroke="#c4cdd1" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<circle cx="158.79999999999987" cy="338" r="7" fill="#b73c20"/>
+<text x="394" y="346" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#b73c20">2.53</text>
+<text x="233" y="405" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="24" fill="#19232b">两次都选 A</text>
+<text x="682" y="108" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#19232b">原来相差 0.04</text>
+<text x="480" y="189" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#5b676d">原来</text>
+<text x="549" y="169" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#235572">A</text>
+<path d="M584,161L784,161" stroke="#c4cdd1" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<circle cx="768.25" cy="161" r="7" fill="#235572"/>
+<text x="846" y="169" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#235572">3.00</text>
+<text x="480" y="319" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#5b676d">改后</text>
+<text x="549" y="299" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#235572">A</text>
+<path d="M584,291L784,291" stroke="#c4cdd1" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<circle cx="758.2" cy="291" r="7" fill="#235572"/>
+<text x="846" y="299" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#235572">2.97</text>
+<text x="549" y="216" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#b73c20">B</text>
+<path d="M584,208L784,208" stroke="#c4cdd1" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<circle cx="754.8499999999999" cy="208" r="7" fill="#b73c20"/>
+<text x="846" y="216" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#b73c20">2.96</text>
+<text x="549" y="346" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#b73c20">B</text>
+<path d="M584,338L784,338" stroke="#c4cdd1" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<circle cx="764.8999999999999" cy="338" r="7" fill="#b73c20"/>
+<text x="846" y="346" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#b73c20">2.99</text>
+<text x="685" y="405" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="24" fill="#19232b">从 A 换成 B</text>
+<path d="M460,90L460,411" stroke="#bcc6cb" stroke-width="1" fill="none" stroke-dasharray="none"/>
+</svg>
