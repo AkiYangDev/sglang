@@ -1,0 +1,24 @@
+device 0 tasks 11403
+ViT_FIA 32 sum_us 5083.37 span_us 21287.75
+QLI 16 sum_us 204.97 span_us 264413.25
+QSLI 16 sum_us 1557.67 span_us 139601.75
+Engram 8 sum_us 772.23 span_us 271113.5
+decode_MC2 120 sum_us 1951.32 span_us 37704.25
+device 1 tasks 11403
+ViT_FIA 32 sum_us 5090.29 span_us 21133.5
+QLI 16 sum_us 204.75 span_us 264415.75
+QSLI 16 sum_us 1550.81 span_us 139593.75
+Engram 8 sum_us 764.56 span_us 271109.5
+decode_MC2 120 sum_us 1902.28 span_us 37704.25
+device 2 tasks 11403
+ViT_FIA 32 sum_us 5087.7 span_us 21038.25
+QLI 16 sum_us 202.03 span_us 260160.25
+QSLI 16 sum_us 1544.83 span_us 137673.25
+Engram 8 sum_us 608.1 span_us 270675.25
+decode_MC2 120 sum_us 1894.55 span_us 37704.0
+device 3 tasks 11403
+ViT_FIA 32 sum_us 5082.31 span_us 21136.25
+QLI 16 sum_us 209.85 span_us 264335.75
+QSLI 16 sum_us 1555.6 span_us 139565.5
+Engram 8 sum_us 770.47 span_us 271111.75
+decode_MC2 120 sum_us 1904.04 span_us 37705.25

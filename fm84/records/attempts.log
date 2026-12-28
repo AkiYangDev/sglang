@@ -1,0 +1,4 @@
+AssertionError: capture_bs=[]
+AssertionError: DeepSeek-V4.1 on NPU needs all 64 query heads on every rank (got 16): check num_attention_heads and the attention TP size.
+RuntimeError: call aclnnInplacePartialRotaryMul failed, detail:[PID: 103] 2026-12-29-06:49:09.178.786 AclNN_Parameter_Error(EZ1001): xRef must be contiguous, non-contiguous tensor is not supported because the kernel writes in place to xRef.
+RuntimeError: aclrtMalloc(1461935104 ) failed, ret=207001

@@ -1,0 +1,65 @@
+--- a/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
++++ b/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
+@@ -2200,6 +2200,8 @@
+         """
+         fm = self.forward_metadata
+         positions = forward_batch.positions.reshape(-1)
++        if is_npu_arch35() and self._dsv41_tp_padded:
++            positions = positions[: self._dsv41_query_row_count(forward_batch)]
+         t = int(positions.numel())
+         topk = int(self._dsv4_sliding_window_size)
+         indices = getattr(fm, "dsv41_win_sparse_indices", None)
+@@ -2418,7 +2420,7 @@
+             width = int(forward_batch.spec_info.draft_token_num)
+             return int(forward_batch.batch_size) * width
+         if mode in (ForwardMode.EXTEND, ForwardMode.MIXED):
+-            if not is_a5:
++            if not is_a5 or self._dsv41_tp_padded:
+                 local_lens = getattr(self.forward_metadata, "dsv41_cp_kv_lens", None)
+                 if local_lens is not None:
+                     return local_lens.numel()
+@@ -2543,6 +2545,8 @@
+                     attn_out, (0, 0, 0, 0, 0, q.shape[0] - attn_out.shape[0])
+                 )
+             return attn_out
++        if q.shape[1] != self._dsv4_q_head_num:
++            raise ValueError(f"Expected padded V4.1 queries, got {q.shape}.")
+         # The metadata pass owns A5's explicit window geometry.
+         query_tokens = self._dsv41_query_row_count(forward_batch)
+         attention_q = q if query_tokens is None else q[:query_tokens]
+@@ -3270,6 +3274,7 @@
+         cfg = model_runner.model_config
+         self._dsv4_config = cfg
+         tp_size = get_parallel().attn_tp_size
++        self._dsv41_tp_padded = tp_size > 1
+         self._dsv4_q_head_num = cfg.num_attention_heads // tp_size
+         self._dsv4_kv_head_num = 1  # V4 MQA / latent
+         self._dsv4_head_dim = cfg.head_dim
+@@ -3332,12 +3337,11 @@
+             )
+         if self._dsv4_has_low_ratio:
+             if is_npu_arch35():
+-                # MQSMLA fixes N1 = 64 and does not shard query heads over TP.
+-                assert self._dsv4_q_head_num == 64, (
+-                    "DeepSeek-V4.1 on NPU needs all 64 query heads on every rank "
+-                    f"(got {self._dsv4_q_head_num}): check num_attention_heads and "
+-                    "the attention TP size."
+-                )
++                # V4.1 pads each rank's local Q and sinks to the kernel width
++                # and slices the output back to the local heads.
++                if cfg.num_attention_heads != 64:
++                    raise ValueError("Ascend 950 MQSMLA expects 64 query heads.")
++                self._dsv4_q_head_num = cfg.num_attention_heads
+             else:
+                 try:
+                     _dsv41_a3_ops()
+--- a/python/sglang/srt/models/deepseek_v4.py
++++ b/python/sglang/srt/models/deepseek_v4.py
+@@ -3245,4 +3245,7 @@
+             if _is_npu:
++                # The local head slice of padded MQSMLA output is strided.
++                # In-place partial RoPE requires a contiguous destination.
++                o = o.contiguous()
+                 cos4, sin4 = self._get_npu_rope_position_cache(
+                     forward_batch, positions, o.dtype, inverse=True
+                 )
