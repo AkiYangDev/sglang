@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="423" viewBox="0 0 920 423"><title>544 个输入位置与两份视觉向量的对应区间</title>
+<rect x="0" y="0" width="920" height="423" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">两块特征在提示词里的位置</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">下标从 0 开始，两端都计入</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="35" y="112" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#4a606b">收到的视觉特征</text>
+<rect x="56" y="133" width="398" height="53" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="255" y="168" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="24" fill="#ffffff">A　0 … 255</text>
+<rect x="467" y="133" width="398" height="53" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="666" y="168" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="24" fill="#ffffff">B　256 … 511</text>
+<text x="35" y="257" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#4a606b">展开后的图文输入</text>
+<rect x="36" y="280" width="848" height="53" fill="#b5c6cd" stroke="none" stroke-width="1"/>
+<rect x="70" y="280" width="356" height="53" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="248" y="315" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="24" fill="#ffffff">A　5 … 260</text>
+<rect x="484" y="280" width="356" height="53" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="662" y="315" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="24" fill="#ffffff">B　266 … 521</text>
+<text x="460" y="389" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#4a606b">灰色共 32 个位置，含文字与边界标记。灰色部分放大显示。</text>
+</svg>

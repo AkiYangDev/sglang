@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="416" viewBox="0 0 920 416"><title>两段传送的估算量，分别为 16 和 76.5 MiB</title>
+<rect x="0" y="0" width="920" height="416" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">两次交接的数据量</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">双图算例，BF16，按有效数据计算</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M178.0,116L178.0,319" stroke="#b5c6cd" stroke-width="1.1" fill="none" stroke-dasharray="5 6"/>
+<text x="178.0" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">0</text>
+<path d="M342.0,116L342.0,319" stroke="#b5c6cd" stroke-width="1.1" fill="none" stroke-dasharray="5 6"/>
+<text x="342.0" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">20</text>
+<path d="M506.0,116L506.0,319" stroke="#b5c6cd" stroke-width="1.1" fill="none" stroke-dasharray="5 6"/>
+<text x="506.0" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">40</text>
+<path d="M670.0,116L670.0,319" stroke="#b5c6cd" stroke-width="1.1" fill="none" stroke-dasharray="5 6"/>
+<text x="670.0" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">60</text>
+<path d="M834.0,116L834.0,319" stroke="#b5c6cd" stroke-width="1.1" fill="none" stroke-dasharray="5 6"/>
+<text x="834.0" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">80</text>
+<text x="850" y="102" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#4a606b">MiB</text>
+<text x="33" y="177" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#19232b">E 到 P</text>
+<rect x="178" y="151" width="131.2" height="37" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="319.2" y="178" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#ad4424">16</text>
+<text x="33" y="283" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#19232b">P 到 D</text>
+<rect x="178" y="257" width="627.3" height="37" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="815.3" y="284" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="23" fill="#185474">76.5</text>
+<text x="178" y="222" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#4a606b">512 行 × 16,384 列 × 2 字节</text>
+<text x="178" y="328" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#4a606b">544 个位置 × 每个位置 144 KiB</text>
+<path d="M23,354L895,354" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="460" y="394" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#4a606b">只算视觉向量和完整 KV。协议、对齐、复用和多卡复制另计。</text>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="619" viewBox="0 0 920 619"><title>路由器向 P 和 D 分别发请求，E 受 P 调用，D 返回结果</title>
+<rect x="0" y="0" width="920" height="619" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">一条请求的三段计算</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">典型路径，纵向不按耗时比例</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="93" y="109" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="24" fill="#19232b">路由器</text>
+<path d="M93,128L93,563" stroke="#b5c6cd" stroke-width="1.6" fill="none" stroke-dasharray="5 5"/>
+<text x="344" y="109" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="24" fill="#19232b">P  预填充</text>
+<path d="M344,128L344,563" stroke="#b5c6cd" stroke-width="1.6" fill="none" stroke-dasharray="5 5"/>
+<text x="585" y="109" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="24" fill="#19232b">E  视觉编码</text>
+<path d="M585,128L585,563" stroke="#b5c6cd" stroke-width="1.6" fill="none" stroke-dasharray="5 5"/>
+<text x="830" y="109" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="24" fill="#19232b">D  逐步生成</text>
+<path d="M830,128L830,563" stroke="#b5c6cd" stroke-width="1.6" fill="none" stroke-dasharray="5 5"/>
+<path d="M93,168L335,168" stroke="#4a606b" stroke-width="2.6" fill="none" stroke-dasharray="none"/>
+<path d="M344 168 l-12 -6 v12Z" stroke="#4a606b" stroke-width="1" fill="#4a606b" stroke-dasharray="none"/>
+<text x="218.5" y="157" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#4a606b">图文请求</text>
+<path d="M93,225L821,225" stroke="#4a606b" stroke-width="2.6" fill="none" stroke-dasharray="none"/>
+<path d="M830 225 l-12 -6 v12Z" stroke="#4a606b" stroke-width="1" fill="#4a606b" stroke-dasharray="none"/>
+<text x="461.5" y="214" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#4a606b">同一请求的生成任务，带交接编号</text>
+<path d="M344,292L576,292" stroke="#4a606b" stroke-width="2.6" fill="none" stroke-dasharray="none"/>
+<path d="M585 292 l-12 -6 v12Z" stroke="#4a606b" stroke-width="1" fill="#4a606b" stroke-dasharray="none"/>
+<text x="464.5" y="281" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#4a606b">分派图片</text>
+<path d="M585,351L353,351" stroke="#ad4424" stroke-width="2.6" fill="none" stroke-dasharray="none"/>
+<path d="M344 351 l12 -6 v12Z" stroke="#ad4424" stroke-width="1" fill="#ad4424" stroke-dasharray="none"/>
+<text x="464.5" y="340" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#ad4424">视觉特征及网格</text>
+<path d="M830,414L353,414" stroke="#4a606b" stroke-width="2.6" fill="none" stroke-dasharray="7 5"/>
+<path d="M344 414 l12 -6 v12Z" stroke="#4a606b" stroke-width="1" fill="#4a606b" stroke-dasharray="none"/>
+<text x="587.0" y="403" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#4a606b">D 告知 P 接收位置</text>
+<path d="M344,481L821,481" stroke="#185474" stroke-width="2.6" fill="none" stroke-dasharray="none"/>
+<path d="M830 481 l-12 -6 v12Z" stroke="#185474" stroke-width="1" fill="#185474" stroke-dasharray="none"/>
+<text x="587.0" y="470" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#185474">输入的 KV、首个输出编号等</text>
+<path d="M830,548L102,548" stroke="#185474" stroke-width="2.6" fill="none" stroke-dasharray="none"/>
+<path d="M93 548 l12 -6 v12Z" stroke="#185474" stroke-width="1" fill="#185474" stroke-dasharray="none"/>
+<text x="461.5" y="537" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#185474">从 D 返回回答</text>
+<text x="460" y="598" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">D 可以提前准备接收位置。两端满足条件后才能传送相应的 KV。</text>
+</svg>
