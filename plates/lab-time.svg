@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="398" viewBox="0 0 920 398"><title>第五组抽样帧和标记时间</title>
+<rect x="0" y="0" width="920" height="398" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">同一个时间标签下的两帧</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">每秒抽 4 帧，第五组</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M95,189L825,189" stroke="#4a606b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M118,166L118,209" stroke="#185474" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<text x="118" y="140" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="24" fill="#185474">第 50 帧</text>
+<text x="118" y="245" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="25" fill="#185474">2.083 秒</text>
+<path d="M460,166L460,209" stroke="#ad4424" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<text x="460" y="140" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="24" fill="#ad4424">组中点</text>
+<text x="460" y="245" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="25" fill="#ad4424">2.208 秒</text>
+<path d="M802,166L802,209" stroke="#185474" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<text x="802" y="140" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="24" fill="#185474">第 56 帧</text>
+<text x="802" y="245" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="25" fill="#185474">2.333 秒</text>
+<path d="M232,186L232,198" stroke="#4a606b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M346,186L346,198" stroke="#4a606b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M460,186L460,198" stroke="#4a606b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M574,186L574,198" stroke="#4a606b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M688,186L688,198" stroke="#4a606b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M460,263L460,298" stroke="#ad4424" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="460" y="337" font-family="Consolas, monospace" text-anchor="middle" font-weight="550" font-size="29" fill="#ad4424">&lt;2.2 seconds&gt;</text>
+<text x="460" y="377" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">按一位小数写入提示词</text>
+</svg>

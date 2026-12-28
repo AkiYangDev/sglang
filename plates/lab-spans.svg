@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="380" viewBox="0 0 920 380"><title>两段音频切片时重复降采样带来的错误</title>
+<rect x="0" y="0" width="920" height="380" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">第二段的起点落到了第一段里</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">下标从 0 开始</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="21" y="141" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">按图示标记</text>
+<path d="M184.0,131L862.3000000000001,131" stroke="#b5c6cd" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<rect x="185.0" y="110" width="330.5" height="45" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="350.25" y="141" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">A    25 行</text>
+<rect x="517.5" y="110" width="343.80000000000007" height="45" fill="#4a606b" stroke="none" stroke-width="1"/>
+<text x="689.4000000000001" y="141" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">B    26 行</text>
+<text x="21" y="219" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">正确取值</text>
+<path d="M184.0,209L862.3000000000001,209" stroke="#b5c6cd" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<rect x="185.0" y="188" width="330.5" height="45" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="350.25" y="219" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">0 … 24</text>
+<rect x="517.5" y="188" width="343.80000000000007" height="45" fill="#4a606b" stroke="none" stroke-width="1"/>
+<text x="689.4000000000001" y="219" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">25 … 50</text>
+<text x="21" y="297" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">重复折算</text>
+<path d="M184.0,287L862.3000000000001,287" stroke="#b5c6cd" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<rect x="185.0" y="266" width="77.80000000000001" height="45" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="223.9" y="297" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="20" fill="#ffffff">0 … 5</text>
+<rect x="264.8" y="266" width="77.80000000000001" height="45" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="303.70000000000005" y="297" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="20" fill="#ffffff">6 … 11</text>
+<path d="M516.5,102L516.5,325" stroke="#19232b" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+<text x="553" y="297" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#ad4424">B 应从下标 25 开始</text>
+<text x="460" y="357" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#4a606b">橙色这一段被分给了 B，内容仍然来自 A。</text>
+</svg>

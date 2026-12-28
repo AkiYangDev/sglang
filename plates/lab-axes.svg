@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="369" viewBox="0 0 920 369"><title>下标与三轴坐标对应表</title>
+<rect x="0" y="0" width="920" height="369" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">图后第一个位置从 5 接着数</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">浅蓝为图片，橙色为续写</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="143" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">0</text>
+<text x="143" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">0</text>
+<text x="143" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">0</text>
+<text x="143" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">0</text>
+<text x="207" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">1</text>
+<text x="207" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">1</text>
+<text x="207" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">1</text>
+<text x="207" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">1</text>
+<rect x="240" y="93" width="62" height="218" fill="#d2e4ec" stroke="none" stroke-width="1"/>
+<text x="271" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<text x="271" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<text x="271" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<text x="271" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<rect x="304" y="93" width="62" height="218" fill="#d2e4ec" stroke="none" stroke-width="1"/>
+<text x="335" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">3</text>
+<text x="335" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<text x="335" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<text x="335" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">3</text>
+<rect x="368" y="93" width="62" height="218" fill="#d2e4ec" stroke="none" stroke-width="1"/>
+<text x="399" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">4</text>
+<text x="399" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<text x="399" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<text x="399" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">4</text>
+<rect x="432" y="93" width="62" height="218" fill="#d2e4ec" stroke="none" stroke-width="1"/>
+<text x="463" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">5</text>
+<text x="463" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<text x="463" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">3</text>
+<text x="463" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<rect x="496" y="93" width="62" height="218" fill="#d2e4ec" stroke="none" stroke-width="1"/>
+<text x="527" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">6</text>
+<text x="527" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<text x="527" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">3</text>
+<text x="527" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">3</text>
+<rect x="560" y="93" width="62" height="218" fill="#d2e4ec" stroke="none" stroke-width="1"/>
+<text x="591" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">7</text>
+<text x="591" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">2</text>
+<text x="591" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">3</text>
+<text x="591" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">4</text>
+<text x="655" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">8</text>
+<text x="655" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">5</text>
+<text x="655" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">5</text>
+<text x="655" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">5</text>
+<text x="719" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">9</text>
+<text x="719" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">6</text>
+<text x="719" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">6</text>
+<text x="719" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#19232b">6</text>
+<rect x="752" y="93" width="62" height="218" fill="#ffefe6" stroke="none" stroke-width="1"/>
+<text x="783" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#ad4424">10</text>
+<text x="783" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#ad4424">7</text>
+<text x="783" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#ad4424">7</text>
+<text x="783" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#ad4424">7</text>
+<rect x="816" y="93" width="62" height="218" fill="#ffefe6" stroke="none" stroke-width="1"/>
+<text x="847" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#ad4424">11</text>
+<text x="847" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#ad4424">8</text>
+<text x="847" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#ad4424">8</text>
+<text x="847" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="25" fill="#ad4424">8</text>
+<text x="29" y="130" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#4a606b">下标</text>
+<text x="29" y="182" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#4a606b">时间</text>
+<text x="29" y="234" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#4a606b">行</text>
+<text x="29" y="286" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="23" fill="#4a606b">列</text>
+<path d="M22,147L892,147" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="460" y="348" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#4a606b">图片占 6 个位置，坐标前进 3 步。下标 10 对应坐标 7。</text>
+</svg>

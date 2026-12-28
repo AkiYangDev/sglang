@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="380" viewBox="0 0 920 380"><title>两段录音从采样点到语言模型位置数</title>
+<rect x="0" y="0" width="920" height="380" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">多出 30 毫秒，增加一个位置</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">每秒 16,000 个采样点</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="101" y="126" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">时长</text>
+<text x="101" y="197" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="27" fill="#185474">1 秒</text>
+<path d="M160,187L216,187" stroke="#b5c6cd" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M216 187l-12 -5v10Z" stroke="#b5c6cd" stroke-width="1" fill="#b5c6cd" stroke-dasharray="none"/>
+<text x="101" y="275" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="27" fill="#ad4424">1.03 秒</text>
+<path d="M160,265L216,265" stroke="#b5c6cd" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M216 265l-12 -5v10Z" stroke="#b5c6cd" stroke-width="1" fill="#b5c6cd" stroke-dasharray="none"/>
+<text x="280" y="126" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">采样点</text>
+<text x="280" y="197" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="27" fill="#185474">16,000</text>
+<path d="M339,187L395,187" stroke="#b5c6cd" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M395 187l-12 -5v10Z" stroke="#b5c6cd" stroke-width="1" fill="#b5c6cd" stroke-dasharray="none"/>
+<text x="280" y="275" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="27" fill="#ad4424">16,480</text>
+<path d="M339,265L395,265" stroke="#b5c6cd" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M395 265l-12 -5v10Z" stroke="#b5c6cd" stroke-width="1" fill="#b5c6cd" stroke-dasharray="none"/>
+<text x="459" y="126" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">有效帧</text>
+<text x="459" y="197" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="27" fill="#185474">100</text>
+<path d="M518,187L574,187" stroke="#b5c6cd" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M574 187l-12 -5v10Z" stroke="#b5c6cd" stroke-width="1" fill="#b5c6cd" stroke-dasharray="none"/>
+<text x="459" y="275" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="27" fill="#ad4424">103</text>
+<path d="M518,265L574,265" stroke="#b5c6cd" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M574 265l-12 -5v10Z" stroke="#b5c6cd" stroke-width="1" fill="#b5c6cd" stroke-dasharray="none"/>
+<text x="638" y="126" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">降采样后</text>
+<text x="638" y="197" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="27" fill="#185474">50</text>
+<path d="M697,187L753,187" stroke="#b5c6cd" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M753 187l-12 -5v10Z" stroke="#b5c6cd" stroke-width="1" fill="#b5c6cd" stroke-dasharray="none"/>
+<text x="638" y="275" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="27" fill="#ad4424">52</text>
+<path d="M697,265L753,265" stroke="#b5c6cd" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M753 265l-12 -5v10Z" stroke="#b5c6cd" stroke-width="1" fill="#b5c6cd" stroke-dasharray="none"/>
+<text x="817" y="126" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">语言模型</text>
+<text x="817" y="197" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="27" fill="#185474">25</text>
+<text x="817" y="275" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="27" fill="#ad4424">26</text>
+<path d="M23,303L895,303" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="460" y="347" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#4a606b">取每段的有效长度计算。右侧补齐的部分不计入。</text>
+</svg>
