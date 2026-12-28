@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="452" viewBox="0 0 920 452"><title>第 16 次输出投影在两个 CPU 线程以及设备上的起止时间</title>
+<rect x="0" y="0" width="920" height="452" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">输出投影从调用到执行</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">沿用上图零点，单位 µs</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M168.0,112L168.0,356" stroke="#b5c6cd" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="168.0" y="100" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">0</text>
+<path d="M256.5,112L256.5,356" stroke="#e3ebed" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="256.5" y="100" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">10</text>
+<path d="M345.0,112L345.0,356" stroke="#e3ebed" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="345.0" y="100" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">20</text>
+<path d="M433.5,112L433.5,356" stroke="#e3ebed" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="433.5" y="100" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">30</text>
+<path d="M522.0,112L522.0,356" stroke="#e3ebed" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="522.0" y="100" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">40</text>
+<path d="M610.5,112L610.5,356" stroke="#e3ebed" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="610.5" y="100" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">50</text>
+<path d="M699.0,112L699.0,356" stroke="#e3ebed" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="699.0" y="100" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">60</text>
+<path d="M787.5,112L787.5,356" stroke="#e3ebed" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="787.5" y="100" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">70</text>
+<path d="M876.0,112L876.0,356" stroke="#e3ebed" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="876.0" y="100" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">80</text>
+<text x="18" y="155" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#19232b">CPU 调用</text>
+<rect x="217.2414" y="130" width="164.964" height="36" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="299.72339999999997" y="155" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="21" fill="#ffffff">aten::linear</text>
+<text x="18" y="214" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#19232b">同线程入队</text>
+<rect x="335.5659" y="189" width="32.745000000000005" height="36" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="378.3109" y="214" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="20" fill="#19232b">18.934 – 22.634</text>
+<text x="18" y="273" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#19232b">另一线程取出</text>
+<rect x="400.9674" y="248" width="60.35699999999997" height="36" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="471.32439999999997" y="273" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="20" fill="#19232b">26.324 – 33.144</text>
+<text x="18" y="337" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#19232b">NPU 流 57</text>
+<rect x="696.6193499999999" y="312" width="131.2455000000001" height="36" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="762.2420999999999" y="337" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="21" fill="#ffffff">投影</text>
+<rect x="168.0" y="312" width="528.42465" height="36" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="432.212325" y="337" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="21" fill="#ffffff">前一项注意力仍在执行</text>
+<path d="M382.2054,167L382.2054,190" stroke="#ad4424" stroke-width="1.6" fill="none" stroke-dasharray="5 4"/>
+<path d="M382.2054,364L382.2054,378" stroke="#4a606b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M696.6193499999999,364L696.6193499999999,378" stroke="#4a606b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M382.2054,371L696.6193499999999,371" stroke="#4a606b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="539.412375" y="402" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="520" font-size="21" fill="#4a606b">CPU 调用结束到设备开始投影，间隔 35.527</text>
+</svg>

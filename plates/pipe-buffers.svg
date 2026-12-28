@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="448" viewBox="0 0 920 448"><title>三张独立图片的理想流水示意，每张主机准备 4 毫秒，设备处理 7 毫秒</title>
+<rect x="0" y="0" width="920" height="448" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">三张图已经排好队</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">教学算例，单位 ms</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M126.0,114L126.0,373" stroke="#e3ebed" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="126.0" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">0</text>
+<path d="M216.8,114L216.8,373" stroke="#e3ebed" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="216.8" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">4</text>
+<path d="M307.6,114L307.6,373" stroke="#e3ebed" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="307.6" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">8</text>
+<path d="M375.7,114L375.7,373" stroke="#e3ebed" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="375.7" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">11</text>
+<path d="M466.5,114L466.5,373" stroke="#e3ebed" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="466.5" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">15</text>
+<path d="M534.5999999999999,114L534.5999999999999,373" stroke="#e3ebed" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="534.5999999999999" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">18</text>
+<path d="M625.4,114L625.4,373" stroke="#e3ebed" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="625.4" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">22</text>
+<path d="M693.5,114L693.5,373" stroke="#e3ebed" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="693.5" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">25</text>
+<path d="M875.1,114L875.1,373" stroke="#e3ebed" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<text x="875.1" y="103" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="20" fill="#4a606b">33</text>
+<text x="35" y="162" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">CPU</text>
+<rect x="127.0" y="136" width="88.8" height="38" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="171.4" y="162" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图甲</text>
+<rect x="376.7" y="136" width="88.8" height="38" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="421.09999999999997" y="162" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图乙</text>
+<rect x="626.4" y="136" width="88.8" height="38" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="670.8" y="162" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图丙</text>
+<text x="35" y="209" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">NPU</text>
+<rect x="217.8" y="183" width="156.9" height="38" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="296.25" y="209" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图甲</text>
+<rect x="467.5" y="183" width="156.9" height="38" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="545.95" y="209" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图乙</text>
+<rect x="717.1999999999999" y="183" width="156.9" height="38" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="795.65" y="209" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图丙</text>
+<path d="M375.7,183L375.7,183" stroke="#4a606b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="35" y="301" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">CPU</text>
+<rect x="127.0" y="275" width="88.8" height="38" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="171.4" y="301" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图甲</text>
+<rect x="217.8" y="275" width="88.8" height="38" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="262.2" y="301" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图乙</text>
+<rect x="376.7" y="275" width="88.8" height="38" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="421.09999999999997" y="301" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图丙</text>
+<text x="35" y="348" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">NPU</text>
+<rect x="217.8" y="322" width="156.9" height="38" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="296.25" y="348" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图甲</text>
+<rect x="376.7" y="322" width="156.9" height="38" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="455.15" y="348" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图乙</text>
+<rect x="535.5999999999999" y="322" width="156.9" height="38" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="614.05" y="348" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#ffffff">图丙</text>
+<path d="M375.7,322L375.7,322" stroke="#4a606b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M25,247L892,247" stroke="#b5c6cd" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="703.5" y="349" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#185474">25 ms 完成</text>
+<text x="26" y="417" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#19232b">上图逐张做完。下图允许提前准备一张，图乙准备好后，等图甲算完再上卡。</text>
+</svg>

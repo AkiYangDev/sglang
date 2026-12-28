@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="458" viewBox="0 0 920 458"><title>三组图片的准备与计算。主流等第二组就绪，上传流等第一组完成，然后可准备第三组。</title>
+<rect x="0" y="0" width="920" height="458" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">三组图片在两条流上的先后顺序</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">按依赖绘制，长度不计时</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="20" y="174" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#19232b">计算流</text>
+<text x="20" y="311" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#19232b">上传流</text>
+<rect x="116" y="144" width="126" height="44" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="179.0" y="174" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="540" font-size="21" fill="#ffffff">准备甲</text>
+<rect x="244" y="144" width="210" height="44" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="349.0" y="174" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="540" font-size="21" fill="#ffffff">编码甲</text>
+<rect x="457" y="144" width="210" height="44" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="562.0" y="174" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="540" font-size="21" fill="#ffffff">编码乙</text>
+<rect x="670" y="144" width="221" height="44" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="780.5" y="174" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="540" font-size="21" fill="#ffffff">编码丙</text>
+<rect x="268" y="281" width="123" height="44" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="329.5" y="311" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="540" font-size="21" fill="#ffffff">准备乙</text>
+<rect x="469" y="281" width="128" height="44" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="533.0" y="311" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="540" font-size="21" fill="#ffffff">准备丙</text>
+<path d="M391,280L456,199" stroke="#4a606b" stroke-width="2.4" fill="none" stroke-dasharray="none"/>
+<path d="M456 190 l-13 7 l11 9Z" stroke="#4a606b" stroke-width="1" fill="#4a606b" stroke-dasharray="none"/>
+<path d="M597,280L669,199" stroke="#4a606b" stroke-width="2.4" fill="none" stroke-dasharray="none"/>
+<path d="M669 190 l-13 7 l11 9Z" stroke="#4a606b" stroke-width="1" fill="#4a606b" stroke-dasharray="none"/>
+<path d="M455,189L468,272" stroke="#185474" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+<path d="M469 280 l-9 -12 l14 -2Z" stroke="#185474" stroke-width="1" fill="#185474" stroke-dasharray="none"/>
+<text x="120" y="105" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#4a606b">第一组在计算流准备。后两组满足独立上传条件。</text>
+<text x="112" y="386" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#4a606b">实线　计算流等本组输入就绪。</text>
+<text x="112" y="423" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#185474">虚线　准备丙之前，上传流等编码甲结束，允许与编码乙重叠。</text>
+</svg>
