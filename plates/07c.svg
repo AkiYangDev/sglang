@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="306" viewBox="0 0 920 306"><title>同一个键未完成时，后来的调用如何拿到结果</title>
+<rect x="0" y="0" width="920" height="306" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="28" y="40" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">同一进程、同一个键 A，允许等候已有任务时</text>
+<path d="M201,82L878,82" stroke="#495861" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M878 82l-12 -5v10Z" stroke="#495861" stroke-width="1" fill="#495861" stroke-dasharray="none"/>
+<text x="105" y="88" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="21" fill="#495861">时间</text>
+<text x="26" y="152" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">第一个调用</text>
+<text x="26" y="242" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">第二个调用</text>
+<path d="M202,145L722,145" stroke="#19232b" stroke-width="4" fill="none" stroke-dasharray="none"/>
+<path d="M722,145L874,145" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M429,235L722,235" stroke="#495861" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
+<path d="M722,235L873,235" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="202" cy="145" r="5.8" fill="#19232b"/>
+<circle cx="429" cy="235" r="5.8" fill="#19232b"/>
+<circle cx="722" cy="145" r="5.8" fill="#ad2e23"/>
+<circle cx="722" cy="235" r="5.8" fill="#ad2e23"/>
+<text x="232" y="127" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#19232b">查不到 A</text>
+<text x="470" y="128" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#19232b">计算一次</text>
+<text x="722" y="127" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#ad2e23">结果就绪</text>
+<text x="428" y="219" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#19232b">也查不到 A</text>
+<text x="595" y="219" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">等待</text>
+<path d="M722,151L722,228" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="805" y="219" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#ad2e23">取同一份结果</text>
+<text x="28" y="289" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">计数变化     misses +2          singleflight_joins +1          hits +0</text>
+</svg>

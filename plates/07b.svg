@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="395" viewBox="0 0 920 395"><title>前缀在第 205 个位置结束时，最后一页只有 13 个相同位置</title>
+<rect x="0" y="0" width="920" height="395" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="27" y="38" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">两次输入的开头相同，从位置 205 开始换了问题。位置从 0 算起。</text>
+<text x="27" y="93" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">上次</text>
+<text x="27" y="146" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">这次</text>
+<rect x="112" y="66" width="121" height="40" fill="#e4e9eb" stroke="none" stroke-width="1"/>
+<rect x="236" y="66" width="418" height="40" fill="#e4e9eb" stroke="none" stroke-width="1"/>
+<rect x="657" y="66" width="232" height="40" fill="#f7ece8" stroke="none" stroke-width="1"/>
+<text x="172" y="94" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#19232b">开头 3</text>
+<text x="445" y="94" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#19232b">同一张图，占 202 个位置</text>
+<text x="772" y="94" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#ad2e23">问题甲</text>
+<rect x="112" y="119" width="121" height="40" fill="#e4e9eb" stroke="none" stroke-width="1"/>
+<rect x="236" y="119" width="418" height="40" fill="#e4e9eb" stroke="none" stroke-width="1"/>
+<rect x="657" y="119" width="232" height="40" fill="#f7ece8" stroke="none" stroke-width="1"/>
+<text x="172" y="147" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#19232b">开头 3</text>
+<text x="445" y="147" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#19232b">同一张图，占 202 个位置</text>
+<text x="772" y="147" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#ad2e23">问题乙</text>
+<path d="M655,52L655,169" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="28" y="207" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="23" fill="#19232b">放大最后两页，每页 16 个位置</text>
+<rect x="91" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<text x="102" y="249" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="20" fill="#495861">176</text>
+<rect x="115" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="139" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="163" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="187" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="211" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="235" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="259" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="283" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<text x="294" y="249" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="20" fill="#495861">184</text>
+<rect x="307" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="331" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="355" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="379" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="403" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="427" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="451" y="259" width="23" height="42" fill="#364651" stroke="none" stroke-width="1"/>
+<rect x="475" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<text x="486" y="249" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="20" fill="#495861">192</text>
+<rect x="499" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<rect x="523" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<rect x="547" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<rect x="571" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<rect x="595" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<rect x="619" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<rect x="643" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<rect x="667" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<text x="678" y="249" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="20" fill="#495861">200</text>
+<rect x="691" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<rect x="715" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<rect x="739" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<rect x="763" y="259" width="23" height="42" fill="#dde4e7" stroke="none" stroke-width="1"/>
+<rect x="787" y="259" width="23" height="42" fill="#f5dad3" stroke="none" stroke-width="1"/>
+<text x="798" y="249" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="20" fill="#ad2e23">205</text>
+<rect x="811" y="259" width="23" height="42" fill="#f5dad3" stroke="none" stroke-width="1"/>
+<rect x="835" y="259" width="23" height="42" fill="#f5dad3" stroke="none" stroke-width="1"/>
+<text x="846" y="249" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="20" fill="#ad2e23">207</text>
+<path d="M90.5,255L90.5,309" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M474.5,255L474.5,309" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M858.5,255L858.5,309" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M786.5,254L786.5,311" stroke="#ad2e23" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="283" y="342" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#19232b">整页可复用</text>
+<text x="631" y="342" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#19232b">13 个图像位置需重算</text>
+<text x="823" y="342" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#ad2e23">新问题</text>
+<text x="460" y="383" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#19232b">可复用范围  [0, 192)      剩余图像范围  [192, 205)</text>
+</svg>

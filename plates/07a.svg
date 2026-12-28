@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="425" viewBox="0 0 920 425"><title>大图第二轮耗时，横轴为各版本组号，每个点为一次实测</title>
+<rect x="0" y="0" width="920" height="425" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="26" y="33" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#495861">毫秒</text>
+<text x="69" y="355.0" font-family="Consolas, monospace" text-anchor="end" font-weight="450" font-size="21" fill="#495861">90</text>
+<path d="M82,348.0L730,348.0" stroke="#d6dce0" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="69" y="284.2" font-family="Consolas, monospace" text-anchor="end" font-weight="450" font-size="21" fill="#495861">110</text>
+<path d="M82,277.2L730,277.2" stroke="#d6dce0" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="69" y="213.4" font-family="Consolas, monospace" text-anchor="end" font-weight="450" font-size="21" fill="#495861">130</text>
+<path d="M82,206.4L730,206.4" stroke="#d6dce0" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="69" y="142.6" font-family="Consolas, monospace" text-anchor="end" font-weight="450" font-size="21" fill="#495861">150</text>
+<path d="M82,135.6L730,135.6" stroke="#d6dce0" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="69" y="71.80000000000001" font-family="Consolas, monospace" text-anchor="end" font-weight="450" font-size="21" fill="#495861">170</text>
+<path d="M82,64.80000000000001L730,64.80000000000001" stroke="#d6dce0" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="104" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">1</text>
+<text x="144" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">2</text>
+<text x="184" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">3</text>
+<text x="224" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">4</text>
+<text x="264" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">5</text>
+<text x="304" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">6</text>
+<text x="344" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">7</text>
+<text x="384" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">8</text>
+<text x="424" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">9</text>
+<text x="464" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">10</text>
+<text x="504" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">11</text>
+<text x="544" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">12</text>
+<text x="584" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">13</text>
+<text x="624" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">14</text>
+<text x="664" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">15</text>
+<text x="704" y="379" font-family="Consolas, monospace" text-anchor="middle" font-weight="450" font-size="21" fill="#495861">16</text>
+<text x="766" y="379" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#495861">组号</text>
+<path d="M82,95.41581566999992L750,95.41581566999992" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="5 5"/>
+<text x="763" y="87.41581566999992" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="620" font-size="24" fill="#19232b">原版</text>
+<text x="763" y="117.41581566999992" font-family="Consolas, monospace" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">161.35 ms</text>
+<circle cx="104" cy="89.80942385999998" r="5.8" fill="#19232b"/>
+<circle cx="144" cy="91.93016706000003" r="5.8" fill="#19232b"/>
+<circle cx="184" cy="95.78839181999999" r="5.8" fill="#19232b"/>
+<circle cx="224" cy="95.84623187999995" r="5.8" fill="#19232b"/>
+<circle cx="264" cy="78.65260409999996" r="5.8" fill="#19232b"/>
+<circle cx="304" cy="95.04323951999996" r="5.8" fill="#19232b"/>
+<circle cx="344" cy="82.08026927999998" r="5.8" fill="#19232b"/>
+<circle cx="384" cy="71.80709724000002" r="5.8" fill="#19232b"/>
+<circle cx="424" cy="127.47812135999996" r="5.8" fill="#19232b"/>
+<circle cx="464" cy="99.77334150000004" r="5.8" fill="#19232b"/>
+<circle cx="504" cy="128.92667874" r="5.8" fill="#19232b"/>
+<circle cx="544" cy="97.90263203999996" r="5.8" fill="#19232b"/>
+<circle cx="584" cy="93.47935602000004" r="5.8" fill="#19232b"/>
+<circle cx="624" cy="127.23399233999999" r="5.8" fill="#19232b"/>
+<circle cx="664" cy="102.47611379999998" r="5.8" fill="#19232b"/>
+<circle cx="704" cy="92.75207009999997" r="5.8" fill="#19232b"/>
+<path d="M82,293.25156182999996L750,293.25156182999996" stroke="#ad2e23" stroke-width="1.6" fill="none" stroke-dasharray="5 5"/>
+<text x="763" y="285.25156182999996" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="620" font-size="24" fill="#ad2e23">#60711</text>
+<text x="763" y="315.25156182999996" font-family="Consolas, monospace" text-anchor="start" font-weight="450" font-size="22" fill="#ad2e23">105.47 ms</text>
+<circle cx="104" cy="286.8710853" r="5.8" fill="#ad2e23"/>
+<circle cx="144" cy="264.9028188" r="5.8" fill="#ad2e23"/>
+<circle cx="184" cy="300.58227348" r="5.8" fill="#ad2e23"/>
+<circle cx="224" cy="271.28556978" r="5.8" fill="#ad2e23"/>
+<circle cx="264" cy="299.26542888" r="5.8" fill="#ad2e23"/>
+<circle cx="304" cy="254.52947537999998" r="5.8" fill="#ad2e23"/>
+<circle cx="344" cy="292.63411326" r="5.8" fill="#ad2e23"/>
+<circle cx="384" cy="278.37845892" r="5.8" fill="#ad2e23"/>
+<circle cx="424" cy="296.38883904" r="5.8" fill="#ad2e23"/>
+<circle cx="464" cy="295.04666574" r="5.8" fill="#ad2e23"/>
+<circle cx="504" cy="294.28280454" r="5.8" fill="#ad2e23"/>
+<circle cx="544" cy="293.78329992000005" r="5.8" fill="#ad2e23"/>
+<circle cx="584" cy="292.85790498" r="5.8" fill="#ad2e23"/>
+<circle cx="624" cy="293.0235876" r="5.8" fill="#ad2e23"/>
+<circle cx="664" cy="293.47953606" r="5.8" fill="#ad2e23"/>
+<circle cx="704" cy="294.52668575999996" r="5.8" fill="#ad2e23"/>
+<text x="82" y="413" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="20" fill="#495861">2400 × 1700 PNG，第二轮。虚线标出各自的中位数。</text>
+</svg>
