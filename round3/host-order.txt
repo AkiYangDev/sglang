@@ -1,0 +1,39 @@
+model dsv41-1214
+task             expected     generated              TTFT       match
+> python3 -I -u cold.py smoke 4
+text             15           15                    168.9 ms   True
+red              RED          RED                   199.4 ms   True
+same-size-blue   BLUE         BLUE                  180.8 ms   True
+red-again        RED          RED                   180.9 ms   True
+wide-tall        RED,BLUE     RED,BLUE              207.6 ms   True
+tall-wide        BLUE,RED     BLUE,RED              184.3 ms   True
+large            RED          RED                   217.9 ms   True
+case              exact        finished      cached input tokens
+text               1/1          1/1          0
+red                1/1          1/1          0
+same-size-blue     1/1          1/1          0
+red-again          1/1          1/1          128
+wide-tall          1/1          1/1          128
+tall-wide          1/1          1/1          0
+large              1/1          1/1          0
+
+model dsv41-1214
+> python3 -I -u oracle.py
+case              exact        finished      cached input tokens
+574               18/27        27/27         0
+573               27/27        27/27         0
+photo              8/8          8/8          0
+
+model dsv41-1214
+> python3 -I -u cold.py stress 4
+case              exact        finished      cached input tokens
+legacy-triple     16/16        16/16         0
+legacy-large      16/16        16/16         0
+
+model dsv41-1214
+> python3 -I -u cold.py chunk 4
+case              exact        finished      cached input tokens
+order1210          8/8          8/8          0
+order1211          8/8          8/8          0
+
+burn      0 photo     1   32  8   8   427   391.9  13.68  312.60

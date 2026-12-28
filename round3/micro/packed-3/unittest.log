@@ -1,0 +1,74 @@
+test_a3_loads_packed_codes_and_scales_directly_into_pool (__main__.TestBackendLifecycle.test_a3_loads_packed_codes_and_scales_directly_into_pool) ... [CI Test Method] TestBackendLifecycle.test_a3_loads_packed_codes_and_scales_directly_into_pool
+ok
+test_a3_uses_mapped_lookup_without_staging_buffers (__main__.TestBackendLifecycle.test_a3_uses_mapped_lookup_without_staging_buffers) ... [CI Test Method] TestBackendLifecycle.test_a3_uses_mapped_lookup_without_staging_buffers
+ok
+test_capture_buffers_cover_prefill_and_speculative_decode (__main__.TestBackendLifecycle.test_capture_buffers_cover_prefill_and_speculative_decode) ... [CI Test Method] TestBackendLifecycle.test_capture_buffers_cover_prefill_and_speculative_decode
+ok
+test_gather_before_finish_raises (__main__.TestBackendLifecycle.test_gather_before_finish_raises) ... [CI Test Method] TestBackendLifecycle.test_gather_before_finish_raises
+ok
+test_malformed_checkpoint_shape_is_rejected (__main__.TestBackendLifecycle.test_malformed_checkpoint_shape_is_rejected) ... [CI Test Method] TestBackendLifecycle.test_malformed_checkpoint_shape_is_rejected
+ok
+test_online_updates_rejected_without_pool_mutation (__main__.TestBackendLifecycle.test_online_updates_rejected_without_pool_mutation) ... [CI Test Method] TestBackendLifecycle.test_online_updates_rejected_without_pool_mutation
+ok
+test_weight_loader_writes_pool_slice_and_zeroes_tail (__main__.TestBackendLifecycle.test_weight_loader_writes_pool_slice_and_zeroes_tail) ... [CI Test Method] TestBackendLifecycle.test_weight_loader_writes_pool_slice_and_zeroes_tail
+ok
+test_a3_rejects_aicpu_before_join (__main__.TestFailFastSurface.test_a3_rejects_aicpu_before_join) ... [CI Test Method] TestFailFastSurface.test_a3_rejects_aicpu_before_join
+ok
+test_join_and_load_sync_failures_are_propagated (__main__.TestFailFastSurface.test_join_and_load_sync_failures_are_propagated) ... [CI Test Method] TestFailFastSurface.test_join_and_load_sync_failures_are_propagated
+ok
+test_oversized_row_fails_fast (__main__.TestFailFastSurface.test_oversized_row_fails_fast) ... [CI Test Method] TestFailFastSurface.test_oversized_row_fails_fast
+ok
+test_pool_allocation_errors_release_the_entity (__main__.TestFailFastSurface.test_pool_allocation_errors_release_the_entity) ... [CI Test Method] TestFailFastSurface.test_pool_allocation_errors_release_the_entity
+ok
+test_aicpu_registered_buffers_reused_for_oversized_eager_gather (__main__.TestGatherEquivalence.test_aicpu_registered_buffers_reused_for_oversized_eager_gather) ... [CI Test Method] TestGatherEquivalence.test_aicpu_registered_buffers_reused_for_oversized_eager_gather
+ok
+test_aicpu_registration_failure_and_first_capture (__main__.TestGatherEquivalence.test_aicpu_registration_failure_and_first_capture) ... [CI Test Method] TestGatherEquivalence.test_aicpu_registration_failure_and_first_capture
+ok
+test_empty_batch_skips_gather_and_sizing (__main__.TestGatherEquivalence.test_empty_batch_skips_gather_and_sizing) ... [CI Test Method] TestGatherEquivalence.test_empty_batch_skips_gather_and_sizing
+ok
+test_gather_matches_device_path_bitwise (__main__.TestGatherEquivalence.test_gather_matches_device_path_bitwise) ... [CI Test Method] TestGatherEquivalence.test_gather_matches_device_path_bitwise
+ok
+test_int8_codes_use_modelslim_format_without_fp8_conversion (__main__.TestGatherEquivalence.test_int8_codes_use_modelslim_format_without_fp8_conversion) ... [CI Test Method] TestGatherEquivalence.test_int8_codes_use_modelslim_format_without_fp8_conversion
+ok
+test_mte_gathers_scales_without_row_padding (__main__.TestGatherEquivalence.test_mte_gathers_scales_without_row_padding) ... [CI Test Method] TestGatherEquivalence.test_mte_gathers_scales_without_row_padding
+ok
+test_oversized_gather_preserves_capture_buffers (__main__.TestGatherEquivalence.test_oversized_gather_preserves_capture_buffers) ... [CI Test Method] TestGatherEquivalence.test_oversized_gather_preserves_capture_buffers
+[engram_offload] rank 1: layer 0 eager lookup of 2400 ids exceeds frozen capacity 2048; using a throwaway buffer
+ok
+test_a2_host_uva_maps_int8_shard (__main__.TestPlacementRouting.test_a2_host_uva_maps_int8_shard) ... [CI Test Method] TestPlacementRouting.test_a2_host_uva_maps_int8_shard
+ok
+test_cpu_placement_engages_offload_backend (__main__.TestPlacementRouting.test_cpu_placement_engages_offload_backend) ... [CI Test Method] TestPlacementRouting.test_cpu_placement_engages_offload_backend
+ok
+test_gpu_placement_keeps_device_tables (__main__.TestPlacementRouting.test_gpu_placement_keeps_device_tables) ... [CI Test Method] TestPlacementRouting.test_gpu_placement_keeps_device_tables
+ok
+test_host_uva_rejects_unsupported_hardware_and_storage (__main__.TestPlacementRouting.test_host_uva_rejects_unsupported_hardware_and_storage) ... [CI Test Method] TestPlacementRouting.test_host_uva_rejects_unsupported_hardware_and_storage
+ok
+test_int8_cpu_placement_defaults_to_mapped_pool (__main__.TestPlacementRouting.test_int8_cpu_placement_defaults_to_mapped_pool) ... [CI Test Method] TestPlacementRouting.test_int8_cpu_placement_defaults_to_mapped_pool
+ok
+test_modelslim_int8_storage_is_per_layer (__main__.TestPlacementRouting.test_modelslim_int8_storage_is_per_layer) ... [CI Test Method] TestPlacementRouting.test_modelslim_int8_storage_is_per_layer
+ok
+test_multinode_npu_replication_config_is_accepted (__main__.TestPlacementRouting.test_multinode_npu_replication_config_is_accepted) ... [CI Test Method] TestPlacementRouting.test_multinode_npu_replication_config_is_accepted
+ok
+test_mxfp4_offload_rejected_before_pool_allocation (__main__.TestPlacementRouting.test_mxfp4_offload_rejected_before_pool_allocation) ... [CI Test Method] TestPlacementRouting.test_mxfp4_offload_rejected_before_pool_allocation
+ok
+test_host_uva_config (__main__.TestPoolConfig.test_host_uva_config) ... [CI Test Method] TestPoolConfig.test_host_uva_config
+ok
+test_pool_config_rejects_invalid_fields_and_topologies (__main__.TestPoolConfig.test_pool_config_rejects_invalid_fields_and_topologies) ... [CI Test Method] TestPoolConfig.test_pool_config_rejects_invalid_fields_and_topologies
+ok
+test_cross_instance_consumer_reads_noncontiguous_owners (__main__.TestPoolCoords.test_cross_instance_consumer_reads_noncontiguous_owners) ... [CI Test Method] TestPoolCoords.test_cross_instance_consumer_reads_noncontiguous_owners
+ok
+test_default_pool_counts_local_workers_without_assigning_ranks (__main__.TestPoolCoords.test_default_pool_counts_local_workers_without_assigning_ranks) ... [CI Test Method] TestPoolCoords.test_default_pool_counts_local_workers_without_assigning_ranks
+ok
+test_explicit_pool_passes_membership_to_native_join (__main__.TestPoolCoords.test_explicit_pool_passes_membership_to_native_join) ... [CI Test Method] TestPoolCoords.test_explicit_pool_passes_membership_to_native_join
+ok
+test_owner_slice_uses_owner_index_instead_of_pool_rank (__main__.TestPoolCoords.test_owner_slice_uses_owner_index_instead_of_pool_rank) ... [CI Test Method] TestPoolCoords.test_owner_slice_uses_owner_index_instead_of_pool_rank
+ok
+test_same_node_pp_fails_fast (__main__.TestPoolCoords.test_same_node_pp_fails_fast) ... [CI Test Method] TestPoolCoords.test_same_node_pp_fails_fast
+ok
+test_tables_share_one_registered_grid (__main__.TestPoolOpenAndAddressing.test_tables_share_one_registered_grid) ... [CI Test Method] TestPoolOpenAndAddressing.test_tables_share_one_registered_grid
+ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 0.125s
+
+OK

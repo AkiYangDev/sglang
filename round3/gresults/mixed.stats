@@ -1,0 +1,10 @@
+mixed max_total_num_tokens=8192, chunked_prefill_size=1024, max_prefill_tokens=16384, max_running_requests=2
+Decode log samples (running, queued, graph): 2030
+1 0 False 5
+1 0 True 532
+2 0 False 14
+2 0 True 1047
+2 1 False 10
+2 1 True 422
+With queue 432
+Graph off 29

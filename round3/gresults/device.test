@@ -1,0 +1,69 @@
+model dsv41-1214
+task             expected     generated              TTFT       match
+> python3 -I -u cold.py smoke 4
+text             15           15                    167.1 ms   True
+red              RED          RED                   197.5 ms   True
+same-size-blue   BLUE         BLUE                  179.1 ms   True
+red-again        RED          RED                   178.5 ms   True
+wide-tall        RED,BLUE     RED,BLUE              207.5 ms   True
+tall-wide        BLUE,RED     BLUE,RED              184.8 ms   True
+large            RED          RED                   228.3 ms   True
+case              exact        finished      cached input tokens
+text               1/1          1/1          0
+red                1/1          1/1          0
+same-size-blue     1/1          1/1          0
+red-again          1/1          1/1          128
+wide-tall          1/1          1/1          128
+tall-wide          1/1          1/1          0
+large              1/1          1/1          0
+
+model dsv41-1214
+> python3 -I -u oracle.py
+case              exact        finished      cached input tokens
+574               18/27        27/27         0
+573               27/27        27/27         0
+photo              8/8          8/8          0
+
+model dsv41-1214
+> python3 -I -u cold.py stress 4
+case              exact        finished      cached input tokens
+legacy-triple     16/16        16/16         0
+legacy-large      16/16        16/16         0
+
+model dsv41-1214
+> python3 -I -u cold.py chunk 4
+case              exact        finished      cached input tokens
+order1210          8/8          8/8          0
+order1211          8/8          8/8          0
+
+burn      0 photo     1   32  8   8   427   400.5  13.44  311.73
+burn      0 photo     3   32  8   8  1258  1005.3  14.40  176.12
+burn      0 hd        3   32  8   8  2553  1380.1  18.88  129.63
+explicit  0 photo     3  256  1   1  1258   384.6  12.64   70.93
+explicit  0 hd        3  256  1   1  2553   825.7  12.67   63.11
+explicit  0 photo     3  256  4   4  1258   605.7  13.10  259.40
+explicit  0 photo     1  256  4   4   427   337.2  13.31  274.29
+explicit  0 photo     3  256  8   8  1258   763.6  14.91  448.10
+explicit  0 hd        3  256  8   8  2553  1354.3  15.55  384.24
+explicit  0 hd        3  256  4   4  2553  1037.7  13.04  234.59
+explicit  0 photo     1  256  1   1   427   166.8  12.78   74.72
+explicit  0 photo     1  256  8   8   427   352.0  15.05  488.49
+explicit  1 hd        3  256  4   4  2553   901.5  13.26  239.04
+explicit  1 photo     1  256  4   4   427   306.1  13.34  275.65
+explicit  1 hd        3  256  1   1  2553   559.3  12.66   67.59
+explicit  1 photo     1  256  8   8   427   354.6  14.57  503.04
+explicit  1 photo     3  256  1   1  1258   338.6  12.64   71.87
+explicit  1 photo     1  256  1   1   427   166.6  12.78   74.72
+explicit  1 hd        3  256  8   8  2553  1247.7  15.77  387.98
+explicit  1 photo     3  256  8   8  1258   767.1  14.48  458.54
+explicit  1 photo     3  256  4   4  1258   535.7  12.96  266.62
+explicit  2 photo     3  256  1   1  1258   342.2  12.64   71.77
+explicit  2 photo     1  256  4   4   427   323.2  13.35  274.69
+explicit  2 photo     1  256  1   1   427   168.0  12.78   74.71
+explicit  2 photo     3  256  4   4  1258   537.4  13.18  262.65
+explicit  2 hd        3  256  1   1  2553   559.5  12.66   67.56
+explicit  2 photo     3  256  8   8  1258   762.2  14.80  451.02
+explicit  2 photo     1  256  8   8   427   347.7  14.88  494.24
+explicit  2 hd        3  256  4   4  2553   887.9  13.27  239.56
+explicit  2 hd        3  256  8   8  2553  1262.2  15.58  390.40
+TRIAL_OK

@@ -1,0 +1,7 @@
+R mode             N  TTFT50  TTFT95 >5s  tok/s
+0 burn-fixed      48   694.4  1027.4    0  157.77
+1 cycle-auto      84   516.5  5867.4    8  321.90
+1 shuffle-auto    84   465.0  7660.2    8  346.28
+2 shuffle-auto    84   512.0  6668.1    6  349.59
+2 cycle-auto      84   479.3  7507.0   10  337.19
+MIXED_OK
