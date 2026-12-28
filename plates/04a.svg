@@ -1,0 +1,31 @@
+<svg width="920" height="525" viewBox="0 0 920 525" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>一次读出投影，分头处理 Q、K 和 V</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#4f5d75"/></marker></defs>
+<rect x="0" y="0" width="920" height="525" rx="0" fill="#f8fafc" stroke="none"/>
+<rect x="30" y="26" width="7" height="61" rx="2" fill="#b63c18" stroke="none"/>
+<text x="53" y="43" font-size="17" font-weight="700" text-anchor="start" fill="#4f5d75">DSV4.1   /   ASCEND      04A      视觉算子</text>
+<text x="51" y="84" font-size="30" font-weight="700" text-anchor="start" fill="#2d3142">一次读出投影，分头处理 Q、K 和 V</text>
+<text x="39" y="137" font-size="21" font-weight="500" text-anchor="start" fill="#4f5d75">单个位置投影后的连续内存</text>
+<rect x="39" y="157" width="277" height="61" rx="7" fill="#e6effb" stroke="none"/>
+<text x="177" y="196" font-size="24" font-weight="700" text-anchor="middle" fill="#265494">Q  ·  1,024</text>
+<path d="M177,228 L177,266" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="39" y="276" width="277" height="88" rx="10" fill="#e6effb" stroke="none"/>
+<text x="177.5" y="310" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">每个头分成两半</text>
+<text x="177.5" y="342" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">左 32 维  |  右 32 维</text>
+<text x="177" y="402" font-size="20" font-weight="600" text-anchor="middle" fill="#265494">用该位置的角度旋转</text>
+<rect x="320" y="157" width="277" height="61" rx="7" fill="#def2ed" stroke="none"/>
+<text x="458" y="196" font-size="24" font-weight="700" text-anchor="middle" fill="#11685d">K  ·  1,024</text>
+<path d="M458,228 L458,266" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="320" y="276" width="277" height="88" rx="10" fill="#def2ed" stroke="none"/>
+<text x="458.5" y="310" font-size="23" font-weight="700" text-anchor="middle" fill="#11685d">每个头分成两半</text>
+<text x="458.5" y="342" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">左 32 维  |  右 32 维</text>
+<text x="458" y="402" font-size="20" font-weight="600" text-anchor="middle" fill="#11685d">用该位置的角度旋转</text>
+<rect x="601" y="157" width="277" height="61" rx="7" fill="#edf0f4" stroke="none"/>
+<text x="739" y="196" font-size="24" font-weight="700" text-anchor="middle" fill="#4f5d75">V  ·  1,024</text>
+<path d="M739,228 L739,266" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="601" y="276" width="277" height="88" rx="10" fill="#edf0f4" stroke="none"/>
+<text x="739.5" y="310" font-size="23" font-weight="700" text-anchor="middle" fill="#4f5d75">保留原值</text>
+<text x="739.5" y="342" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">每个头 64 维</text>
+<text x="739" y="402" font-size="20" font-weight="600" text-anchor="middle" fill="#4f5d75">直接写入目标缓冲区</text>
+<text x="460" y="449" font-size="21" font-weight="500" text-anchor="middle" fill="#2d3142">示例每个位置有 16 个头，每头 64 维，三个输出各占 1,024 个元素</text>
+<path d="M30,465 L890,465" fill="none" stroke="#ccd4df" stroke-width="1.5"/>
+<text x="32" y="503" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">KV 模式只提供 K 和 V，此时只旋转 K。图示的通道数取自 1214 的完整投影。</text>
+</svg>

@@ -1,0 +1,79 @@
+<svg width="920" height="558" viewBox="0 0 920 558" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>横图和竖图能共用执行图，位置表要跟着换</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#4f5d75"/></marker></defs>
+<rect x="0" y="0" width="920" height="558" rx="0" fill="#f8fafc" stroke="none"/>
+<rect x="30" y="26" width="7" height="61" rx="2" fill="#b63c18" stroke="none"/>
+<text x="53" y="43" font-size="17" font-weight="700" text-anchor="start" fill="#4f5d75">DSV4.1   /   ASCEND      03B      静态缓冲区</text>
+<text x="51" y="84" font-size="30" font-weight="700" text-anchor="start" fill="#2d3142">横图和竖图能共用执行图，位置表要跟着换</text>
+<rect x="52" y="152" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="76" y="152" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="100" y="152" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="124" y="152" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="148" y="152" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="172" y="152" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="52" y="176" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<rect x="76" y="176" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<rect x="100" y="176" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<rect x="124" y="176" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<rect x="148" y="176" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<rect x="172" y="176" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<rect x="52" y="200" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="76" y="200" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="100" y="200" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="124" y="200" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="148" y="200" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="172" y="200" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="52" y="224" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<rect x="76" y="224" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<rect x="100" y="224" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<rect x="124" y="224" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<rect x="148" y="224" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<rect x="172" y="224" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<text x="124" y="299" font-size="20" font-weight="700" text-anchor="middle" fill="#265494">图 A · 横</text>
+<path d="M212,203 L265,203" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="278" y="158" width="220" height="88" rx="10" fill="#e6effb" stroke="none"/>
+<text x="388.0" y="192" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">34 × 46 网格</text>
+<text x="388.0" y="224" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">写入新输入和位置表</text>
+<path d="M508,203 L551,203" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="76" y="314" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="100" y="314" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="124" y="314" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="148" y="314" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="76" y="338" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<rect x="100" y="338" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<rect x="124" y="338" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<rect x="148" y="338" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<rect x="76" y="362" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="100" y="362" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="124" y="362" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="148" y="362" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="76" y="386" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<rect x="100" y="386" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<rect x="124" y="386" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<rect x="148" y="386" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<rect x="76" y="410" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="100" y="410" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="124" y="410" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
+<rect x="148" y="410" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
+<rect x="76" y="434" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<rect x="100" y="434" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<rect x="124" y="434" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
+<rect x="148" y="434" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
+<text x="124" y="485" font-size="20" font-weight="700" text-anchor="middle" fill="#265494">图 B · 竖</text>
+<path d="M212,389 L265,389" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="278" y="344" width="220" height="88" rx="10" fill="#e6effb" stroke="none"/>
+<text x="388.0" y="378" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">46 × 34 网格</text>
+<text x="388.0" y="410" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">写入新输入和位置表</text>
+<path d="M508,389 L551,389" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="563" y="138" width="310" height="320" rx="10" fill="#def2ed" stroke="none"/>
+<text x="718" y="180" font-size="24" font-weight="700" text-anchor="middle" fill="#11685d">同一个本地执行图</text>
+<text x="718" y="224" font-size="21" font-weight="500" text-anchor="middle" fill="#2d3142">序列长度均为 1,564</text>
+<rect x="589" y="249" width="258" height="39" rx="5" fill="#ffffff" stroke="none"/>
+<text x="718" y="276" font-size="19" font-weight="600" text-anchor="middle" fill="#11685d">固定输入地址</text>
+<rect x="589" y="296" width="258" height="39" rx="5" fill="#ffffff" stroke="none"/>
+<text x="718" y="323" font-size="19" font-weight="600" text-anchor="middle" fill="#11685d">更新 cos / sin</text>
+<rect x="589" y="343" width="258" height="39" rx="5" fill="#ffffff" stroke="none"/>
+<text x="718" y="370" font-size="19" font-weight="600" text-anchor="middle" fill="#11685d">执行视觉块</text>
+<rect x="589" y="390" width="258" height="39" rx="5" fill="#ffffff" stroke="none"/>
+<text x="718" y="417" font-size="19" font-weight="600" text-anchor="middle" fill="#11685d">复制结果，独立保存</text>
+<path d="M30,498 L890,498" fill="none" stroke="#ccd4df" stroke-width="1.5"/>
+<text x="32" y="536" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">仅示意方向切换。还需设备、数据类型、形状、流和每张图的长度序列相同。</text>
+</svg>

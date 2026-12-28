@@ -1,0 +1,39 @@
+<svg width="920" height="554" viewBox="0 0 920 554" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>卡 0 全命中时，也要让同组的卡知道</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#4f5d75"/></marker></defs>
+<rect x="0" y="0" width="920" height="554" rx="0" fill="#f8fafc" stroke="none"/>
+<rect x="30" y="26" width="7" height="61" rx="2" fill="#b63c18" stroke="none"/>
+<text x="53" y="43" font-size="17" font-weight="700" text-anchor="start" fill="#4f5d75">DSV4.1   /   ASCEND      02B      计划协商</text>
+<text x="51" y="84" font-size="30" font-weight="700" text-anchor="start" fill="#2d3142">卡 0 全命中时，也要让同组的卡知道</text>
+<rect x="39" y="117" width="194" height="88" rx="10" fill="#e6effb" stroke="none"/>
+<text x="136.0" y="151" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">卡 0</text>
+<text x="136.0" y="183" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">无缺图</text>
+<path d="M136,211 L136,253" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="253" y="117" width="194" height="88" rx="10" fill="#e6effb" stroke="none"/>
+<text x="350.0" y="151" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">卡 1</text>
+<text x="350.0" y="183" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">缺 B</text>
+<path d="M350,211 L350,253" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="467" y="117" width="194" height="88" rx="10" fill="#e6effb" stroke="none"/>
+<text x="564.0" y="151" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">卡 2</text>
+<text x="564.0" y="183" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">缺 A、B</text>
+<path d="M564,211 L564,253" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="681" y="117" width="194" height="88" rx="10" fill="#e6effb" stroke="none"/>
+<text x="778.0" y="151" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">卡 3</text>
+<text x="778.0" y="183" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">缺 B、A</text>
+<path d="M778,211 L778,253" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="39" y="263" width="836" height="77" rx="10" fill="#fbeae3" stroke="none"/>
+<text x="457" y="294" font-size="23" font-weight="700" text-anchor="middle" fill="#b63c18">CPU 进程组交换等长摘要</text>
+<text x="457" y="324" font-size="20" font-weight="500" text-anchor="middle" fill="#2d3142">本次输入都涉及 A 和 B，但本地待算列表不一致</text>
+<path d="M136,349 L136,390" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="39" y="401" width="194" height="56" rx="10" fill="#def2ed" stroke="none"/>
+<text x="136" y="437" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">直接取缓存</text>
+<path d="M350,349 L350,390" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="253" y="401" width="194" height="56" rx="10" fill="#def2ed" stroke="none"/>
+<text x="350" y="437" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">本地算 B</text>
+<path d="M564,349 L564,390" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="467" y="401" width="194" height="56" rx="10" fill="#def2ed" stroke="none"/>
+<text x="564" y="437" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">本地算 A、B</text>
+<path d="M778,349 L778,390" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="681" y="401" width="194" height="56" rx="10" fill="#def2ed" stroke="none"/>
+<text x="778" y="437" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">本地算 B、A</text>
+<path d="M30,494 L890,494" fill="none" stroke="#ccd4df" stroke-width="1.5"/>
+<text x="32" y="532" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">图中是人为注入的分歧示例。计划不一致时，不让一部分卡单独进入需要全组参与的通信。</text>
+</svg>
