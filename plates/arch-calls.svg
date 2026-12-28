@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="508" viewBox="0 0 920 508"><title>图像编码在两边的调用位置</title>
+<rect x="0" y="0" width="920" height="508" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="26" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="650" font-size="28" fill="#19232b">SGLang</text>
+<path d="M26,58L429,58" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="38" y="96" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#19232b">图像处理器</text>
+<text x="38" y="124" font-family="Consolas, monospace" text-anchor="start" font-weight="400" font-size="21" fill="#495861">mm_items · offsets</text>
+<text x="38" y="175" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#164d70">调度器给出本轮分块</text>
+<text x="38" y="203" font-family="Consolas, monospace" text-anchor="start" font-weight="400" font-size="21" fill="#495861">prefix_len · extend_len</text>
+<text x="38" y="254" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#164d70">模型前向准备输入</text>
+<text x="38" y="282" font-family="Consolas, monospace" text-anchor="start" font-weight="400" font-size="21" fill="#495861">prepare_image_embeddings</text>
+<text x="62" y="333" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#164d70">按图查缓存，编码缺失项</text>
+<text x="62" y="361" font-family="Consolas, monospace" text-anchor="start" font-weight="400" font-size="21" fill="#495861">get_image_feature</text>
+<path d="M41,290L41,327" stroke="#9ca6ac" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M41,327L54,327" stroke="#9ca6ac" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M41,327L41,369" stroke="#9ca6ac" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="62" y="412" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#19232b">按连续行写入</text>
+<text x="62" y="440" font-family="Consolas, monospace" text-anchor="start" font-weight="400" font-size="21" fill="#495861">narrow + copy_</text>
+<path d="M41,369L41,406" stroke="#9ca6ac" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M41,406L54,406" stroke="#9ca6ac" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="481" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="650" font-size="28" fill="#19232b">vLLM Ascend</text>
+<path d="M481,58L884,58" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="493" y="96" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#19232b">图像处理器</text>
+<text x="493" y="124" font-family="Consolas, monospace" text-anchor="start" font-weight="400" font-size="21" fill="#495861">mm_features · mm_position</text>
+<text x="493" y="175" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#164d70">调度器列出待编码图片</text>
+<text x="493" y="203" font-family="Consolas, monospace" text-anchor="start" font-weight="400" font-size="21" fill="#495861">scheduled_encoder_inputs</text>
+<text x="493" y="254" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#164d70">执行器准备输入</text>
+<text x="493" y="282" font-family="Consolas, monospace" text-anchor="start" font-weight="400" font-size="21" fill="#495861">prepare_inputs_embeds</text>
+<text x="517" y="333" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#164d70">按清单编码，按窗口取行</text>
+<text x="517" y="361" font-family="Consolas, monospace" text-anchor="start" font-weight="400" font-size="21" fill="#495861">execute_mm_encoder · gather</text>
+<path d="M496,290L496,327" stroke="#9ca6ac" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M496,327L509,327" stroke="#9ca6ac" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M496,327L496,369" stroke="#9ca6ac" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="517" y="412" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="25" fill="#19232b">按位置掩码写入</text>
+<text x="517" y="440" font-family="Consolas, monospace" text-anchor="start" font-weight="400" font-size="21" fill="#495861">_merge_multimodal_embeddings</text>
+<path d="M496,369L496,406" stroke="#9ca6ac" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M496,406L509,406" stroke="#9ca6ac" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M26,451L884,451" stroke="#9ca6ac" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="455" y="488" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#19232b">两边都把图像向量写入这一批的输入矩阵，再交给语言模型。</text>
+</svg>

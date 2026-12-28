@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="525" viewBox="0 0 920 525"><title>从一张图的八个位置到批中六行</title>
+<rect x="0" y="0" width="920" height="525" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="24" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="25" fill="#19232b">图像段</text>
+<text x="195" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#495861">2 × 2 网格，四行视觉特征，四行边界与换行</text>
+<text x="229" y="88" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">0</text>
+<rect x="195" y="100" width="68" height="53" fill="#ffffff" stroke="#9ca6ac" stroke-width="1"/>
+<text x="229" y="135" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#495861">始</text>
+<text x="297" y="88" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">1</text>
+<rect x="263" y="100" width="68" height="53" fill="#ffffff" stroke="#9ca6ac" stroke-width="1"/>
+<text x="297" y="135" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#495861">甲</text>
+<text x="365" y="88" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">2</text>
+<rect x="331" y="100" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="365" y="135" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">乙</text>
+<text x="433" y="88" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">3</text>
+<rect x="399" y="100" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="433" y="135" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">换行</text>
+<text x="501" y="88" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">4</text>
+<rect x="467" y="100" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="501" y="135" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">丙</text>
+<text x="569" y="88" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">5</text>
+<rect x="535" y="100" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="569" y="135" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">丁</text>
+<text x="637" y="88" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">6</text>
+<rect x="603" y="100" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="637" y="135" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">换行</text>
+<text x="705" y="88" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">7</text>
+<rect x="671" y="100" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="705" y="135" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">末</text>
+<text x="24" y="134" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">图内行号</text>
+<path d="M331,158L738,158" stroke="#164d70" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<text x="24" y="213" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="25" fill="#19232b">请求 B</text>
+<text x="195" y="213" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#495861">前五个位置已处理，本轮读位置 5 至 11</text>
+<text x="229" y="248" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">5</text>
+<rect x="195" y="260" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="229" y="295" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">乙</text>
+<text x="297" y="248" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">6</text>
+<rect x="263" y="260" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="297" y="295" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">换行</text>
+<text x="365" y="248" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">7</text>
+<rect x="331" y="260" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="365" y="295" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">丙</text>
+<text x="433" y="248" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">8</text>
+<rect x="399" y="260" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="433" y="295" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">丁</text>
+<text x="501" y="248" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">9</text>
+<rect x="467" y="260" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="501" y="295" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">换行</text>
+<text x="569" y="248" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">10</text>
+<rect x="535" y="260" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="569" y="295" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">末</text>
+<text x="637" y="248" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">11</text>
+<rect x="603" y="260" width="68" height="53" fill="#ffffff" stroke="#9ca6ac" stroke-width="1"/>
+<text x="637" y="295" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#495861">文</text>
+<text x="24" y="294" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">请求位置</text>
+<path d="M195,315L399,368" stroke="#164d70" stroke-width="1.6" fill="none" stroke-dasharray="6 5"/>
+<path d="M603,315L807,368" stroke="#164d70" stroke-width="1.6" fill="none" stroke-dasharray="6 5"/>
+<text x="24" y="369" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="25" fill="#19232b">本轮输入</text>
+<text x="229" y="396" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">0</text>
+<rect x="195" y="408" width="68" height="53" fill="#ffffff" stroke="#9ca6ac" stroke-width="1"/>
+<text x="229" y="443" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#495861">文</text>
+<text x="297" y="396" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">1</text>
+<rect x="263" y="408" width="68" height="53" fill="#ffffff" stroke="#9ca6ac" stroke-width="1"/>
+<text x="297" y="443" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#495861">文</text>
+<text x="365" y="396" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">2</text>
+<rect x="331" y="408" width="68" height="53" fill="#ffffff" stroke="#9ca6ac" stroke-width="1"/>
+<text x="365" y="443" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#495861">文</text>
+<text x="433" y="396" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">3</text>
+<rect x="399" y="408" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="433" y="443" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">乙</text>
+<text x="501" y="396" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">4</text>
+<rect x="467" y="408" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="501" y="443" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">换行</text>
+<text x="569" y="396" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">5</text>
+<rect x="535" y="408" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="569" y="443" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">丙</text>
+<text x="637" y="396" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">6</text>
+<rect x="603" y="408" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="637" y="443" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">丁</text>
+<text x="705" y="396" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">7</text>
+<rect x="671" y="408" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="705" y="443" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">换行</text>
+<text x="773" y="396" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">8</text>
+<rect x="739" y="408" width="68" height="53" fill="#dfeaf0" stroke="#9ca6ac" stroke-width="1"/>
+<text x="773" y="443" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#164d70">末</text>
+<text x="841" y="396" font-family="Consolas, monospace" text-anchor="middle" font-weight="400" font-size="21" fill="#495861">9</text>
+<rect x="807" y="408" width="68" height="53" fill="#ffffff" stroke="#9ca6ac" stroke-width="1"/>
+<text x="841" y="443" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#495861">文</text>
+<text x="24" y="442" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#19232b">批内行号</text>
+<path d="M195,470L399,470" stroke="#495861" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M399,470L875,470" stroke="#164d70" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="297" y="506" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#19232b">请求 A</text>
+<text x="637" y="506" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="22" fill="#164d70">请求 B</text>
+<path d="M399,465L399,483" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+</svg>
