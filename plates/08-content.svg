@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="568" viewBox="0 0 720 568"><title>单图 JPEG，首段与第二段各自到达时间及逐请求间隔的中位数</title><rect width="720" height="568" fill="white"/><g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#192d3d">
+<text x="24" y="36" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">从发出请求算起，毫秒</text>
+<circle cx="426" cy="29" r="7" fill="#00649b"/>
+<text x="441" y="36" font-size="22" font-weight="600" text-anchor="start" fill="#00649b">首段</text>
+<circle cx="554" cy="29" r="7" fill="#a93620"/>
+<text x="569" y="36" font-size="22" font-weight="600" text-anchor="start" fill="#a93620">第二段</text>
+<path d="M155.0 92 L155.0 364" stroke="#ced9df" stroke-width="1"/>
+<text x="155.0" y="80" font-size="19" font-weight="400" text-anchor="middle" fill="#465d70">0</text>
+<path d="M307.0 92 L307.0 364" stroke="#ced9df" stroke-width="1"/>
+<text x="307.0" y="80" font-size="19" font-weight="400" text-anchor="middle" fill="#465d70">200</text>
+<path d="M459.0 92 L459.0 364" stroke="#ced9df" stroke-width="1"/>
+<text x="459.0" y="80" font-size="19" font-weight="400" text-anchor="middle" fill="#465d70">400</text>
+<path d="M611.0 92 L611.0 364" stroke="#ced9df" stroke-width="1"/>
+<text x="611.0" y="80" font-size="19" font-weight="400" text-anchor="middle" fill="#465d70">600</text>
+<text x="18" y="137" font-size="22" font-weight="400" text-anchor="start" fill="#192d3d">1 路 · 默认</text>
+<path d="M404.127084162 130 L497.275591276 130" stroke="#8595a1" stroke-width="3"/>
+<circle cx="404.127084162" cy="130" r="7" fill="#00649b"/>
+<circle cx="497.275591276" cy="130" r="7" fill="#a93620"/>
+<text x="394.127084162" y="117" font-size="20" font-weight="600" text-anchor="middle" fill="#00649b">327.80</text>
+<text x="501.275591276" y="117" font-size="20" font-weight="600" text-anchor="middle" fill="#a93620">450.36</text>
+<text x="18" y="204" font-size="22" font-weight="600" text-anchor="start" fill="#192d3d">1 路 · 调整</text>
+<path d="M372.5817984 197 L565.1747512 197" stroke="#8595a1" stroke-width="3"/>
+<circle cx="372.5817984" cy="197" r="7" fill="#00649b"/>
+<circle cx="565.1747512" cy="197" r="7" fill="#a93620"/>
+<text x="362.5817984" y="184" font-size="20" font-weight="600" text-anchor="middle" fill="#00649b">286.29</text>
+<text x="569.1747512" y="184" font-size="20" font-weight="600" text-anchor="middle" fill="#a93620">539.70</text>
+<path d="M18 241 L702 241" stroke="#ced9df" stroke-width="1"/>
+<text x="18" y="289" font-size="22" font-weight="400" text-anchor="start" fill="#192d3d">8 路 · 默认</text>
+<path d="M555.055522238 282 L654.471053838 282" stroke="#8595a1" stroke-width="3"/>
+<circle cx="555.055522238" cy="282" r="7" fill="#00649b"/>
+<circle cx="654.471053838" cy="282" r="7" fill="#a93620"/>
+<text x="545.055522238" y="269" font-size="20" font-weight="600" text-anchor="middle" fill="#00649b">526.39</text>
+<text x="658.471053838" y="269" font-size="20" font-weight="600" text-anchor="middle" fill="#a93620">657.20</text>
+<text x="18" y="356" font-size="22" font-weight="600" text-anchor="start" fill="#192d3d">8 路 · 调整</text>
+<path d="M337.723779 349 L542.974748438 349" stroke="#8595a1" stroke-width="3"/>
+<circle cx="337.723779" cy="349" r="7" fill="#00649b"/>
+<circle cx="542.974748438" cy="349" r="7" fill="#a93620"/>
+<text x="327.723779" y="336" font-size="20" font-weight="600" text-anchor="middle" fill="#00649b">240.43</text>
+<text x="546.974748438" y="336" font-size="20" font-weight="600" text-anchor="middle" fill="#a93620">510.49</text>
+<path d="M18 375 L702 375" stroke="#192d3d" stroke-width="2"/>
+<text x="24" y="415" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">每条请求先算两段之间的停顿，再取中位数</text>
+<text x="23" y="473" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">1 路</text>
+<text x="126" y="473" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">默认  122.72</text>
+<text x="309" y="473" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">调整  255.07</text>
+<text x="689" y="473" font-size="22" font-weight="600" text-anchor="end" fill="#a93620">多等 132.35 ms</text>
+<text x="23" y="533" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">8 路</text>
+<text x="126" y="533" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">默认  131.63</text>
+<text x="309" y="533" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">调整  267.91</text>
+<text x="689" y="533" font-size="22" font-weight="600" text-anchor="end" fill="#a93620">多等 136.28 ms</text>
+</g></svg>

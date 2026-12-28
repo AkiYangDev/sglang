@@ -38,6 +38,7 @@ def metrics(rows):
         median(t[1] for r, t in rows),
         median(t[1] - t[0] for r, t in rows),
         median((t[-1] - t[0]) / (int(r["output"]) - 1) for r, t in rows),
+        median((t[-1] - t[1]) / (len(t) - 2) for _, t in rows),
         median(float(r["e2e_ms"]) for r, t in rows),
         sum(int(r["output"]) for r, t in rows) / sum(windows.values()),
     )
@@ -46,7 +47,7 @@ def metrics(rows):
 if __name__ == "__main__":
     groups = load_requests()
     print("Times in ms. Medians except TTFT95. Throughput in output tokens/s.")
-    print("case       C policy        N     TTFT   TTFT95   second    gap12     TPOT      E2E    tok/s")
+    print("case       C policy        N     TTFT   TTFT95   second    gap12     TPOT   after2      E2E    tok/s")
     for case, c, policy in sorted(groups):
         rows = groups[case, c, policy]
         print(f"{case:10} {c} {policy:11} {len(rows):3}", *(f"{v:8.2f}" for v in metrics(rows)))

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="433" viewBox="0 0 720 433"><title>相邻两轮验证，猫从上一轮的输出变为下一轮的输入</title><rect width="720" height="433" fill="white"/><g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#192d3d">
+<text x="24" y="40" font-size="23" font-weight="600" text-anchor="start" fill="#465d70">位置</text>
+<text x="265" y="40" font-size="23" font-weight="600" text-anchor="middle" fill="#465d70">222</text>
+<text x="388" y="40" font-size="23" font-weight="600" text-anchor="middle" fill="#465d70">223</text>
+<text x="511" y="40" font-size="23" font-weight="600" text-anchor="middle" fill="#465d70">224</text>
+<text x="634" y="40" font-size="23" font-weight="600" text-anchor="middle" fill="#465d70">225</text>
+<path d="M18 58 L698 58" stroke="#192d3d" stroke-width="2"/>
+<rect x="462" y="68" width="98" height="289" fill="#e8f3fa"/>
+<text x="23" y="104" font-size="22" font-weight="600" text-anchor="start" fill="#192d3d">第一轮读入</text>
+<text x="265" y="104" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d">这</text>
+<text x="388" y="104" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d">只</text>
+<text x="511" y="104" font-size="26" font-weight="400" text-anchor="middle" fill="#a93620">狗</text>
+<path d="M491 96 L531 96" stroke="#a93620" stroke-width="2"/>
+<text x="634" y="104" font-size="26" font-weight="400" text-anchor="middle" fill="#a93620">在</text>
+<path d="M614 96 L654 96" stroke="#a93620" stroke-width="2"/>
+<text x="23" y="161" font-size="22" font-weight="400" text-anchor="start" fill="#192d3d">有效 KV 新增</text>
+<text x="265" y="161" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d">这</text>
+<text x="388" y="161" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d">只</text>
+<text x="511" y="161" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d"></text>
+<text x="634" y="161" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d"></text>
+<text x="23" y="218" font-size="22" font-weight="400" text-anchor="start" fill="#192d3d">回答新增</text>
+<text x="265" y="218" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d"></text>
+<text x="388" y="218" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d">只</text>
+<text x="511" y="218" font-size="26" font-weight="600" text-anchor="middle" fill="#00649b">猫</text>
+<text x="634" y="218" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d"></text>
+<path d="M19 248 L699 248" stroke="#192d3d" stroke-width="1"/>
+<text x="23" y="294" font-size="22" font-weight="600" text-anchor="start" fill="#192d3d">第二轮读入</text>
+<text x="265" y="294" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d"></text>
+<text x="388" y="294" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d"></text>
+<text x="511" y="294" font-size="26" font-weight="600" text-anchor="middle" fill="#00649b">猫</text>
+<text x="634" y="294" font-size="26" font-weight="400" text-anchor="middle" fill="#a93620">在</text>
+<path d="M614 286 L654 286" stroke="#a93620" stroke-width="2"/>
+<text x="23" y="351" font-size="22" font-weight="400" text-anchor="start" fill="#192d3d">回答新增</text>
+<text x="265" y="351" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d"></text>
+<text x="388" y="351" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d"></text>
+<text x="511" y="351" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d"></text>
+<text x="634" y="351" font-size="26" font-weight="400" text-anchor="middle" fill="#192d3d">正</text>
+<path d="M18 370 L698 370" stroke="#192d3d" stroke-width="2"/>
+<text x="23" y="411" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">只画到位置 225。第二轮草稿猜“在”，主模型选“正”。</text>
+</g></svg>

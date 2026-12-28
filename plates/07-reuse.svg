@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="392" viewBox="0 0 720 392"><title>相同图片在三轮请求中的缓存状态</title><rect width="720" height="392" fill="white"/><g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#192d3d">
+<text x="24" y="39" font-size="23" font-weight="600" text-anchor="start" fill="#465d70">处理阶段</text>
+<text x="291" y="39" font-size="23" font-weight="600" text-anchor="middle" fill="#465d70">第一次</text>
+<text x="456" y="39" font-size="23" font-weight="600" text-anchor="middle" fill="#465d70">第二次</text>
+<text x="618" y="39" font-size="23" font-weight="600" text-anchor="middle" fill="#465d70">第三次</text>
+<path d="M18 58 L702 58" stroke="#192d3d" stroke-width="2"/>
+<text x="25" y="115" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">预处理小块</text>
+<text x="291" y="114" font-size="23" font-weight="400" text-anchor="middle" fill="#192d3d">切图</text>
+<text x="455" y="114" font-size="23" font-weight="400" text-anchor="middle" fill="#192d3d">再切一次</text>
+<rect x="545" y="73" width="148" height="62" fill="#e8f3fa"/>
+<text x="619" y="114" font-size="23" font-weight="600" text-anchor="middle" fill="#00649b">直接取用</text>
+<text x="25" y="195" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">视觉向量</text>
+<text x="291" y="194" font-size="23" font-weight="400" text-anchor="middle" fill="#192d3d">编码</text>
+<rect x="381" y="153" width="148" height="62" fill="#e8f3fa"/>
+<text x="455" y="194" font-size="23" font-weight="600" text-anchor="middle" fill="#00649b">直接取用</text>
+<rect x="545" y="153" width="148" height="62" fill="#e8f3fa"/>
+<text x="619" y="194" font-size="23" font-weight="600" text-anchor="middle" fill="#00649b">直接取用</text>
+<path d="M18 229 L702 229" stroke="#ced9df" stroke-width="1"/>
+<text x="25" y="270" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">前端保留</text>
+<text x="291" y="270" font-size="22" font-weight="400" text-anchor="middle" fill="#465d70">仅记键</text>
+<text x="455" y="270" font-size="22" font-weight="400" text-anchor="middle" fill="#465d70">存入小块</text>
+<text x="619" y="270" font-size="22" font-weight="400" text-anchor="middle" fill="#465d70">已有小块</text>
+<path d="M18 294 L702 294" stroke="#192d3d" stroke-width="2"/>
+<text x="24" y="332" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">语言模型 KV</text>
+<text x="223" y="332" font-size="22" font-weight="400" text-anchor="start" fill="#192d3d">本次计时到视觉向量组装为止</text>
+<text x="223" y="368" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">三轮都没有执行前缀匹配。</text>
+</g></svg>

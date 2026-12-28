@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="536" viewBox="0 0 720 536"><title>从图片标记到流式正文，对应第 8 节六处源码</title><rect width="720" height="536" fill="white"/><g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#192d3d">
+<path d="M30 38 L30 124" stroke="#8da2b1" stroke-width="2"/>
+<circle cx="30" cy="33" r="18" fill="white"/>
+<text x="30" y="41" font-size="26" font-weight="600" text-anchor="middle" fill="#00649b">①</text>
+<text x="60" y="38" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">图片处理器</text>
+<text x="238" y="38" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">1 个图片标记　→　202 个位置</text>
+<text x="238" y="70" font-size="21" font-weight="400" text-anchor="start" fill="#465d70">把图像段留给后面的视觉向量</text>
+<path d="M30 124 L30 210" stroke="#8da2b1" stroke-width="2"/>
+<path d="M61 92 L705 92" stroke="#ced9df" stroke-width="1"/>
+<circle cx="30" cy="119" r="18" fill="white"/>
+<text x="30" y="127" font-size="26" font-weight="600" text-anchor="middle" fill="#00649b">②</text>
+<text x="60" y="124" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">前端进程</text>
+<text x="238" y="124" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">rid  ·  input_ids  ·  mm_inputs</text>
+<text x="238" y="156" font-size="21" font-weight="400" text-anchor="start" fill="#465d70">请求编号、输入序列、图像数据一起发走</text>
+<path d="M30 210 L30 296" stroke="#8da2b1" stroke-width="2"/>
+<path d="M61 178 L705 178" stroke="#ced9df" stroke-width="1"/>
+<circle cx="30" cy="205" r="18" fill="white"/>
+<text x="30" y="213" font-size="26" font-weight="600" text-anchor="middle" fill="#00649b">③</text>
+<text x="60" y="210" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">调度器</text>
+<text x="238" y="210" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">EXTEND 批次</text>
+<text x="238" y="242" font-size="21" font-weight="400" text-anchor="start" fill="#465d70">选出本轮请求，决定读哪一段输入</text>
+<path d="M30 296 L30 382" stroke="#8da2b1" stroke-width="2"/>
+<path d="M61 264 L705 264" stroke="#ced9df" stroke-width="1"/>
+<circle cx="30" cy="291" r="18" fill="white"/>
+<text x="30" y="299" font-size="26" font-weight="600" text-anchor="middle" fill="#00649b">④</text>
+<text x="60" y="296" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">模型输入</text>
+<text x="238" y="296" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">222 行 × D 列</text>
+<text x="238" y="328" font-size="21" font-weight="400" text-anchor="start" fill="#465d70">其中 202 行来自图像段，其余是文字与模板</text>
+<path d="M30 382 L30 468" stroke="#8da2b1" stroke-width="2"/>
+<path d="M61 350 L705 350" stroke="#ced9df" stroke-width="1"/>
+<circle cx="30" cy="377" r="18" fill="white"/>
+<text x="30" y="385" font-size="26" font-weight="600" text-anchor="middle" fill="#00649b">⑤</text>
+<text x="60" y="382" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">采样器</text>
+<text x="238" y="382" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">next_token_ids</text>
+<text x="238" y="414" font-size="21" font-weight="400" text-anchor="start" fill="#465d70">每条已读完提示的请求得到首个输出编号</text>
+<path d="M61 436 L705 436" stroke="#ced9df" stroke-width="1"/>
+<circle cx="30" cy="463" r="18" fill="white"/>
+<text x="30" y="471" font-size="26" font-weight="600" text-anchor="middle" fill="#00649b">⑥</text>
+<text x="60" y="468" font-size="22" font-weight="400" text-anchor="start" fill="#465d70">反分词与前端</text>
+<text x="238" y="468" font-size="23" font-weight="600" text-anchor="start" fill="#192d3d">delta.content　→　RED</text>
+<text x="238" y="500" font-size="21" font-weight="400" text-anchor="start" fill="#465d70">按请求编号返回，客户端拼接非空正文</text>
+</g></svg>

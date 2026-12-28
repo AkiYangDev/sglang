@@ -41,6 +41,13 @@ def main():
     assert total == 8
     print(f"AL={total / 3:.2f} accepted_drafts={total - 3}/12")
 
+    # Start the next round with the correction, before its KV has been computed.
+    _, anchor, drafts, predictions = next(cases())
+    _, first, prefix = verify(anchor, drafts, predictions, 222)
+    consumed, output, length = verify(first[-1], (3, 4, 6, 8), (7, 4, 6, 8, 0), prefix)
+    assert (consumed, output, length) == ((5,), (7,), 225)
+    print("round 2 KV inputs", consumed, "new output", output, "length", length)
+
     count = 0
     for inputs, predictions, matches in patterns():
         consumed, output, length = verify(inputs[0], inputs[1:], predictions, 222)

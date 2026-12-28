@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="504" viewBox="0 0 720 504"><title>残差更新中的平方矩阵和均值</title><rect width="720" height="504" fill="white"/><g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#192d3d">
+<text x="20" y="35" font-size="24" font-weight="600" text-anchor="start" fill="#192d3d">拆分执行</text>
+<text x="690" y="35" font-size="21" font-weight="400" text-anchor="end" fill="#465d70">每次更新有 3 个设备任务</text>
+<path d="M20 55 L700 55" stroke="#192d3d" stroke-width="2"/>
+<rect x="353" y="68" width="184" height="42" fill="#fdebe3"/>
+<text x="31" y="98" font-size="22" font-weight="600" text-anchor="start" fill="#192d3d">23　相加、平方</text>
+<text x="295" y="98" font-size="21" font-weight="400" text-anchor="start" fill="#465d70">写出</text>
+<text x="364" y="98" font-size="23" font-weight="400" text-anchor="start" fill="#a93620">残差和平方矩阵</text>
+<path d="M23 118 L695 118" stroke="#ced9df" stroke-width="1"/>
+<text x="31" y="163" font-size="22" font-weight="600" text-anchor="start" fill="#192d3d">24　按行求均值</text>
+<text x="295" y="163" font-size="21" font-weight="400" text-anchor="start" fill="#465d70">写出</text>
+<text x="364" y="163" font-size="23" font-weight="400" text-anchor="start" fill="#192d3d">每行一个均值</text>
+<path d="M23 183 L695 183" stroke="#ced9df" stroke-width="1"/>
+<text x="31" y="228" font-size="22" font-weight="600" text-anchor="start" fill="#192d3d">25　按行缩放</text>
+<text x="295" y="228" font-size="21" font-weight="400" text-anchor="start" fill="#465d70">写出</text>
+<text x="364" y="228" font-size="23" font-weight="400" text-anchor="start" fill="#192d3d">归一化结果</text>
+<path d="M20 256 L700 256" stroke="#192d3d" stroke-width="2"/>
+<text x="26" y="292" font-size="22" font-weight="400" text-anchor="start" fill="#a93620">任务 24 读回整张平方矩阵，任务 25 再读残差和均值。</text>
+<text x="20" y="366" font-size="24" font-weight="600" text-anchor="start" fill="#192d3d">融合执行</text>
+<text x="690" y="366" font-size="21" font-weight="400" text-anchor="end" fill="#465d70">每次更新有 1 个设备任务</text>
+<path d="M20 383 L700 383" stroke="#192d3d" stroke-width="2"/>
+<rect x="21" y="396" width="676" height="52" fill="#e8f3fa"/>
+<text x="35" y="430" font-size="23" font-weight="600" text-anchor="start" fill="#00649b">相加并舍入   →   行内平方、求均值   →   缩放</text>
+<text x="27" y="483" font-size="22" font-weight="400" text-anchor="start" fill="#192d3d">写出残差和归一化结果。平方与均值只在任务内部使用。</text>
+</g></svg>
