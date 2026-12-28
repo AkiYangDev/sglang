@@ -1,103 +1,37 @@
-<svg width="920" height="584" viewBox="0 0 920 584" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>把两张图打包，与把一张图分给四张卡</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#4f5d75"/></marker></defs>
-<rect x="0" y="0" width="920" height="584" rx="0" fill="#f8fafc" stroke="none"/>
-<rect x="30" y="26" width="7" height="61" rx="2" fill="#b63c18" stroke="none"/>
-<text x="53" y="43" font-size="17" font-weight="700" text-anchor="start" fill="#4f5d75">DSV4.1   /   ASCEND      02A      多图与分片</text>
-<text x="51" y="84" font-size="30" font-weight="700" text-anchor="start" fill="#2d3142">把两张图打包，与把一张图分给四张卡</text>
-<text x="34" y="139" font-size="23" font-weight="700" text-anchor="start" fill="#2d3142">两张图打包</text>
-<text x="34" y="177" font-size="21" font-weight="500" text-anchor="start" fill="#265494">一次注意力调用</text>
-<text x="34" y="209" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">分别看各自的 K、V</text>
-<rect x="296" y="119" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="316" y="119" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="336" y="119" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="356" y="119" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="376" y="119" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="396" y="119" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="416" y="119" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="436" y="119" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="296" y="139" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="316" y="139" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="336" y="139" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="356" y="139" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="376" y="139" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="396" y="139" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="416" y="139" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="436" y="139" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="296" y="159" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="316" y="159" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="336" y="159" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="356" y="159" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="376" y="159" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="396" y="159" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="416" y="159" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="436" y="159" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="296" y="179" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="316" y="179" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="336" y="179" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="356" y="179" width="18" height="18" rx="1" fill="#5a89c4" stroke="none"/>
-<rect x="376" y="179" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="396" y="179" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="416" y="179" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="436" y="179" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="296" y="199" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="316" y="199" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="336" y="199" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="356" y="199" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="376" y="199" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="396" y="199" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="416" y="199" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="436" y="199" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="296" y="219" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="316" y="219" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="336" y="219" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="356" y="219" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="376" y="219" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="396" y="219" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="416" y="219" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="436" y="219" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="296" y="239" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="316" y="239" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="336" y="239" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="356" y="239" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="376" y="239" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="396" y="239" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="416" y="239" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="436" y="239" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="296" y="259" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="316" y="259" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="336" y="259" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="356" y="259" width="18" height="18" rx="1" fill="#e1e6ed" stroke="none"/>
-<rect x="376" y="259" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="396" y="259" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="416" y="259" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<rect x="436" y="259" width="18" height="18" rx="1" fill="#44a193" stroke="none"/>
-<text x="498" y="155" font-size="21" font-weight="700" text-anchor="start" fill="#265494">蓝色  A 看 A</text>
-<text x="498" y="198" font-size="21" font-weight="700" text-anchor="start" fill="#11685d">绿色  B 看 B</text>
-<text x="498" y="241" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">灰色  两张图之间不做注意力</text>
-<path d="M34,305 L886,305" fill="none" stroke="#ccd4df" stroke-width="2"/>
-<text x="34" y="354" font-size="23" font-weight="700" text-anchor="start" fill="#2d3142">单图切查询行</text>
-<text x="34" y="396" font-size="21" font-weight="500" text-anchor="start" fill="#265494">共 8,000 行 Q</text>
-<text x="34" y="434" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">每卡负责一段输出</text>
-<text x="34" y="476" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">都要看到完整 K、V</text>
-<rect x="297" y="329" width="162" height="40" rx="6" fill="#e6effb" stroke="none"/>
-<text x="378" y="356" font-size="20" font-weight="700" text-anchor="middle" fill="#265494">卡 0 · 2,016</text>
-<path d="M469,349 L528,349" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="542" y="329" width="337" height="40" rx="6" fill="#edf0f4" stroke="none"/>
-<text x="710" y="356" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">全图的 8,000 个位置</text>
-<rect x="297" y="376" width="162" height="40" rx="6" fill="#def2ed" stroke="none"/>
-<text x="378" y="403" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">卡 1 · 2,016</text>
-<path d="M469,396 L528,396" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="542" y="376" width="337" height="40" rx="6" fill="#edf0f4" stroke="none"/>
-<text x="710" y="403" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">全图的 8,000 个位置</text>
-<rect x="297" y="423" width="162" height="40" rx="6" fill="#e6effb" stroke="none"/>
-<text x="378" y="450" font-size="20" font-weight="700" text-anchor="middle" fill="#265494">卡 2 · 1,984</text>
-<path d="M469,443 L528,443" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="542" y="423" width="337" height="40" rx="6" fill="#edf0f4" stroke="none"/>
-<text x="710" y="450" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">全图的 8,000 个位置</text>
-<rect x="297" y="470" width="162" height="40" rx="6" fill="#def2ed" stroke="none"/>
-<text x="378" y="497" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">卡 3 · 1,984</text>
-<path d="M469,490 L528,490" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="542" y="470" width="337" height="40" rx="6" fill="#edf0f4" stroke="none"/>
-<text x="710" y="497" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">全图的 8,000 个位置</text>
-<path d="M30,524 L890,524" fill="none" stroke="#ccd4df" stroke-width="1.5"/>
-<text x="32" y="562" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">上图是可见范围示意，未分配稠密掩码。下图只画注意力语义，K、V 的取得方式因路径而异。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="518" viewBox="0 0 920 518"><title>每个查询能读哪些位置</title>
+<rect x="0" y="0" width="920" height="518" fill="#fff" stroke="none" stroke-width="1"/>
+<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7L7 0" stroke="#a2afb5" stroke-width="1.5"/></pattern></defs>
+<text x="260" y="43" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="680" font-size="27" fill="#19232b">两张图打包</text>
+<text x="260" y="91" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="21" fill="#515f68">能读取的列  K、V</text>
+<text x="714" y="43" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="680" font-size="27" fill="#19232b">一张图切四份</text>
+<text x="714" y="91" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="21" fill="#515f68">能读取的列  K、V</text>
+<rect x="116" y="120" width="144" height="144" fill="#f8eee6" stroke="#19232b" stroke-width="1.25"/>
+<text x="188" y="201" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="660" font-size="25" fill="#af3025">A 看 A</text>
+<rect x="260" y="120" width="144" height="144" fill="url(#hatch)" stroke="#19232b" stroke-width="1.25"/>
+<rect x="287" y="172" width="90" height="40" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="332" y="200" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#515f68">隔开</text>
+<rect x="116" y="264" width="144" height="144" fill="url(#hatch)" stroke="#19232b" stroke-width="1.25"/>
+<rect x="143" y="316" width="90" height="40" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="188" y="344" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#515f68">隔开</text>
+<rect x="260" y="264" width="144" height="144" fill="#f8eee6" stroke="#19232b" stroke-width="1.25"/>
+<text x="332" y="345" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="660" font-size="25" fill="#af3025">B 看 B</text>
+<text x="73" y="201" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="23" fill="#19232b">Q · A</text>
+<text x="188" y="115" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="19" fill="#515f68">A</text>
+<text x="73" y="345" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="23" fill="#19232b">Q · B</text>
+<text x="332" y="115" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="19" fill="#515f68">B</text>
+<rect x="570" y="120.0" width="288" height="72.576" fill="#f8eee6" stroke="#19232b" stroke-width="1.3"/>
+<text x="514" y="163.0" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="21" fill="#515f68">rank 0</text>
+<text x="714" y="164.0" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="570" font-size="24" fill="#19232b">2,016 行查询</text>
+<rect x="570" y="192.576" width="288" height="72.576" fill="#fff" stroke="#19232b" stroke-width="1.3"/>
+<text x="514" y="235.576" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="21" fill="#515f68">rank 1</text>
+<text x="714" y="236.576" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="570" font-size="24" fill="#19232b">2,016 行查询</text>
+<rect x="570" y="265.152" width="288" height="71.424" fill="#f8eee6" stroke="#19232b" stroke-width="1.3"/>
+<text x="514" y="308.152" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="21" fill="#515f68">rank 2</text>
+<text x="714" y="309.152" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="570" font-size="24" fill="#19232b">1,984 行查询</text>
+<rect x="570" y="336.576" width="288" height="71.424" fill="#fff" stroke="#19232b" stroke-width="1.3"/>
+<text x="514" y="379.576" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="21" fill="#515f68">rank 3</text>
+<text x="714" y="380.576" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="570" font-size="24" fill="#19232b">1,984 行查询</text>
+<text x="260" y="455" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="23" fill="#19232b">每张图各有 1,564 行</text>
+<text x="714" y="455" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#19232b">每一份都能看全图 8,000 列</text>
+<text x="460" y="498" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="21" fill="#515f68">纵轴是需要求结果的位置，横轴是每个位置可以参考的范围。</text>
 </svg>

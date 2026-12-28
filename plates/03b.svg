@@ -1,79 +1,19 @@
-<svg width="920" height="558" viewBox="0 0 920 558" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>横图和竖图能共用执行图，位置表要跟着换</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#4f5d75"/></marker></defs>
-<rect x="0" y="0" width="920" height="558" rx="0" fill="#f8fafc" stroke="none"/>
-<rect x="30" y="26" width="7" height="61" rx="2" fill="#b63c18" stroke="none"/>
-<text x="53" y="43" font-size="17" font-weight="700" text-anchor="start" fill="#4f5d75">DSV4.1   /   ASCEND      03B      静态缓冲区</text>
-<text x="51" y="84" font-size="30" font-weight="700" text-anchor="start" fill="#2d3142">横图和竖图能共用执行图，位置表要跟着换</text>
-<rect x="52" y="152" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="76" y="152" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="100" y="152" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="124" y="152" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="148" y="152" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="172" y="152" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="52" y="176" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<rect x="76" y="176" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<rect x="100" y="176" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<rect x="124" y="176" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<rect x="148" y="176" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<rect x="172" y="176" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<rect x="52" y="200" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="76" y="200" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="100" y="200" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="124" y="200" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="148" y="200" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="172" y="200" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="52" y="224" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<rect x="76" y="224" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<rect x="100" y="224" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<rect x="124" y="224" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<rect x="148" y="224" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<rect x="172" y="224" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<text x="124" y="299" font-size="20" font-weight="700" text-anchor="middle" fill="#265494">图 A · 横</text>
-<path d="M212,203 L265,203" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="278" y="158" width="220" height="88" rx="10" fill="#e6effb" stroke="none"/>
-<text x="388.0" y="192" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">34 × 46 网格</text>
-<text x="388.0" y="224" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">写入新输入和位置表</text>
-<path d="M508,203 L551,203" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="76" y="314" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="100" y="314" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="124" y="314" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="148" y="314" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="76" y="338" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<rect x="100" y="338" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<rect x="124" y="338" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<rect x="148" y="338" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<rect x="76" y="362" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="100" y="362" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="124" y="362" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="148" y="362" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="76" y="386" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<rect x="100" y="386" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<rect x="124" y="386" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<rect x="148" y="386" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<rect x="76" y="410" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="100" y="410" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="124" y="410" width="22" height="22" rx="1" fill="#97bce5" stroke="none"/>
-<rect x="148" y="410" width="22" height="22" rx="1" fill="#b9d7ef" stroke="none"/>
-<rect x="76" y="434" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<rect x="100" y="434" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<rect x="124" y="434" width="22" height="22" rx="1" fill="#547eb7" stroke="none"/>
-<rect x="148" y="434" width="22" height="22" rx="1" fill="#356198" stroke="none"/>
-<text x="124" y="485" font-size="20" font-weight="700" text-anchor="middle" fill="#265494">图 B · 竖</text>
-<path d="M212,389 L265,389" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="278" y="344" width="220" height="88" rx="10" fill="#e6effb" stroke="none"/>
-<text x="388.0" y="378" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">46 × 34 网格</text>
-<text x="388.0" y="410" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">写入新输入和位置表</text>
-<path d="M508,389 L551,389" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="563" y="138" width="310" height="320" rx="10" fill="#def2ed" stroke="none"/>
-<text x="718" y="180" font-size="24" font-weight="700" text-anchor="middle" fill="#11685d">同一个本地执行图</text>
-<text x="718" y="224" font-size="21" font-weight="500" text-anchor="middle" fill="#2d3142">序列长度均为 1,564</text>
-<rect x="589" y="249" width="258" height="39" rx="5" fill="#ffffff" stroke="none"/>
-<text x="718" y="276" font-size="19" font-weight="600" text-anchor="middle" fill="#11685d">固定输入地址</text>
-<rect x="589" y="296" width="258" height="39" rx="5" fill="#ffffff" stroke="none"/>
-<text x="718" y="323" font-size="19" font-weight="600" text-anchor="middle" fill="#11685d">更新 cos / sin</text>
-<rect x="589" y="343" width="258" height="39" rx="5" fill="#ffffff" stroke="none"/>
-<text x="718" y="370" font-size="19" font-weight="600" text-anchor="middle" fill="#11685d">执行视觉块</text>
-<rect x="589" y="390" width="258" height="39" rx="5" fill="#ffffff" stroke="none"/>
-<text x="718" y="417" font-size="19" font-weight="600" text-anchor="middle" fill="#11685d">复制结果，独立保存</text>
-<path d="M30,498 L890,498" fill="none" stroke="#ccd4df" stroke-width="1.5"/>
-<text x="32" y="536" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">仅示意方向切换。还需设备、数据类型、形状、流和每张图的长度序列相同。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="540" viewBox="0 0 920 540"><title>下标 34 在横图和竖图的坐标不同</title>
+<rect x="0" y="0" width="920" height="540" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="241.20000000000002" y="43" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="680" font-size="27" fill="#19232b">34 行 × 46 列</text>
+<path d="M48.0 132v285.6M56.4 132v285.6M64.8 132v285.6M73.2 132v285.6M81.6 132v285.6M90.0 132v285.6M98.4 132v285.6M106.80000000000001 132v285.6M115.2 132v285.6M123.60000000000001 132v285.6M132.0 132v285.6M140.4 132v285.6M148.8 132v285.6M157.2 132v285.6M165.60000000000002 132v285.6M174.0 132v285.6M182.4 132v285.6M190.8 132v285.6M199.20000000000002 132v285.6M207.6 132v285.6M216.0 132v285.6M224.4 132v285.6M232.8 132v285.6M241.20000000000002 132v285.6M249.60000000000002 132v285.6M258.0 132v285.6M266.4 132v285.6M274.8 132v285.6M283.20000000000005 132v285.6M291.6 132v285.6M300.0 132v285.6M308.40000000000003 132v285.6M316.8 132v285.6M325.2 132v285.6M333.6 132v285.6M342.0 132v285.6M350.40000000000003 132v285.6M358.8 132v285.6M367.2 132v285.6M375.6 132v285.6M384.0 132v285.6M392.40000000000003 132v285.6M400.8 132v285.6M409.2 132v285.6M417.6 132v285.6M426.0 132v285.6M434.40000000000003 132v285.6M48 132.0h386.40000000000003M48 140.4h386.40000000000003M48 148.8h386.40000000000003M48 157.2h386.40000000000003M48 165.6h386.40000000000003M48 174.0h386.40000000000003M48 182.4h386.40000000000003M48 190.8h386.40000000000003M48 199.2h386.40000000000003M48 207.60000000000002h386.40000000000003M48 216.0h386.40000000000003M48 224.4h386.40000000000003M48 232.8h386.40000000000003M48 241.2h386.40000000000003M48 249.60000000000002h386.40000000000003M48 258.0h386.40000000000003M48 266.4h386.40000000000003M48 274.8h386.40000000000003M48 283.20000000000005h386.40000000000003M48 291.6h386.40000000000003M48 300.0h386.40000000000003M48 308.4h386.40000000000003M48 316.8h386.40000000000003M48 325.20000000000005h386.40000000000003M48 333.6h386.40000000000003M48 342.0h386.40000000000003M48 350.4h386.40000000000003M48 358.8h386.40000000000003M48 367.20000000000005h386.40000000000003M48 375.6h386.40000000000003M48 384.0h386.40000000000003M48 392.40000000000003h386.40000000000003M48 400.8h386.40000000000003M48 409.2h386.40000000000003M48 417.6h386.40000000000003" stroke="#a5b0b6" stroke-width="0.7" fill="none" stroke-dasharray="none"/>
+<rect x="333.6" y="132.0" width="8.4" height="8.4" fill="#af3025" stroke="#af3025" stroke-width="2"/>
+<path d="M337.8,93L337.8,126.0" stroke="#af3025" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M342.3855788267213,116.00137675357627L337.8,126.0L333.2144211732787,116.00137675357627Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<text x="333.6" y="84" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="26" fill="#af3025">(0, 34)</text>
+<text x="241.20000000000002" y="465" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#515f68">第一行还能继续往右排</text>
+<text x="241.20000000000002" y="504" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#19232b">下标 0 到 45 都在第 0 行</text>
+<text x="683.95" y="43" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="680" font-size="27" fill="#19232b">46 行 × 34 列</text>
+<path d="M559.0 132v338.09999999999997M566.35 132v338.09999999999997M573.7 132v338.09999999999997M581.05 132v338.09999999999997M588.4 132v338.09999999999997M595.75 132v338.09999999999997M603.1 132v338.09999999999997M610.45 132v338.09999999999997M617.8 132v338.09999999999997M625.15 132v338.09999999999997M632.5 132v338.09999999999997M639.85 132v338.09999999999997M647.2 132v338.09999999999997M654.55 132v338.09999999999997M661.9 132v338.09999999999997M669.25 132v338.09999999999997M676.6 132v338.09999999999997M683.95 132v338.09999999999997M691.3 132v338.09999999999997M698.65 132v338.09999999999997M706.0 132v338.09999999999997M713.35 132v338.09999999999997M720.7 132v338.09999999999997M728.05 132v338.09999999999997M735.4 132v338.09999999999997M742.75 132v338.09999999999997M750.1 132v338.09999999999997M757.45 132v338.09999999999997M764.8 132v338.09999999999997M772.15 132v338.09999999999997M779.5 132v338.09999999999997M786.85 132v338.09999999999997M794.2 132v338.09999999999997M801.55 132v338.09999999999997M808.9 132v338.09999999999997M559 132.0h249.89999999999998M559 139.35h249.89999999999998M559 146.7h249.89999999999998M559 154.05h249.89999999999998M559 161.4h249.89999999999998M559 168.75h249.89999999999998M559 176.1h249.89999999999998M559 183.45h249.89999999999998M559 190.8h249.89999999999998M559 198.14999999999998h249.89999999999998M559 205.5h249.89999999999998M559 212.85h249.89999999999998M559 220.2h249.89999999999998M559 227.55h249.89999999999998M559 234.89999999999998h249.89999999999998M559 242.25h249.89999999999998M559 249.6h249.89999999999998M559 256.95h249.89999999999998M559 264.29999999999995h249.89999999999998M559 271.65h249.89999999999998M559 279.0h249.89999999999998M559 286.35h249.89999999999998M559 293.7h249.89999999999998M559 301.04999999999995h249.89999999999998M559 308.4h249.89999999999998M559 315.75h249.89999999999998M559 323.1h249.89999999999998M559 330.45h249.89999999999998M559 337.79999999999995h249.89999999999998M559 345.15h249.89999999999998M559 352.5h249.89999999999998M559 359.85h249.89999999999998M559 367.2h249.89999999999998M559 374.54999999999995h249.89999999999998M559 381.9h249.89999999999998M559 389.25h249.89999999999998M559 396.59999999999997h249.89999999999998M559 403.95h249.89999999999998M559 411.3h249.89999999999998M559 418.65h249.89999999999998M559 426.0h249.89999999999998M559 433.34999999999997h249.89999999999998M559 440.7h249.89999999999998M559 448.05h249.89999999999998M559 455.4h249.89999999999998M559 462.75h249.89999999999998M559 470.09999999999997h249.89999999999998" stroke="#a5b0b6" stroke-width="0.7" fill="none" stroke-dasharray="none"/>
+<rect x="559.0" y="139.35" width="7.35" height="7.35" fill="#af3025" stroke="#af3025" stroke-width="2"/>
+<path d="M521.0 95V142.95" stroke="#af3025" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M521.0,142.95L555.0,142.95" stroke="#af3025" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M545.0013767535762,138.36442117327866L555.0,142.95L545.0013767535762,147.53557882672132Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<text x="554.0" y="84" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="26" fill="#af3025">(1, 0)</text>
+<text x="683.95" y="504" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#19232b">第 0 行到下标 33 就排满了</text>
 </svg>

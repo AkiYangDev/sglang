@@ -1,31 +1,122 @@
-<svg width="920" height="525" viewBox="0 0 920 525" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>一次读出投影，分头处理 Q、K 和 V</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#4f5d75"/></marker></defs>
-<rect x="0" y="0" width="920" height="525" rx="0" fill="#f8fafc" stroke="none"/>
-<rect x="30" y="26" width="7" height="61" rx="2" fill="#b63c18" stroke="none"/>
-<text x="53" y="43" font-size="17" font-weight="700" text-anchor="start" fill="#4f5d75">DSV4.1   /   ASCEND      04A      视觉算子</text>
-<text x="51" y="84" font-size="30" font-weight="700" text-anchor="start" fill="#2d3142">一次读出投影，分头处理 Q、K 和 V</text>
-<text x="39" y="137" font-size="21" font-weight="500" text-anchor="start" fill="#4f5d75">单个位置投影后的连续内存</text>
-<rect x="39" y="157" width="277" height="61" rx="7" fill="#e6effb" stroke="none"/>
-<text x="177" y="196" font-size="24" font-weight="700" text-anchor="middle" fill="#265494">Q  ·  1,024</text>
-<path d="M177,228 L177,266" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="39" y="276" width="277" height="88" rx="10" fill="#e6effb" stroke="none"/>
-<text x="177.5" y="310" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">每个头分成两半</text>
-<text x="177.5" y="342" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">左 32 维  |  右 32 维</text>
-<text x="177" y="402" font-size="20" font-weight="600" text-anchor="middle" fill="#265494">用该位置的角度旋转</text>
-<rect x="320" y="157" width="277" height="61" rx="7" fill="#def2ed" stroke="none"/>
-<text x="458" y="196" font-size="24" font-weight="700" text-anchor="middle" fill="#11685d">K  ·  1,024</text>
-<path d="M458,228 L458,266" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="320" y="276" width="277" height="88" rx="10" fill="#def2ed" stroke="none"/>
-<text x="458.5" y="310" font-size="23" font-weight="700" text-anchor="middle" fill="#11685d">每个头分成两半</text>
-<text x="458.5" y="342" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">左 32 维  |  右 32 维</text>
-<text x="458" y="402" font-size="20" font-weight="600" text-anchor="middle" fill="#11685d">用该位置的角度旋转</text>
-<rect x="601" y="157" width="277" height="61" rx="7" fill="#edf0f4" stroke="none"/>
-<text x="739" y="196" font-size="24" font-weight="700" text-anchor="middle" fill="#4f5d75">V  ·  1,024</text>
-<path d="M739,228 L739,266" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="601" y="276" width="277" height="88" rx="10" fill="#edf0f4" stroke="none"/>
-<text x="739.5" y="310" font-size="23" font-weight="700" text-anchor="middle" fill="#4f5d75">保留原值</text>
-<text x="739.5" y="342" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">每个头 64 维</text>
-<text x="739" y="402" font-size="20" font-weight="600" text-anchor="middle" fill="#4f5d75">直接写入目标缓冲区</text>
-<text x="460" y="449" font-size="21" font-weight="500" text-anchor="middle" fill="#2d3142">示例每个位置有 16 个头，每头 64 维，三个输出各占 1,024 个元素</text>
-<path d="M30,465 L890,465" fill="none" stroke="#ccd4df" stroke-width="1.5"/>
-<text x="32" y="503" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">KV 模式只提供 K 和 V，此时只旋转 K。图示的通道数取自 1214 的完整投影。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="584" viewBox="0 0 920 584"><title>从一行 QKV 到一个旋转对</title>
+<rect x="0" y="0" width="920" height="584" fill="#fff" stroke="none" stroke-width="1"/>
+<rect x="40" y="53" width="280" height="60" fill="#f8eee6" stroke="#19232b" stroke-width="1.3"/>
+<text x="180" y="92" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="610" font-size="26" fill="#19232b">Q    1,024</text>
+<path d="M40.0,115L40.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M57.5,115L57.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M75.0,115L75.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M92.5,115L92.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M110.0,115L110.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M127.5,115L127.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M145.0,115L145.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M162.5,115L162.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M180.0,115L180.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M197.5,115L197.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M215.0,115L215.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M232.5,115L232.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M250.0,115L250.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M267.5,115L267.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M285.0,115L285.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M302.5,115L302.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M320.0,115L320.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M40,131L320,131" stroke="#515f68" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="180" y="164" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#515f68">16 个头，每头 64 维</text>
+<rect x="320" y="53" width="280" height="60" fill="#f8eee6" stroke="#19232b" stroke-width="1.3"/>
+<text x="460" y="92" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="610" font-size="26" fill="#19232b">K    1,024</text>
+<path d="M320.0,115L320.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M337.5,115L337.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M355.0,115L355.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M372.5,115L372.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M390.0,115L390.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M407.5,115L407.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M425.0,115L425.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M442.5,115L442.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M460.0,115L460.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M477.5,115L477.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M495.0,115L495.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M512.5,115L512.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M530.0,115L530.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M547.5,115L547.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M565.0,115L565.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M582.5,115L582.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M600.0,115L600.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M320,131L600,131" stroke="#515f68" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="460" y="164" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#515f68">16 个头，每头 64 维</text>
+<rect x="600" y="53" width="280" height="60" fill="#e7eced" stroke="#19232b" stroke-width="1.3"/>
+<text x="740" y="92" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="610" font-size="26" fill="#19232b">V    1,024</text>
+<path d="M600.0,115L600.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M617.5,115L617.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M635.0,115L635.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M652.5,115L652.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M670.0,115L670.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M687.5,115L687.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M705.0,115L705.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M722.5,115L722.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M740.0,115L740.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M757.5,115L757.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M775.0,115L775.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M792.5,115L792.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M810.0,115L810.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M827.5,115L827.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M845.0,115L845.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M862.5,115L862.5,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M880.0,115L880.0,131" stroke="#515f68" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M600,131L880,131" stroke="#515f68" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="740" y="164" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#515f68">V 按原值写出</text>
+<text x="460" y="32" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#515f68">投影输出的一行，共 3,072 个数</text>
+<rect x="40" y="114" width="17.5" height="17" fill="#af3025" stroke="none" stroke-width="1"/>
+<path d="M48 131v71H385" stroke="#af3025" stroke-width="1.8" fill="none" stroke-dasharray="none"/>
+<text x="67" y="233" font-family="Noto Serif SC, SimSun, serif" text-anchor="start" font-weight="620" font-size="25" fill="#19232b">放大 Q 的一个头</text>
+<text x="227" y="289" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#515f68">左半区</text>
+<text x="227" y="427" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#515f68">右半区</text>
+<text x="73" y="334" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="27" fill="#af3025">0</text>
+<text x="73" y="393" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="27" fill="#af3025">32</text>
+<path d="M73,345L73,366" stroke="#af3025" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="149" y="334" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">1</text>
+<text x="149" y="393" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">33</text>
+<path d="M149,345L149,366" stroke="#a5afb3" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="226" y="334" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">2</text>
+<text x="226" y="393" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">34</text>
+<path d="M226,345L226,366" stroke="#a5afb3" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="303" y="334" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">…</text>
+<text x="303" y="393" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">…</text>
+<text x="379" y="334" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">31</text>
+<text x="379" y="393" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="27" fill="#19232b">63</text>
+<path d="M379,345L379,366" stroke="#a5afb3" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<rect x="45" y="303" width="56" height="99" fill="none" stroke="#af3025" stroke-width="1.7"/>
+<text x="229" y="484" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="23" fill="#19232b">下标 0 和 32 配成一对</text>
+<text x="229" y="526" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="23" fill="#515f68">取值 (3, 4)，旋转 90°</text>
+<path d="M491,437L491,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M528,437L528,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M565,437L565,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M602,437L602,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M639,437L639,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M676,437L676,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M713,437L713,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M750,437L750,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M787,437L787,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M824,437L824,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M861,437L861,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M491,437L861,437" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M491,400L861,400" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M491,363L861,363" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M491,326L861,326" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M491,289L861,289" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M491,252L861,252" stroke="#e7eced" stroke-width="1.4" fill="none" stroke-dasharray="none"/>
+<path d="M483,437L884,437" stroke="#515f68" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<path d="M874.0013767535762,432.4144211732787L884,437L874.0013767535762,441.5855788267213Z" stroke="#515f68" stroke-width="1" fill="#515f68" stroke-dasharray="none"/>
+<path d="M676,451L676,217" stroke="#515f68" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<path d="M671.4144211732787,226.99862324642373L676,217L680.5855788267213,226.99862324642373Z" stroke="#515f68" stroke-width="1" fill="#515f68" stroke-dasharray="none"/>
+<path d="M676,437L787,289" stroke="#19232b" stroke-width="2.8" fill="none" stroke-dasharray="none"/>
+<path d="M777.3323629907687,294.24755130110617L787,289L784.6692891135228,299.7502458931718Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<path d="M676,437L528,326" stroke="#af3025" stroke-width="2.8" fill="none" stroke-dasharray="none"/>
+<path d="M533.2475513011062,335.66763700923127L528,326L538.7502458931717,328.33071088647716Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<text x="809" y="270" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">(3, 4)</text>
+<text x="547" y="303" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="25" fill="#af3025">(−4, 3)</text>
+<path d="M720 378 A74 74 0 0 0 617 393" stroke="#515f68" stroke-width="1.8" fill="none" stroke-dasharray="none"/>
+<path d="M616 394l2 -10l8 6Z" stroke="#515f68" stroke-width="1" fill="#515f68" stroke-dasharray="none"/>
+<rect x="645" y="323" width="62" height="32" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="676" y="347" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="22" fill="#19232b">90°</text>
+<text x="685" y="492" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="23" fill="#19232b">旋转前后，长度都是 5</text>
+<text x="685" y="530" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#515f68">K 也按相同方式配对</text>
 </svg>

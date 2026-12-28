@@ -1,53 +1,78 @@
-<svg width="920" height="548" viewBox="0 0 920 548" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>同一张图、相同尺寸、相同前缀，能复用的内容不同</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#4f5d75"/></marker></defs>
-<rect x="0" y="0" width="920" height="548" rx="0" fill="#f8fafc" stroke="none"/>
-<rect x="30" y="26" width="7" height="61" rx="2" fill="#b63c18" stroke="none"/>
-<text x="53" y="43" font-size="17" font-weight="700" text-anchor="start" fill="#4f5d75">DSV4.1   /   ASCEND      00B      概念入门</text>
-<text x="51" y="84" font-size="30" font-weight="700" text-anchor="start" fill="#2d3142">同一张图、相同尺寸、相同前缀，能复用的内容不同</text>
-<rect x="39" y="120" width="168" height="112" rx="8" fill="#dce9f6" stroke="none"/>
-<rect x="39" y="197" width="168" height="35" rx="3" fill="#becad6" stroke="none"/>
-<rect x="58" y="175" width="130" height="29" rx="10" fill="#ce4b27" stroke="none"/>
-<rect x="85" y="152" width="74" height="40" rx="10" fill="#ce4b27" stroke="none"/>
-<rect x="94" y="158" width="25" height="17" rx="3" fill="#ffffff" stroke="none"/>
-<rect x="125" y="158" width="25" height="17" rx="3" fill="#ffffff" stroke="none"/>
-<rect x="69" y="190" width="26" height="26" rx="13" fill="#2d3142" stroke="none"/>
-<rect x="76" y="197" width="12" height="12" rx="6" fill="#ffffff" stroke="none"/>
-<rect x="150" y="190" width="26" height="26" rx="13" fill="#2d3142" stroke="none"/>
-<rect x="157" y="197" width="12" height="12" rx="6" fill="#ffffff" stroke="none"/>
-<rect x="375" y="120" width="168" height="112" rx="8" fill="#dce9f6" stroke="none"/>
-<rect x="375" y="197" width="168" height="35" rx="3" fill="#becad6" stroke="none"/>
-<rect x="394" y="175" width="130" height="29" rx="10" fill="#ce4b27" stroke="none"/>
-<rect x="421" y="152" width="74" height="40" rx="10" fill="#ce4b27" stroke="none"/>
-<rect x="430" y="158" width="25" height="17" rx="3" fill="#ffffff" stroke="none"/>
-<rect x="461" y="158" width="25" height="17" rx="3" fill="#ffffff" stroke="none"/>
-<rect x="405" y="190" width="26" height="26" rx="13" fill="#2d3142" stroke="none"/>
-<rect x="412" y="197" width="12" height="12" rx="6" fill="#ffffff" stroke="none"/>
-<rect x="486" y="190" width="26" height="26" rx="13" fill="#2d3142" stroke="none"/>
-<rect x="493" y="197" width="12" height="12" rx="6" fill="#ffffff" stroke="none"/>
-<rect x="712" y="120" width="168" height="112" rx="8" fill="#dce9f6" stroke="none"/>
-<rect x="712" y="197" width="168" height="35" rx="3" fill="#becad6" stroke="none"/>
-<rect x="731" y="175" width="130" height="29" rx="10" fill="#2963a5" stroke="none"/>
-<rect x="758" y="152" width="74" height="40" rx="10" fill="#2963a5" stroke="none"/>
-<rect x="767" y="158" width="25" height="17" rx="3" fill="#ffffff" stroke="none"/>
-<rect x="798" y="158" width="25" height="17" rx="3" fill="#ffffff" stroke="none"/>
-<rect x="742" y="190" width="26" height="26" rx="13" fill="#2d3142" stroke="none"/>
-<rect x="749" y="197" width="12" height="12" rx="6" fill="#ffffff" stroke="none"/>
-<rect x="823" y="190" width="26" height="26" rx="13" fill="#2d3142" stroke="none"/>
-<rect x="830" y="197" width="12" height="12" rx="6" fill="#ffffff" stroke="none"/>
-<text x="123" y="262" font-size="21" font-weight="700" text-anchor="middle" fill="#2d3142">A · 红车</text>
-<text x="459" y="262" font-size="21" font-weight="700" text-anchor="middle" fill="#2d3142">A · 原图再问</text>
-<text x="796" y="262" font-size="21" font-weight="700" text-anchor="middle" fill="#2d3142">B · 同尺寸蓝车</text>
-<rect x="34" y="285" width="850" height="56" rx="7" fill="#def2ed" stroke="none"/>
-<text x="50" y="321" font-size="21" font-weight="700" text-anchor="start" fill="#11685d">图像向量</text>
-<text x="200" y="321" font-size="20" font-weight="500" text-anchor="start" fill="#2d3142">已算出的图像内容</text>
-<text x="476" y="321" font-size="19" font-weight="500" text-anchor="start" fill="#11685d">A 再用可查缓存，B 必须重新读图</text>
-<rect x="34" y="350" width="850" height="56" rx="7" fill="#e6effb" stroke="none"/>
-<text x="50" y="386" font-size="21" font-weight="700" text-anchor="start" fill="#265494">执行图</text>
-<text x="200" y="386" font-size="20" font-weight="500" text-anchor="start" fill="#2d3142">算子的执行安排</text>
-<text x="476" y="386" font-size="19" font-weight="500" text-anchor="start" fill="#265494">A 与 B 布局兼容时，可共用执行图</text>
-<rect x="34" y="415" width="850" height="56" rx="7" fill="#fbeae3" stroke="none"/>
-<text x="50" y="451" font-size="21" font-weight="700" text-anchor="start" fill="#b63c18">前缀 KV</text>
-<text x="200" y="451" font-size="20" font-weight="500" text-anchor="start" fill="#2d3142">语言模型的中间结果</text>
-<text x="476" y="451" font-size="19" font-weight="500" text-anchor="start" fill="#b63c18">从开头连续匹配到哪里，就复用到哪里</text>
-<path d="M30,488 L890,488" fill="none" stroke="#ccd4df" stroke-width="1.5"/>
-<text x="32" y="526" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">这里只比较复用条件。实际命中还取决于缓存是否启用、条目是否仍在，以及上下文。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="519" viewBox="0 0 920 519"><title>换提问与换图片对连续前缀的影响</title>
+<rect x="0" y="0" width="920" height="519" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="32" y="135" font-family="Noto Serif SC, SimSun, serif" text-anchor="start" font-weight="630" font-size="25" fill="#19232b">原请求</text>
+<path d="M171,164L864,164" stroke="#a5afb3" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M171,84L171,164" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M333,84L333,164" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M554,84L554,164" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M700,84L700,164" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M864,84L864,164" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="251" y="134" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="24" fill="#19232b">开头</text>
+<g transform="translate(358,92) scale(0.72)">
+<path d="M5 67 L8 42 Q9 36 21 36 L40 33 L67 10 Q78 3 98 3 H126 Q136 4 144 10 L177 34 Q214 37 221 48 L227 66 L223 72 H5 Z" stroke="#19232b" stroke-width="2" fill="#af3025" stroke-dasharray="none"/>
+<path d="M51 33L74 12 Q77 10 88 10 H99 V33Z M108 10H126 Q132 10 137 15 L163 33H108Z" stroke="#19232b" stroke-width="1.5" fill="#f5f6f6" stroke-dasharray="none"/>
+<path d="M103 36V65 M78 42H91 M115 42H128 M7 54H18 M204 45H218" stroke="#19232b" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<circle cx="46" cy="69" r="19" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="46" cy="69" r="10" fill="#fff" stroke="none" stroke-width="1"/>
+<circle cx="46" cy="69" r="5" fill="#515f68" stroke="none" stroke-width="1"/>
+<circle cx="181" cy="69" r="19" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="181" cy="69" r="10" fill="#fff" stroke="none" stroke-width="1"/>
+<circle cx="181" cy="69" r="5" fill="#515f68" stroke="none" stroke-width="1"/>
+</g>
+<text x="627" y="134" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="25" fill="#19232b">车的</text>
+<text x="782" y="134" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="25" fill="#19232b">颜色？</text>
+<text x="32" y="262" font-family="Noto Serif SC, SimSun, serif" text-anchor="start" font-weight="630" font-size="25" fill="#19232b">改问题</text>
+<path d="M171,291L864,291" stroke="#a5afb3" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M171,211L171,291" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M333,211L333,291" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M554,211L554,291" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M700,211L700,291" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M864,211L864,291" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="251" y="261" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="24" fill="#19232b">开头</text>
+<g transform="translate(358,219) scale(0.72)">
+<path d="M5 67 L8 42 Q9 36 21 36 L40 33 L67 10 Q78 3 98 3 H126 Q136 4 144 10 L177 34 Q214 37 221 48 L227 66 L223 72 H5 Z" stroke="#19232b" stroke-width="2" fill="#af3025" stroke-dasharray="none"/>
+<path d="M51 33L74 12 Q77 10 88 10 H99 V33Z M108 10H126 Q132 10 137 15 L163 33H108Z" stroke="#19232b" stroke-width="1.5" fill="#f5f6f6" stroke-dasharray="none"/>
+<path d="M103 36V65 M78 42H91 M115 42H128 M7 54H18 M204 45H218" stroke="#19232b" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<circle cx="46" cy="69" r="19" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="46" cy="69" r="10" fill="#fff" stroke="none" stroke-width="1"/>
+<circle cx="46" cy="69" r="5" fill="#515f68" stroke="none" stroke-width="1"/>
+<circle cx="181" cy="69" r="19" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="181" cy="69" r="10" fill="#fff" stroke="none" stroke-width="1"/>
+<circle cx="181" cy="69" r="5" fill="#515f68" stroke="none" stroke-width="1"/>
+</g>
+<text x="627" y="261" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="25" fill="#19232b">车的</text>
+<text x="782" y="261" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="25" fill="#af3025">车型？</text>
+<path d="M171,291L700,291" stroke="#af3025" stroke-width="4" fill="none" stroke-dasharray="none"/>
+<path d="M700,207L700,297" stroke="#af3025" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+<circle cx="700" cy="291" r="5" fill="#af3025" stroke="none" stroke-width="1"/>
+<text x="435.5" y="326" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="570" font-size="21" fill="#af3025">相同前缀</text>
+<text x="32" y="389" font-family="Noto Serif SC, SimSun, serif" text-anchor="start" font-weight="630" font-size="25" fill="#19232b">换图片</text>
+<path d="M171,418L864,418" stroke="#a5afb3" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M171,338L171,418" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M333,338L333,418" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M554,338L554,418" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M700,338L700,418" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<path d="M864,338L864,418" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<text x="251" y="388" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="24" fill="#19232b">开头</text>
+<g transform="translate(358,346) scale(0.72)">
+<path d="M5 67 L8 42 Q9 36 21 36 L40 33 L67 10 Q78 3 98 3 H126 Q136 4 144 10 L177 34 Q214 37 221 48 L227 66 L223 72 H5 Z" stroke="#19232b" stroke-width="2" fill="#22577c" stroke-dasharray="none"/>
+<path d="M51 33L74 12 Q77 10 88 10 H99 V33Z M108 10H126 Q132 10 137 15 L163 33H108Z" stroke="#19232b" stroke-width="1.5" fill="#f5f6f6" stroke-dasharray="none"/>
+<path d="M103 36V65 M78 42H91 M115 42H128 M7 54H18 M204 45H218" stroke="#19232b" stroke-width="1.5" fill="none" stroke-dasharray="none"/>
+<circle cx="46" cy="69" r="19" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="46" cy="69" r="10" fill="#fff" stroke="none" stroke-width="1"/>
+<circle cx="46" cy="69" r="5" fill="#515f68" stroke="none" stroke-width="1"/>
+<circle cx="181" cy="69" r="19" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="181" cy="69" r="10" fill="#fff" stroke="none" stroke-width="1"/>
+<circle cx="181" cy="69" r="5" fill="#515f68" stroke="none" stroke-width="1"/>
+</g>
+<text x="627" y="388" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="25" fill="#19232b">车的</text>
+<text x="782" y="388" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="25" fill="#19232b">颜色？</text>
+<path d="M171,418L333,418" stroke="#af3025" stroke-width="4" fill="none" stroke-dasharray="none"/>
+<path d="M333,334L333,424" stroke="#af3025" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+<circle cx="333" cy="418" r="5" fill="#af3025" stroke="none" stroke-width="1"/>
+<text x="252.0" y="453" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="570" font-size="21" fill="#af3025">相同前缀</text>
+<text x="251" y="49" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="680" font-size="25" fill="#19232b">模板</text>
+<text x="443" y="49" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="680" font-size="25" fill="#19232b">图像段</text>
+<text x="712" y="49" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="680" font-size="25" fill="#19232b">提问</text>
+<text x="460" y="496" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="22" fill="#515f68">红线标出从头连续相同的部分。实际能复用多少，还要看缓存。</text>
 </svg>

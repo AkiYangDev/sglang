@@ -1,39 +1,48 @@
-<svg width="920" height="554" viewBox="0 0 920 554" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>卡 0 全命中时，也要让同组的卡知道</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#4f5d75"/></marker></defs>
-<rect x="0" y="0" width="920" height="554" rx="0" fill="#f8fafc" stroke="none"/>
-<rect x="30" y="26" width="7" height="61" rx="2" fill="#b63c18" stroke="none"/>
-<text x="53" y="43" font-size="17" font-weight="700" text-anchor="start" fill="#4f5d75">DSV4.1   /   ASCEND      02B      计划协商</text>
-<text x="51" y="84" font-size="30" font-weight="700" text-anchor="start" fill="#2d3142">卡 0 全命中时，也要让同组的卡知道</text>
-<rect x="39" y="117" width="194" height="88" rx="10" fill="#e6effb" stroke="none"/>
-<text x="136.0" y="151" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">卡 0</text>
-<text x="136.0" y="183" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">无缺图</text>
-<path d="M136,211 L136,253" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="253" y="117" width="194" height="88" rx="10" fill="#e6effb" stroke="none"/>
-<text x="350.0" y="151" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">卡 1</text>
-<text x="350.0" y="183" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">缺 B</text>
-<path d="M350,211 L350,253" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="467" y="117" width="194" height="88" rx="10" fill="#e6effb" stroke="none"/>
-<text x="564.0" y="151" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">卡 2</text>
-<text x="564.0" y="183" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">缺 A、B</text>
-<path d="M564,211 L564,253" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="681" y="117" width="194" height="88" rx="10" fill="#e6effb" stroke="none"/>
-<text x="778.0" y="151" font-size="23" font-weight="700" text-anchor="middle" fill="#265494">卡 3</text>
-<text x="778.0" y="183" font-size="19" font-weight="500" text-anchor="middle" fill="#2d3142">缺 B、A</text>
-<path d="M778,211 L778,253" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="39" y="263" width="836" height="77" rx="10" fill="#fbeae3" stroke="none"/>
-<text x="457" y="294" font-size="23" font-weight="700" text-anchor="middle" fill="#b63c18">CPU 进程组交换等长摘要</text>
-<text x="457" y="324" font-size="20" font-weight="500" text-anchor="middle" fill="#2d3142">本次输入都涉及 A 和 B，但本地待算列表不一致</text>
-<path d="M136,349 L136,390" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="39" y="401" width="194" height="56" rx="10" fill="#def2ed" stroke="none"/>
-<text x="136" y="437" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">直接取缓存</text>
-<path d="M350,349 L350,390" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="253" y="401" width="194" height="56" rx="10" fill="#def2ed" stroke="none"/>
-<text x="350" y="437" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">本地算 B</text>
-<path d="M564,349 L564,390" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="467" y="401" width="194" height="56" rx="10" fill="#def2ed" stroke="none"/>
-<text x="564" y="437" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">本地算 A、B</text>
-<path d="M778,349 L778,390" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<rect x="681" y="401" width="194" height="56" rx="10" fill="#def2ed" stroke="none"/>
-<text x="778" y="437" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">本地算 B、A</text>
-<path d="M30,494 L890,494" fill="none" stroke="#ccd4df" stroke-width="1.5"/>
-<text x="32" y="532" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">图中是人为注入的分歧示例。计划不一致时，不让一部分卡单独进入需要全组参与的通信。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="491" viewBox="0 0 920 491"><title>四个进程先交换缺图计划，再各自完成本地任务</title>
+<rect x="0" y="0" width="920" height="491" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="134" y="44" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="680" font-size="27" fill="#19232b">rank 0</text>
+<path d="M134,62L134,165" stroke="#a5afb3" stroke-width="1.3" fill="none" stroke-dasharray="none"/>
+<rect x="57" y="84" width="154" height="51" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="134" y="119" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#19232b">无缺图</text>
+<path d="M134,141L134,190" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M138.58557882672133,180.00137675357627L134,190L129.41442117327867,180.00137675357627Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="350" y="44" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="680" font-size="27" fill="#19232b">rank 1</text>
+<path d="M350,62L350,165" stroke="#a5afb3" stroke-width="1.3" fill="none" stroke-dasharray="none"/>
+<rect x="273" y="84" width="154" height="51" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="350" y="119" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#19232b">缺 B</text>
+<path d="M350,141L350,190" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M354.5855788267213,180.00137675357627L350,190L345.4144211732787,180.00137675357627Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="566" y="44" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="680" font-size="27" fill="#19232b">rank 2</text>
+<path d="M566,62L566,165" stroke="#a5afb3" stroke-width="1.3" fill="none" stroke-dasharray="none"/>
+<rect x="489" y="84" width="154" height="51" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="566" y="119" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#19232b">缺 A、B</text>
+<path d="M566,141L566,190" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M570.5855788267213,180.00137675357627L566,190L561.4144211732787,180.00137675357627Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="782" y="44" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="680" font-size="27" fill="#19232b">rank 3</text>
+<path d="M782,62L782,165" stroke="#a5afb3" stroke-width="1.3" fill="none" stroke-dasharray="none"/>
+<rect x="705" y="84" width="154" height="51" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="782" y="119" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="25" fill="#19232b">缺 B、A</text>
+<path d="M782,141L782,190" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M786.5855788267213,180.00137675357627L782,190L777.4144211732787,180.00137675357627Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<path d="M56,191L864,191" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M56,283L864,283" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="460" y="230" font-family="Noto Serif SC, SimSun, serif" text-anchor="middle" font-weight="630" font-size="26" fill="#19232b">四个进程交换计划摘要</text>
+<text x="460" y="265" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="530" font-size="22" fill="#af3025">rank 2 和 rank 3 缺的图一样，顺序却相反</text>
+<path d="M134,284L134,347" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M138.58557882672133,337.00137675357627L134,347L129.41442117327867,337.00137675357627Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="134" y="387" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="23" fill="#19232b">直接取缓存</text>
+<path d="M350,284L350,347" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M354.5855788267213,337.00137675357627L350,347L345.4144211732787,337.00137675357627Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="350" y="387" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="23" fill="#19232b">补算 B</text>
+<path d="M566,284L566,347" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M570.5855788267213,337.00137675357627L566,347L561.4144211732787,337.00137675357627Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="566" y="387" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="23" fill="#19232b">先 A，后 B</text>
+<path d="M782,284L782,347" stroke="#19232b" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<path d="M786.5855788267213,337.00137675357627L782,347L777.4144211732787,337.00137675357627Z" stroke="#19232b" stroke-width="1" fill="#19232b" stroke-dasharray="none"/>
+<text x="782" y="387" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="23" fill="#19232b">先 B，后 A</text>
+<circle cx="56" cy="191" r="3" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="864" cy="191" r="3" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="56" cy="283" r="3" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="864" cy="283" r="3" fill="#19232b" stroke="none" stroke-width="1"/>
+<text x="460" y="451" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="23" fill="#515f68">计划不一致，各卡完成自己的缺图计算，跳过整组广播。</text>
 </svg>

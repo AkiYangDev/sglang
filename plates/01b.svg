@@ -1,48 +1,61 @@
-<svg width="920" height="541" viewBox="0 0 920 541" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>同一张图跨两个分块，每次只写可见的行</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#4f5d75"/></marker></defs>
-<rect x="0" y="0" width="920" height="541" rx="0" fill="#f8fafc" stroke="none"/>
-<rect x="30" y="26" width="7" height="61" rx="2" fill="#b63c18" stroke="none"/>
-<text x="53" y="43" font-size="17" font-weight="700" text-anchor="start" fill="#4f5d75">DSV4.1   /   ASCEND      01B      分块预填充</text>
-<text x="51" y="84" font-size="30" font-weight="700" text-anchor="start" fill="#2d3142">同一张图跨两个分块，每次只写可见的行</text>
-<text x="38" y="137" font-size="21" font-weight="700" text-anchor="start" fill="#2d3142">完整图像段</text>
-<text x="235" y="137" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">提示词位置 5 到 10，首尾都包含</text>
-<rect x="38" y="161" width="136" height="58" rx="6" fill="#e6effb" stroke="none"/>
-<text x="106.0" y="197.0" font-size="21" font-weight="700" text-anchor="middle" fill="#265494">0</text>
-<rect x="178" y="161" width="136" height="58" rx="6" fill="#e6effb" stroke="none"/>
-<text x="246.0" y="197.0" font-size="21" font-weight="700" text-anchor="middle" fill="#265494">1</text>
-<rect x="318" y="161" width="136" height="58" rx="6" fill="#e6effb" stroke="none"/>
-<text x="386.0" y="197.0" font-size="21" font-weight="700" text-anchor="middle" fill="#265494">2</text>
-<rect x="458" y="161" width="136" height="58" rx="6" fill="#def2ed" stroke="none"/>
-<text x="526.0" y="197.0" font-size="21" font-weight="700" text-anchor="middle" fill="#11685d">3</text>
-<rect x="598" y="161" width="136" height="58" rx="6" fill="#def2ed" stroke="none"/>
-<text x="666.0" y="197.0" font-size="21" font-weight="700" text-anchor="middle" fill="#11685d">4</text>
-<rect x="738" y="161" width="136" height="58" rx="6" fill="#def2ed" stroke="none"/>
-<text x="806.0" y="197.0" font-size="21" font-weight="700" text-anchor="middle" fill="#11685d">5</text>
-<text x="38" y="249" font-size="20" font-weight="500" text-anchor="start" fill="#265494">图像内部行号 0、1、2</text>
-<text x="458" y="249" font-size="20" font-weight="500" text-anchor="start" fill="#11685d">图像内部行号 3、4、5</text>
-<path d="M244,262 L244,305" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<path d="M665,262 L665,305" fill="none" stroke="#4f5d75" stroke-width="2.5" marker-end="url(#arr)"/>
-<text x="244" y="336" font-size="22" font-weight="700" text-anchor="middle" fill="#265494">第一块  [3, 8)</text>
-<text x="665" y="336" font-size="22" font-weight="700" text-anchor="middle" fill="#11685d">第二块  [8, 12)</text>
-<rect x="39" y="355" width="78" height="58" rx="6" fill="#edf0f4" stroke="none"/>
-<text x="78.0" y="391.0" font-size="21" font-weight="700" text-anchor="middle" fill="#4f5d75">文</text>
-<rect x="121" y="355" width="78" height="58" rx="6" fill="#edf0f4" stroke="none"/>
-<text x="160.0" y="391.0" font-size="21" font-weight="700" text-anchor="middle" fill="#4f5d75">文</text>
-<rect x="203" y="355" width="78" height="58" rx="6" fill="#e6effb" stroke="none"/>
-<text x="242.0" y="391.0" font-size="21" font-weight="700" text-anchor="middle" fill="#265494">0</text>
-<rect x="285" y="355" width="78" height="58" rx="6" fill="#e6effb" stroke="none"/>
-<text x="324.0" y="391.0" font-size="21" font-weight="700" text-anchor="middle" fill="#265494">1</text>
-<rect x="367" y="355" width="78" height="58" rx="6" fill="#e6effb" stroke="none"/>
-<text x="406.0" y="391.0" font-size="21" font-weight="700" text-anchor="middle" fill="#265494">2</text>
-<rect x="465" y="355" width="97" height="58" rx="6" fill="#def2ed" stroke="none"/>
-<text x="513.5" y="391.0" font-size="21" font-weight="700" text-anchor="middle" fill="#11685d">3</text>
-<rect x="566" y="355" width="97" height="58" rx="6" fill="#def2ed" stroke="none"/>
-<text x="614.5" y="391.0" font-size="21" font-weight="700" text-anchor="middle" fill="#11685d">4</text>
-<rect x="667" y="355" width="97" height="58" rx="6" fill="#def2ed" stroke="none"/>
-<text x="715.5" y="391.0" font-size="21" font-weight="700" text-anchor="middle" fill="#11685d">5</text>
-<rect x="768" y="355" width="97" height="58" rx="6" fill="#edf0f4" stroke="none"/>
-<text x="816.5" y="391.0" font-size="21" font-weight="700" text-anchor="middle" fill="#4f5d75">文</text>
-<text x="244" y="453" font-size="20" font-weight="500" text-anchor="middle" fill="#2d3142">块内从第 2 行写入</text>
-<text x="665" y="453" font-size="20" font-weight="500" text-anchor="middle" fill="#2d3142">块内从第 0 行写入</text>
-<path d="M30,481 L890,481" fill="none" stroke="#ccd4df" stroke-width="1.5"/>
-<text x="32" y="519" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">行号从 0 开始。写入批内缓冲区时，还要加上排在前面的请求本次占用的行数。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="433" viewBox="0 0 920 433"><title>一段图像分两块读，源行号延续、目标行号重置</title>
+<rect x="0" y="0" width="920" height="433" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="226.5" y="83" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">3</text>
+<text x="226.5" y="171" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="24" fill="#515f68">字</text>
+<text x="226.5" y="297" font-family="Consolas, monospace" text-anchor="middle" font-weight="640" font-size="25" fill="#19232b">0</text>
+<text x="303.5" y="83" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">4</text>
+<text x="303.5" y="171" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="24" fill="#515f68">字</text>
+<text x="303.5" y="297" font-family="Consolas, monospace" text-anchor="middle" font-weight="640" font-size="25" fill="#19232b">1</text>
+<text x="380.5" y="83" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">5</text>
+<rect x="342" y="128" width="77" height="68" fill="#f8eee6" stroke="none" stroke-width="1"/>
+<text x="380.5" y="171" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="26" fill="#af3025">A0</text>
+<path d="M380.5,204L380.5,256" stroke="#af3025" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M385.0855788267213,246.00137675357627L380.5,256L375.9144211732787,246.00137675357627Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<text x="380.5" y="297" font-family="Consolas, monospace" text-anchor="middle" font-weight="640" font-size="25" fill="#19232b">2</text>
+<text x="457.5" y="83" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">6</text>
+<rect x="419" y="128" width="77" height="68" fill="#f8eee6" stroke="none" stroke-width="1"/>
+<text x="457.5" y="171" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="26" fill="#af3025">A1</text>
+<path d="M457.5,204L457.5,256" stroke="#af3025" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M462.0855788267213,246.00137675357627L457.5,256L452.9144211732787,246.00137675357627Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<text x="457.5" y="297" font-family="Consolas, monospace" text-anchor="middle" font-weight="640" font-size="25" fill="#19232b">3</text>
+<text x="534.5" y="83" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">7</text>
+<rect x="496" y="128" width="77" height="68" fill="#f8eee6" stroke="none" stroke-width="1"/>
+<text x="534.5" y="171" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="26" fill="#af3025">A2</text>
+<path d="M534.5,204L534.5,256" stroke="#af3025" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M539.0855788267213,246.00137675357627L534.5,256L529.9144211732787,246.00137675357627Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<text x="534.5" y="297" font-family="Consolas, monospace" text-anchor="middle" font-weight="640" font-size="25" fill="#19232b">4</text>
+<text x="611.5" y="83" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">8</text>
+<rect x="573" y="128" width="77" height="68" fill="#f8eee6" stroke="none" stroke-width="1"/>
+<text x="611.5" y="171" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="26" fill="#af3025">A3</text>
+<path d="M611.5,204L611.5,256" stroke="#af3025" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M616.0855788267213,246.00137675357627L611.5,256L606.9144211732787,246.00137675357627Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<text x="611.5" y="297" font-family="Consolas, monospace" text-anchor="middle" font-weight="640" font-size="25" fill="#19232b">0</text>
+<text x="688.5" y="83" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">9</text>
+<rect x="650" y="128" width="77" height="68" fill="#f8eee6" stroke="none" stroke-width="1"/>
+<text x="688.5" y="171" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="26" fill="#af3025">A4</text>
+<path d="M688.5,204L688.5,256" stroke="#af3025" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M693.0855788267213,246.00137675357627L688.5,256L683.9144211732787,246.00137675357627Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<text x="688.5" y="297" font-family="Consolas, monospace" text-anchor="middle" font-weight="640" font-size="25" fill="#19232b">1</text>
+<text x="765.5" y="83" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">10</text>
+<rect x="727" y="128" width="77" height="68" fill="#f8eee6" stroke="none" stroke-width="1"/>
+<text x="765.5" y="171" font-family="Consolas, monospace" text-anchor="middle" font-weight="650" font-size="26" fill="#af3025">A5</text>
+<path d="M765.5,204L765.5,256" stroke="#af3025" stroke-width="1.7" fill="none" stroke-dasharray="none"/>
+<path d="M770.0855788267213,246.00137675357627L765.5,256L760.9144211732787,246.00137675357627Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<text x="765.5" y="297" font-family="Consolas, monospace" text-anchor="middle" font-weight="640" font-size="25" fill="#19232b">2</text>
+<text x="842.5" y="83" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">11</text>
+<text x="842.5" y="171" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="24" fill="#515f68">字</text>
+<text x="842.5" y="297" font-family="Consolas, monospace" text-anchor="middle" font-weight="640" font-size="25" fill="#19232b">3</text>
+<text x="27" y="82" font-family="Noto Serif SC, SimSun, serif" text-anchor="start" font-weight="600" font-size="23" fill="#19232b">提示词下标</text>
+<text x="27" y="170" font-family="Noto Serif SC, SimSun, serif" text-anchor="start" font-weight="600" font-size="23" fill="#19232b">放入的内容</text>
+<text x="27" y="296" font-family="Noto Serif SC, SimSun, serif" text-anchor="start" font-weight="600" font-size="23" fill="#19232b">块内下标</text>
+<path d="M25,110L887,110" stroke="#515f68" stroke-width="1.3" fill="none" stroke-dasharray="none"/>
+<path d="M25,315L887,315" stroke="#515f68" stroke-width="1.3" fill="none" stroke-dasharray="none"/>
+<path d="M573,41L573,348" stroke="#af3025" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
+<text x="573" y="30" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="600" font-size="20" fill="#af3025">分界</text>
+<path d="M188 332v10 H567v-10" stroke="#515f68" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<path d="M579 332v10 H881v-10" stroke="#515f68" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="380.5" y="380" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="25" fill="#19232b">第一块  [3, 8)</text>
+<text x="727.0" y="380" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="25" fill="#19232b">第二块  [8, 12)</text>
+<text x="380.5" y="415" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="21" fill="#515f68">A0 从块内下标 2 写起</text>
+<text x="727.0" y="415" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="460" font-size="21" fill="#515f68">A3 从块内下标 0 接上</text>
 </svg>

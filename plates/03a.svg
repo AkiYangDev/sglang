@@ -1,75 +1,58 @@
-<svg width="920" height="544" viewBox="0 0 920 544" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>清空缓存后，第几次调用才开始录图</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#4f5d75"/></marker></defs>
-<rect x="0" y="0" width="920" height="544" rx="0" fill="#f8fafc" stroke="none"/>
-<rect x="30" y="26" width="7" height="61" rx="2" fill="#b63c18" stroke="none"/>
-<text x="53" y="43" font-size="17" font-weight="700" text-anchor="start" fill="#4f5d75">DSV4.1   /   ASCEND      03A      录图与回放</text>
-<text x="51" y="84" font-size="30" font-weight="700" text-anchor="start" fill="#2d3142">清空缓存后，第几次调用才开始录图</text>
-<text x="227" y="147" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">1</text>
-<text x="304" y="147" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">2</text>
-<text x="381" y="147" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">3</text>
-<text x="458" y="147" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">4</text>
-<text x="535" y="147" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">5</text>
-<text x="612" y="147" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">6</text>
-<text x="689" y="147" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">7</text>
-<text x="766" y="147" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">8</text>
-<text x="843" y="147" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">9</text>
-<text x="32" y="208" font-size="21" font-weight="700" text-anchor="start" fill="#2d3142">本地执行</text>
-<rect x="191" y="165" width="71" height="68" rx="10" fill="#edf0f4" stroke="none"/>
-<text x="227" y="207" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">预热</text>
-<rect x="268" y="165" width="71" height="68" rx="10" fill="#edf0f4" stroke="none"/>
-<text x="304" y="207" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">预热</text>
-<rect x="345" y="165" width="71" height="68" rx="10" fill="#fbeae3" stroke="none"/>
-<text x="381" y="207" font-size="20" font-weight="700" text-anchor="middle" fill="#b63c18">捕获</text>
-<rect x="422" y="165" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="458" y="207" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<rect x="499" y="165" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="535" y="207" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<rect x="576" y="165" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="612" y="207" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<rect x="653" y="165" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="689" y="207" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<rect x="730" y="165" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="766" y="207" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<rect x="807" y="165" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="843" y="207" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<text x="32" y="302" font-size="21" font-weight="700" text-anchor="start" fill="#2d3142">950DT 分片</text>
-<rect x="191" y="259" width="71" height="68" rx="10" fill="#edf0f4" stroke="none"/>
-<text x="227" y="301" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">预热</text>
-<rect x="268" y="259" width="71" height="68" rx="10" fill="#edf0f4" stroke="none"/>
-<text x="304" y="301" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">预热</text>
-<rect x="345" y="259" width="71" height="68" rx="10" fill="#fbeae3" stroke="none"/>
-<text x="381" y="301" font-size="20" font-weight="700" text-anchor="middle" fill="#b63c18">捕获</text>
-<rect x="422" y="259" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="458" y="301" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<rect x="499" y="259" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="535" y="301" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<rect x="576" y="259" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="612" y="301" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<rect x="653" y="259" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="689" y="301" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<rect x="730" y="259" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="766" y="301" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<rect x="807" y="259" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="843" y="301" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<text x="32" y="396" font-size="21" font-weight="700" text-anchor="start" fill="#2d3142">910C 分片</text>
-<rect x="191" y="353" width="71" height="68" rx="10" fill="#edf0f4" stroke="none"/>
-<text x="227" y="395" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">预热</text>
-<rect x="268" y="353" width="71" height="68" rx="10" fill="#edf0f4" stroke="none"/>
-<text x="304" y="395" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">预热</text>
-<rect x="345" y="353" width="71" height="68" rx="10" fill="#edf0f4" stroke="none"/>
-<text x="381" y="395" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">预热</text>
-<rect x="422" y="353" width="71" height="68" rx="10" fill="#edf0f4" stroke="none"/>
-<text x="458" y="395" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">预热</text>
-<rect x="499" y="353" width="71" height="68" rx="10" fill="#edf0f4" stroke="none"/>
-<text x="535" y="395" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">预热</text>
-<rect x="576" y="353" width="71" height="68" rx="10" fill="#edf0f4" stroke="none"/>
-<text x="612" y="395" font-size="20" font-weight="700" text-anchor="middle" fill="#4f5d75">预热</text>
-<rect x="653" y="353" width="71" height="68" rx="10" fill="#fbeae3" stroke="none"/>
-<text x="689" y="395" font-size="20" font-weight="700" text-anchor="middle" fill="#b63c18">捕获</text>
-<rect x="730" y="353" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="766" y="395" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<rect x="807" y="353" width="71" height="68" rx="10" fill="#def2ed" stroke="none"/>
-<text x="843" y="395" font-size="20" font-weight="700" text-anchor="middle" fill="#11685d">回放</text>
-<text x="460" y="459" font-size="21" font-weight="500" text-anchor="middle" fill="#2d3142">捕获当次也执行回放。下一次命中后，只需更新输入并回放。</text>
-<path d="M30,484 L890,484" fill="none" stroke="#ccd4df" stroke-width="1.5"/>
-<text x="32" y="522" font-size="20" font-weight="500" text-anchor="start" fill="#4f5d75">假设持续使用相同布局、存在空槽且满足录图条件。分片路径还要求各卡计划一致。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="443" viewBox="0 0 920 443"><title>预热次数影响首次捕获时机</title>
+<rect x="0" y="0" width="920" height="443" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="32" y="60" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="460" font-size="23" fill="#515f68">第几次调用</text>
+<text x="245" y="60" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">1</text>
+<text x="318" y="60" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">2</text>
+<text x="391" y="60" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">3</text>
+<text x="464" y="60" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">4</text>
+<text x="537" y="60" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">5</text>
+<text x="610" y="60" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">6</text>
+<text x="683" y="60" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">7</text>
+<text x="756" y="60" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">8</text>
+<text x="829" y="60" font-family="Consolas, monospace" text-anchor="middle" font-weight="480" font-size="25" fill="#19232b">9</text>
+<path d="M30,81L890,81" stroke="#515f68" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="32" y="141" font-family="Noto Serif SC, SimSun, serif" text-anchor="start" font-weight="610" font-size="25" fill="#19232b">本地执行</text>
+<path d="M245,133L829,133" stroke="#a5afb3" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="245" cy="133" r="10" fill="#fff" stroke="#19232b" stroke-width="2.5"/>
+<circle cx="318" cy="133" r="10" fill="#fff" stroke="#19232b" stroke-width="2.5"/>
+<path d="M391 118l15 15l-15 15l-15 -15Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<circle cx="464" cy="133" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="537" cy="133" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="610" cy="133" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="683" cy="133" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="756" cy="133" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="829" cy="133" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<text x="32" y="226" font-family="Noto Serif SC, SimSun, serif" text-anchor="start" font-weight="610" font-size="25" fill="#19232b">950DT 分片</text>
+<path d="M245,218L829,218" stroke="#a5afb3" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="245" cy="218" r="10" fill="#fff" stroke="#19232b" stroke-width="2.5"/>
+<circle cx="318" cy="218" r="10" fill="#fff" stroke="#19232b" stroke-width="2.5"/>
+<path d="M391 203l15 15l-15 15l-15 -15Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<circle cx="464" cy="218" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="537" cy="218" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="610" cy="218" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="683" cy="218" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="756" cy="218" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="829" cy="218" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<text x="32" y="311" font-family="Noto Serif SC, SimSun, serif" text-anchor="start" font-weight="610" font-size="25" fill="#19232b">910C 分片</text>
+<path d="M245,303L829,303" stroke="#a5afb3" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<circle cx="245" cy="303" r="10" fill="#fff" stroke="#19232b" stroke-width="2.5"/>
+<circle cx="318" cy="303" r="10" fill="#fff" stroke="#19232b" stroke-width="2.5"/>
+<circle cx="391" cy="303" r="10" fill="#fff" stroke="#19232b" stroke-width="2.5"/>
+<circle cx="464" cy="303" r="10" fill="#fff" stroke="#19232b" stroke-width="2.5"/>
+<circle cx="537" cy="303" r="10" fill="#fff" stroke="#19232b" stroke-width="2.5"/>
+<circle cx="610" cy="303" r="10" fill="#fff" stroke="#19232b" stroke-width="2.5"/>
+<path d="M683 288l15 15l-15 15l-15 -15Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<circle cx="756" cy="303" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<circle cx="829" cy="303" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<path d="M367,93L367,252" stroke="#af3025" stroke-width="1" fill="none" stroke-dasharray="4 5"/>
+<path d="M415,93L415,252" stroke="#af3025" stroke-width="1" fill="none" stroke-dasharray="4 5"/>
+<path d="M659,268L659,339" stroke="#af3025" stroke-width="1" fill="none" stroke-dasharray="4 5"/>
+<path d="M707,268L707,339" stroke="#af3025" stroke-width="1" fill="none" stroke-dasharray="4 5"/>
+<path d="M30,353L890,353" stroke="#a5afb3" stroke-width="1" fill="none" stroke-dasharray="none"/>
+<circle cx="66" cy="397" r="10" fill="#fff" stroke="#19232b" stroke-width="2.5"/>
+<text x="95" y="406" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="460" font-size="24" fill="#19232b">预热</text>
+<path d="M298 382l15 15l-15 15l-15 -15Z" stroke="#af3025" stroke-width="1" fill="#af3025" stroke-dasharray="none"/>
+<text x="327" y="406" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="460" font-size="24" fill="#19232b">捕获并首次执行</text>
+<circle cx="648" cy="397" r="10" fill="#19232b" stroke="none" stroke-width="1"/>
+<text x="677" y="406" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="460" font-size="24" fill="#19232b">后续回放</text>
 </svg>
