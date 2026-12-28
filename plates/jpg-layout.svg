@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="426" viewBox="0 0 920 426"><title>像素到图块的内存布局，四行四列示意</title>
+<rect x="0" y="0" width="920" height="426" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">每个图块内按通道排列</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">教学示例，每块 2 × 2 个像素</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<rect x="40" y="118" width="53" height="53" fill="#d3e6ef" stroke="none" stroke-width="1"/>
+<text x="66" y="153" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#185474">0</text>
+<rect x="95" y="118" width="53" height="53" fill="#d3e6ef" stroke="none" stroke-width="1"/>
+<text x="121" y="153" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#185474">1</text>
+<rect x="150" y="118" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="176" y="153" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">2</text>
+<rect x="205" y="118" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="231" y="153" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">3</text>
+<rect x="40" y="173" width="53" height="53" fill="#d3e6ef" stroke="none" stroke-width="1"/>
+<text x="66" y="208" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#185474">4</text>
+<rect x="95" y="173" width="53" height="53" fill="#d3e6ef" stroke="none" stroke-width="1"/>
+<text x="121" y="208" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#185474">5</text>
+<rect x="150" y="173" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="176" y="208" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">6</text>
+<rect x="205" y="173" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="231" y="208" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">7</text>
+<rect x="40" y="228" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="66" y="263" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">8</text>
+<rect x="95" y="228" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="121" y="263" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">9</text>
+<rect x="150" y="228" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="176" y="263" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">10</text>
+<rect x="205" y="228" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="231" y="263" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">11</text>
+<rect x="40" y="283" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="66" y="318" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">12</text>
+<rect x="95" y="283" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="121" y="318" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">13</text>
+<rect x="150" y="283" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="176" y="318" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">14</text>
+<rect x="205" y="283" width="53" height="53" fill="#f0f2f3" stroke="none" stroke-width="1"/>
+<text x="231" y="318" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="23" fill="#4a606b">15</text>
+<path d="M149,117L149,338" stroke="#19232b" stroke-width="2.2" fill="none" stroke-dasharray="none"/>
+<path d="M39,227L258,227" stroke="#19232b" stroke-width="2.2" fill="none" stroke-dasharray="none"/>
+<text x="151" y="98" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#19232b">原图的像素编号</text>
+<text x="325" y="98" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#19232b">第一个图块里的 12 个数</text>
+<text x="325" y="149" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#ad4424">红通道</text>
+<rect x="437" y="118" width="98" height="48" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="486" y="149" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">R0</text>
+<rect x="542" y="118" width="98" height="48" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="591" y="149" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">R1</text>
+<rect x="647" y="118" width="98" height="48" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="696" y="149" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">R4</text>
+<rect x="752" y="118" width="98" height="48" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="801" y="149" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">R5</text>
+<text x="325" y="227" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#2e684e">绿通道</text>
+<rect x="437" y="196" width="98" height="48" fill="#2e684e" stroke="none" stroke-width="1"/>
+<text x="486" y="227" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">G0</text>
+<rect x="542" y="196" width="98" height="48" fill="#2e684e" stroke="none" stroke-width="1"/>
+<text x="591" y="227" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">G1</text>
+<rect x="647" y="196" width="98" height="48" fill="#2e684e" stroke="none" stroke-width="1"/>
+<text x="696" y="227" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">G4</text>
+<rect x="752" y="196" width="98" height="48" fill="#2e684e" stroke="none" stroke-width="1"/>
+<text x="801" y="227" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">G5</text>
+<text x="325" y="305" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="22" fill="#185474">蓝通道</text>
+<rect x="437" y="274" width="98" height="48" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="486" y="305" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">B0</text>
+<rect x="542" y="274" width="98" height="48" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="591" y="305" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">B1</text>
+<rect x="647" y="274" width="98" height="48" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="696" y="305" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">B4</text>
+<rect x="752" y="274" width="98" height="48" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="801" y="305" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="23" fill="#ffffff">B5</text>
+<text x="460" y="393" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">R4 表示第 4 号像素的红色分量。四个像素属于同一块，先排红，再排绿和蓝。</text>
+</svg>

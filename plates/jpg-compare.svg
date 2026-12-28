@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="483" viewBox="0 0 920 483"><title>同样上传原始RGB，缩小大图片会比上传图块多搬数据</title>
+<rect x="0" y="0" width="920" height="483" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">先缩放还是先上传</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">以 uint8 图块的字节数为基准</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<rect x="167" y="90" width="23" height="19" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="201" y="107" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#19232b">原始 RGB</text>
+<rect x="406" y="90" width="23" height="19" fill="#4a606b" stroke="none" stroke-width="1"/>
+<text x="440" y="107" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#19232b">uint8 图块</text>
+<rect x="645" y="90" width="23" height="19" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="679" y="107" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#19232b">BF16 图块</text>
+<path d="M207,150L207,414" stroke="#e0e8eb" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="207" y="142" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">0 倍</text>
+<path d="M449,150L449,414" stroke="#e0e8eb" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="449" y="142" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">1 倍</text>
+<path d="M691,150L691,414" stroke="#e0e8eb" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="691" y="142" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">2 倍</text>
+<text x="18" y="225" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#19232b">574 × 424</text>
+<rect x="207" y="169" width="192.1322616002923" height="24" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="408.1322616002923" y="188" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="20" fill="#185474">0.79</text>
+<rect x="207" y="204" width="242" height="24" fill="#4a606b" stroke="none" stroke-width="1"/>
+<text x="458" y="223" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="20" fill="#4a606b">1.00</text>
+<rect x="207" y="239" width="484" height="24" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="700" y="258" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="20" fill="#ad4424">2.00</text>
+<text x="18" y="369" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="22" fill="#19232b">2400 × 1700</text>
+<rect x="207" y="313" width="587.12715855573" height="24" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="803.12715855573" y="332" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="20" fill="#185474">2.43</text>
+<rect x="207" y="348" width="242" height="24" fill="#4a606b" stroke="none" stroke-width="1"/>
+<text x="458" y="367" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="20" fill="#4a606b">1.00</text>
+<rect x="207" y="383" width="484" height="24" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="700" y="402" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="550" font-size="20" fill="#ad4424">2.00</text>
+<text x="460" y="460" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">同一张图的 uint8 图块算作 1 倍。右侧数字是相对载荷。</text>
+</svg>

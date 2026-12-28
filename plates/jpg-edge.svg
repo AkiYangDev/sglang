@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="408" viewBox="0 0 920 408"><title>两张只差一列的原图，在644列的画布上分别补一列和不补边</title>
+<rect x="0" y="0" width="920" height="408" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">同一块 644 × 476 的画布</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">仅画右下角，像素内容为示意</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="230" y="111" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="580" font-size="24" fill="#19232b">原图宽 573 像素</text>
+<rect x="88" y="155" width="56" height="44" fill="#b0d2df" stroke="none" stroke-width="1"/>
+<rect x="88" y="201" width="56" height="44" fill="#9ac3d6" stroke="none" stroke-width="1"/>
+<rect x="88" y="247" width="56" height="44" fill="#84b5cc" stroke="none" stroke-width="1"/>
+<text x="116" y="146" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">639</text>
+<rect x="146" y="155" width="56" height="44" fill="#b0d2df" stroke="none" stroke-width="1"/>
+<rect x="146" y="201" width="56" height="44" fill="#9ac3d6" stroke="none" stroke-width="1"/>
+<rect x="146" y="247" width="56" height="44" fill="#84b5cc" stroke="none" stroke-width="1"/>
+<text x="174" y="146" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">640</text>
+<rect x="204" y="155" width="56" height="44" fill="#b0d2df" stroke="none" stroke-width="1"/>
+<rect x="204" y="201" width="56" height="44" fill="#9ac3d6" stroke="none" stroke-width="1"/>
+<rect x="204" y="247" width="56" height="44" fill="#84b5cc" stroke="none" stroke-width="1"/>
+<text x="232" y="146" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">641</text>
+<rect x="262" y="155" width="56" height="44" fill="#b0d2df" stroke="none" stroke-width="1"/>
+<rect x="262" y="201" width="56" height="44" fill="#9ac3d6" stroke="none" stroke-width="1"/>
+<rect x="262" y="247" width="56" height="44" fill="#84b5cc" stroke="none" stroke-width="1"/>
+<text x="290" y="146" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">642</text>
+<rect x="320" y="155" width="56" height="44" fill="#7f7f7f" stroke="none" stroke-width="1"/>
+<rect x="320" y="201" width="56" height="44" fill="#7f7f7f" stroke="none" stroke-width="1"/>
+<rect x="320" y="247" width="56" height="44" fill="#7f7f7f" stroke="none" stroke-width="1"/>
+<text x="348" y="146" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">643</text>
+<text x="232" y="330" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#19232b">643 列内容 ＋ 1 列灰边</text>
+<text x="670" y="111" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="580" font-size="24" fill="#19232b">原图宽 574 像素</text>
+<rect x="528" y="155" width="56" height="44" fill="#b0d2df" stroke="none" stroke-width="1"/>
+<rect x="528" y="201" width="56" height="44" fill="#9ac3d6" stroke="none" stroke-width="1"/>
+<rect x="528" y="247" width="56" height="44" fill="#84b5cc" stroke="none" stroke-width="1"/>
+<text x="556" y="146" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">639</text>
+<rect x="586" y="155" width="56" height="44" fill="#b0d2df" stroke="none" stroke-width="1"/>
+<rect x="586" y="201" width="56" height="44" fill="#9ac3d6" stroke="none" stroke-width="1"/>
+<rect x="586" y="247" width="56" height="44" fill="#84b5cc" stroke="none" stroke-width="1"/>
+<text x="614" y="146" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">640</text>
+<rect x="644" y="155" width="56" height="44" fill="#b0d2df" stroke="none" stroke-width="1"/>
+<rect x="644" y="201" width="56" height="44" fill="#9ac3d6" stroke="none" stroke-width="1"/>
+<rect x="644" y="247" width="56" height="44" fill="#84b5cc" stroke="none" stroke-width="1"/>
+<text x="672" y="146" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">641</text>
+<rect x="702" y="155" width="56" height="44" fill="#b0d2df" stroke="none" stroke-width="1"/>
+<rect x="702" y="201" width="56" height="44" fill="#9ac3d6" stroke="none" stroke-width="1"/>
+<rect x="702" y="247" width="56" height="44" fill="#84b5cc" stroke="none" stroke-width="1"/>
+<text x="730" y="146" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">642</text>
+<rect x="760" y="155" width="56" height="44" fill="#b0d2df" stroke="none" stroke-width="1"/>
+<rect x="760" y="201" width="56" height="44" fill="#9ac3d6" stroke="none" stroke-width="1"/>
+<rect x="760" y="247" width="56" height="44" fill="#84b5cc" stroke="none" stroke-width="1"/>
+<text x="788" y="146" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="18" fill="#4a606b">643</text>
+<text x="672" y="330" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="550" font-size="22" fill="#19232b">644 列全部是内容</text>
+<text x="460" y="382" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-weight="450" font-size="21" fill="#4a606b">列号从 0 开始。两张图在视觉编码器里都是 34 × 46 个图块。</text>
+</svg>

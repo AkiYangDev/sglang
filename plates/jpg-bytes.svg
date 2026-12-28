@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="496" viewBox="0 0 920 496"><title>同一张猫图的五种表示，长度按字节数绘制</title>
+<rect x="0" y="0" width="920" height="496" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="23" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="28" fill="#19232b">一张 574 × 424 的照片</text>
+<text x="893" y="41" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="end" font-weight="400" font-size="21" fill="#4a606b">条形等比例，单位为字节</text>
+<path d="M24,63L896,63" stroke="#19232b" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="24" y="125" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">JPEG 文件</text>
+<rect x="238" y="102" width="9.327843999999999" height="30" fill="#4a606b" stroke="none" stroke-width="1"/>
+<text x="259.327844" y="125" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="22" fill="#4a606b">34,676</text>
+<text x="24" y="179" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">含图的请求体</text>
+<rect x="238" y="156" width="12.563645" height="30" fill="#4a606b" stroke="none" stroke-width="1"/>
+<text x="262.563645" y="179" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="22" fill="#4a606b">46,705</text>
+<text x="24" y="272" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">解码后 RGB</text>
+<rect x="238" y="249" width="196.40443199999999" height="30" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="446.404432" y="272" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="22" fill="#185474">730,128</text>
+<text x="24" y="329" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">缩放后 uint8 图块</text>
+<rect x="238" y="306" width="247.38100799999998" height="30" fill="#185474" stroke="none" stroke-width="1"/>
+<text x="497.38100799999995" y="329" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="22" fill="#185474">919,632</text>
+<text x="24" y="386" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="500" font-size="22" fill="#19232b">归一化 BF16 图块</text>
+<rect x="238" y="363" width="494.76201599999996" height="30" fill="#ad4424" stroke="none" stroke-width="1"/>
+<text x="744.7620159999999" y="386" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="600" font-size="22" fill="#ad4424">1,839,264</text>
+<path d="M25,212L893,212" stroke="#b5c6cd" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/>
+<text x="24" y="447" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#4a606b">前两项来自文件和 HTTP 请求体。后三项按像素张量的形状和类型计算。</text>
+<text x="24" y="477" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" text-anchor="start" font-weight="450" font-size="21" fill="#4a606b">本次设备缩放用的是第三行的 RGB。后三行无需相加。</text>
+</svg>
