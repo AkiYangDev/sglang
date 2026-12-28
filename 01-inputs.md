@@ -1,4 +1,4 @@
-# [设计文档 1/4] DeepSeek V4.1 在 Ascend 上的图像输入、分块拼接与 MoE 路由｜SGLang #59860
+# DeepSeek V4.1 在 Ascend 上的图像输入与 MoE 路由
 
 同一句“车是什么颜色？”，第一次附红车照片，第二次换成蓝车。服务要认出照片换了，模型又得知道两次放照片的地方都是图像位置。
 
@@ -10,7 +10,7 @@
 
 ---
 
-## 1　同一个图像位置，调度器和模型各自需要什么
+## 1　调度器的图片编号与模型的图像标志
 
 调度器负责把请求排好、分批送给模型，还会检查开头有没有已经处理过的内容。这个从头连续相同的部分叫前缀。下面用 ID 表示编号，用向量表示一行数字。假设聊天模板整理后的输入是“请看 [图 A]，再看 [图 B]”。下面把完整图像段缩写成一格，实际每段会占很多行。
 
@@ -26,13 +26,13 @@
 
 这里容易混淆两类“键”。前缀匹配读的是序列里的占位编号。按图去重使用 `(item.cache_key, expected_token_count)`。即使两处期望的图像长度不同却碰巧拿到同一个图片键，本批也不会把它们当成一份可互换的结果。
 
-## 2　照片送到卡上时，已经处理到哪一步
+## 2　NPU 接收的三种图像数据
 
 同一张图有时送来整幅像素，有时已经切成小块（patch），有时连像素值都换算好了。程序把这些排成多维数组的数据叫张量。
 
 解码、缩放和归一化分属不同步骤。文件解码得到像素，缩放决定空间网格，归一化才把像素值转换到模型训练时使用的范围。决定在哪一步搬到卡上时，必须把“数据现在是什么”说清楚。
 
-| 传给后续的对象 | 识别条件 | 卡上还要做什么 |
+| 传给后续的对象 | 识别条件 | 设备端处理 |
 | --- | --- | --- |
 | 原始 RGB 像素 | 带有 resize 计划，按高、宽、通道排列 | 按计划缩放、补边、切块，再归一化 |
 | 已切好的字节 patch | 没有 resize 计划，数据类型为 uint8 | 只做归一化 |
@@ -41,15 +41,15 @@
 **uint8 只说明每个数是 0 到 255 的整数。** 原始像素和已切块字节都可能是 uint8。若把第二类当成第一类再切一次，空间顺序就错了。若将已经归一化的浮点数再除一次，数值范围也会错。
 
 <details>
-<summary>解码和缩放细节 · 照片方向、CPU 与 NPU 分工、灰边的取值</summary>
+<summary>图片解码、缩放与补边</summary>
 
-### 2.1　哪些图片可以走较短的解码路径
+### 2.1　RGB 图片的直接解码条件
 
 普通 RGB 快照可以直接解码成按高、宽、颜色通道排列的连续数组（HWC）。JPEG 有需要旋转的 EXIF 方向、PNG 带方向元数据、动画、透明度或需要转换色彩模式时，交回共享加载器。PNG 的方向信息还可能出现在图像数据块之后，因此检查元数据不能读到第一个像素数据块就停。
 
 PIL 是常用的 Python 图像处理库。预处理器一次最多组织四个条目并行准备。几项共享同一个延迟解码的 PIL 对象时，由同一工作线程处理这一组，避免多个线程同时触发同一对象的解码。
 
-### 2.2　缩放放在哪里
+### 2.2　CPU 与 NPU 的缩放分工
 
 自动后端能使用 Rust 扩展时，可以在主机端完成缩放与切块。设备缩放沿用已有的 `SGLANG_ENCODER_IMAGE_PROCESSOR_USE_GPU` 配置入口，显式 PIL 路径不选设备缩放。即便启用了设备路径，如果任一轴原长超过目标缩放长度的两倍，当前实现也会把这次缩放交回 CPU。大幅缩小时，直接传整幅源图的代价变高，双三次滤波需要的采样范围也会变宽。
 
@@ -57,7 +57,7 @@ FP32 和 BF16 是两种保存小数的格式，后者的可表示值更稀疏。
 
 </details>
 
-## 3　一张照片变成 206 行
+## 3　视觉编码与图像段拼装
 
 照片切成 34 排、每排 46 个小块。视觉编码器负责看懂这些小块之间的关系，常叫视觉塔（ViT）。对齐层再把结果变成语言模型能接收的宽度。下面把整张图在提示词中占的连续几行称作**图像段**。
 
@@ -73,7 +73,7 @@ FP32 和 BF16 是两种保存小数的格式，后者的可表示值更稀疏。
 
 [`_merge_vision_patches`](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/hardware_backend/npu/dsv4/vision_tower.py#L139-L148) 和 [`pack_image_span`](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/hardware_backend/npu/dsv4/vision_inputs.py#L19-L30) 分别决定窗口内部顺序和最终序列顺序。即使最后的形状完全正确，调换这两处的任意两个轴也可能让图片内容错位。
 
-## 4　一张图分两次读，第二次从哪里接上
+## 4　分块预填充中的图像切片
 
 语言模型第一次读提示词叫预填充（prefill）。提示词太长时，调度器可以分几次送入。分界线可能刚好落在图片中间。模型这次只读其中几行，视觉编码器仍可能已经看过整张照片。
 
@@ -118,7 +118,7 @@ hi = min(e, q)
 
 实际实现复用调度器的交集计算和切片逻辑。NPU 侧用前缀和确定 B，再用 `narrow(...).copy_(...)` 写到连续目标范围。这个过程发生在上下文并行（CP）拆分输入之前，此时位置仍属于同一条完整序列。
 
-## 5　同一张图出现两次，缓存里该存哪几行
+## 5　整图缓存与批内去重
 
 假如把第一块用到的 A0、A1、A2 当成整张图缓存下来，下一块找得到 A，却拿不到 A3。为此，缓存按完整图像段保存，取用时才切片。
 
@@ -136,7 +136,7 @@ hi = min(e, q)
 
 这个过程还有一条容易漏测的路径。假如图像前半段在本块用过，下一块还没到，其他请求就把整图从缓存挤掉了，调度器可为当前请求保留尚未消费的行。它按请求身份区分这些数据。取消其中一条请求时，只释放对应的保留行。可以对照 [缓存淘汰后仍可读取剩余行的测试](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/test/registered/unit/npu/dsv4/test_dsv41_vision_inputs.py#L77-L111) 和 [取消请求只释放对应行的测试](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/test/registered/unit/npu/dsv4/test_dsv41_vision_inputs.py#L114-L131)。
 
-## 6　填好向量之后，图像标志还会影响专家选择
+## 6　图像标志对 MoE 专家选择的影响
 
 混合专家模型（MoE）把一部分网络计算分给多个子网络，每个子网络称为一个专家。路由器先给专家打分，再决定选谁。这个模型对图像行和文本行使用不同的选专家偏置。忽略图像标志，视觉向量即使正确也可能被送往错误的专家。
 
@@ -148,9 +148,9 @@ hi = min(e, q)
 
 本篇的基础实现让注意力组内每个进程在本地逐图编码。后两篇讨论的多卡分工、融合和执行图都可以关掉。
 
-## 7　从错位现象查到具体步骤
+## 7　图文错位排查与性能测试
 
-| 现象 | 先对照什么 |
+| 现象 | 检查项 |
 | --- | --- |
 | 同尺寸换图，结果像上一张 | 原调度 ID 是否被提前改写，两图实际缓存键是否不同 |
 | 单图正确，混合批出错 | 前面纯文本请求的长度、图像闭区间与分块开区间 |
@@ -171,9 +171,9 @@ hi = min(e, q)
 这组数据取自调度计数复用改动之前。当前提交重跑了正确性测试，未单独计量省掉两次计数能节约多少时间。早期三图颜色题在不同后端仍有错答，用它们单独归因到视觉编码或模型能力都缺少证据。
 
 <details>
-<summary>想一想 · 上一块写了 A0 到 A2。下一块前面还有一条长度为 4 的文本请求，A3 应写到哪里？</summary>
+<summary>混合批中 A3 的写入位置</summary>
 
-图内从下标 3 读。它在新块里排第一位，块内下标是 0。加上前面请求的 4 行，写到批内下标 4。
+上一块已经写入 A0 到 A2，这一块从 A3 开始。A3 在块内的下标是 0。前面还有一条占 4 行的文本请求，所以 A3 写到批内下标 4。
 
 </details>
 
@@ -183,13 +183,13 @@ hi = min(e, q)
 
 这份实现可以单独使用。后两层另外提供并行、融合和录图。
 
-### 从一份输入得到两套 ID
+### 保留调度器编号，生成模型输入编号
 
 第 1 节里，调度器要区分 A、B，模型要认出两个图像位置。这里看返回给谁的那份编号发生了变化。
 
 [vision_inputs.py 第 147–162 行](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/hardware_backend/npu/dsv4/vision_inputs.py#L147-L162)
 
-![GitHub 源码，红框圈出第 149 至 151 行。从一份输入得到两套 ID。](plates/code-1-vision_inputs-147.png)
+![GitHub 源码，红框圈出第 149 至 151 行。保留调度器编号，生成模型输入编号。](plates/code-1-vision_inputs-147.png)
 
 - 第 149 至 151 行，比较操作产生逐位置的真假标志。`masked_fill` 返回新张量，只有标志为真的位置换成图片标识。原始 `input_ids` 仍然能用来查缓存。把调用写成带下划线的原地版本会破坏这个条件。
 - 第 152 至 160 行传给装配器的是图片对象、历史前缀长度、本次新增长度和请求身份。前缀长度给出本次从哪里开始，新增长度给出要处理多远。`hidden_size` 用来核对每行宽度。
@@ -206,13 +206,13 @@ model_ids = input_ids.masked_fill(
 
 </details>
 
-### 把三行局部结果放回批内下标 6 到 8
+### 图像切片在批内的写入偏移
 
 回到第 4 节，前一条请求占 4 行，本块开头有两个字。图像的写入起点是 4 + 2 = 6，接下来只写 3 行。
 
 [vision_inputs.py 第 161–171 行](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/hardware_backend/npu/dsv4/vision_inputs.py#L161-L171)
 
-![GitHub 源码，红框圈出第 165 至 169 行。把三行局部结果放回批内下标 6 到 8。](plates/code-1-vision_inputs-161.png)
+![GitHub 源码，红框圈出第 165 至 169 行。图像切片在批内的写入偏移。](plates/code-1-vision_inputs-161.png)
 
 - 第 165 至 167 行先让 `embeds` 保持空值。只有存在待写入的图像行，才提前查整批的词嵌入表。查表时使用有效的模型编号。
 - 第 168 行的 `start` 已经包含其他请求的批内前缀。在上面的例子里它等于 6，`rows.shape[0]` 等于 3。
@@ -231,13 +231,13 @@ if spans:
 
 </details>
 
-### 调度器已经算过的长度怎样传给 NPU
+### 图像段长度传入 NPU 编码回调
 
 回到第 5 节的 A、B、A。去重后只算 A 和 B，但还要把每张图对应的完整行数传过去。
 
 [mm_schedule.py 第 939–951 行](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/managers/mm_schedule.py#L939-L951)
 
-![GitHub 源码，红框圈出第 940 至 942 行。调度器已经算过的长度怎样传给 NPU。](plates/code-1-mm_schedule-939.png)
+![GitHub 源码，红框圈出第 940 至 942 行。图像段长度传入 NPU 编码回调。](plates/code-1-mm_schedule-939.png)
 
 - 第 940 行固定待算键的次序。例如 `[(A, 206), (B, 210)]`。
 - 第 941 行按这个次序取出图片对象。第 942 行从相同的键中取出 `[206, 210]`。这两份列表必须逐一对应。图像跨块时，不能把当前可见的 3 行当成完整长度。
@@ -254,11 +254,11 @@ token_counts = [count for _, count in ordered_cache_keys]
 
 </details>
 
-## 源码阅读顺序
+## 主要函数与调用顺序
 
 从 [`prepare_language_model_inputs`](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/models/deepseek_v4.py#L5546-L5583) 看触发条件，进入 [`prepare_image_embeddings`](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/hardware_backend/npu/dsv4/vision_inputs.py#L147-L171) 看两份输出。想查缓存，跟到 [`_batch_encode_per_image_misses`](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/managers/mm_schedule.py#L863-L957)。想查像素，从 [`prepare_image_npu`](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/hardware_backend/npu/dsv4/vision_preprocess.py#L161-L191) 和 [`normalize_patches`](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/hardware_backend/npu/dsv4/vision_preprocess.py#L350-L354) 开始。想查专家选择，看 [`needs_vision_topk`](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/hardware_backend/npu/dsv4/vision.py#L19-L31) 和 [`vision_topk`](https://github.com/sgl-project/sglang/blob/7c06e90c63902862e3e6826a4816632ead307cac/python/sglang/srt/multimodal/dsv41/vl_routing.py#L22-L150)。
 
-## 在对应提交上做一次小范围验证
+## 图像拼接与路由测试
 
 在已经安装该版本 SGLang 和测试依赖的环境里，从 SGLang 仓库根目录运行。第一条检查混合批中调度 ID 保留、整张图跨块切片、缓存淘汰后剩余行可读。第二条需要可用的 Ascend 设备和匹配的 torch_npu、sgl-kernel-npu。
 
@@ -269,9 +269,9 @@ python3 -m pytest -q -rs test/registered/npu/accuracy/test_npu_vision_blocks.py:
 
 先确认没有失败，再看 `-rs` 给出的跳过原因。上面的命令只运行相关测试子集，完整套件统计见前文。单进程的模拟通信测试也无法替代真实多卡联合执行。
 
-## 下一步 · 把两张图交给多张卡
+## 多卡编码
 
-图像段的顺序已经确定。如果有四张卡都需要 A 和 B 的结果，能不能让两张卡各算一张？[多图与多卡并行](02-parallel.md) 从这份缺图列表开始。
+四张卡都需要 A 和 B 的结果时，可以让两张卡各算一张，再各自广播结果。[多图与多卡并行](02-parallel.md) 从这份缺图列表开始。
 
 ---
 

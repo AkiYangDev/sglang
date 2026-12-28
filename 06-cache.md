@@ -1,12 +1,10 @@
-# SGLang 多模态缓存机制详解｜同一张图发三次，每次省了哪一步
+# SGLang 多模态请求中的三层缓存
 
 同一张 2400 × 1700 的 PNG，连续交给 DeepSeek V4.1 三次。把 16 组记录按轮次取中位数，第一次处理用了 **271.36 ms**，第二次 **105.47 ms**，第三次只剩 **11.76 ms**。
 
-每组三次请求，视觉编码器只在第一轮跑过。第二轮和第三轮都跳过了视觉编码，怎么还差了九十多毫秒？
+每组三次请求，视觉编码器只在第一轮运行。第二轮和第三轮相差 93.71 ms，差别主要在前端的图像预处理。下表按预处理结束的时刻分成两段计时。
 
-把图像预处理结束的时刻也记下来，就能看出这段时间花在了哪里。
-
-| 第几次发图 | 前端处理 | 后续组装至设备同步 | 全段耗时 |
+| 请求轮次 | 前端处理 | 后续组装至设备同步 | 全段耗时 |
 | --- | ---: | ---: | ---: |
 | 第一次 | 104.20 | 166.83 | 271.36 |
 | 第二次 | **104.60** | 0.89 | 105.47 |
@@ -18,13 +16,13 @@
 
 第一次接触多模态推理，可以先看第 1 至 3 节。第 4 节讲并发，第 5 节分析上表的实测数据。想动手可以直接做第 6 节的实验，第 7 节再对照红框读源码。
 
-## 1　第一次算出来的东西，第二次还在吗？
+## 1　同一张图的三次请求记录
 
 沿用[上一篇的红图](https://github.com/AkiYangDev/sglang/issues/57)。第一次问“图里是什么颜色？”，第二次问“有没有文字？”，第三次问“颜色均匀吗？”。每次都把同一个 PNG 文件放在问题前面。
 
 一张图片从文件变成模型的输入，沿途有三种值得留下来的结果。
 
-| 在哪一步停下来 | 这时手里有什么 | 命中后能省什么 |
+| 处理阶段 | 缓存内容 | 命中后省去的工作 |
 | --- | --- | --- |
 | 前端处理完图片 | 按顺序排好的小块（patch）和网格尺寸 | 解码、缩放、补边、切块等工作 |
 | 视觉编码器（ViT）读完图片 | 一排排数字，每一排对应模型的一个输入位置。这些向量称为 embedding | 为同一张图再跑一次视觉编码 |
@@ -34,19 +32,19 @@
 
 先把第三层 KV 放到一旁。开头那组测试只经过前两层。假设请求依次到达同一组进程，缓存放得下这张图，中途没有清空。前端明确开启预处理缓存，采用 `reuse` 策略。
 
-### 第一轮，前端只记下“见过这张图”
+### 第一轮，前端记录图片身份，后端计算视觉向量
 
 前端读入 PNG，算出一个用来查找的标识，称为**键**（key）。查不到结果，就把图解码、缩放、切块，交给后面使用。`reuse` 对初次单独出现的图片只记下这个键。本次用完后，前端不会为了下次请求而保留这批小块。
 
 后面的视觉编码器有自己的缓存。它第一次算出这张图的向量，就可以把向量存下来。至此，前端知道“见过”，后端已经有了“结果”。
 
-### 第二轮，前端要再做一遍，后端已经能复用
+### 第二轮，前端写入预处理缓存，后端复用视觉向量
 
 前端拿着同一个键来查，找得到上次的记录，却取不出小块。它得重新处理图片。这次发现图片又出现了，便把处理好的小块也留下来。这个决定叫**准入**，意思是算完以后是否值得占一块缓存空间。
 
 随后调度器按图查到完整的视觉向量，检查行数一致后直接取用。所以第二轮最费时间的是前端。把视觉编码器再加速一倍，也省不下这 104.60 ms。
 
-### 第三轮，前端第一次真正命中
+### 第三轮，直接读取图像块和视觉向量
 
 这次前端能直接拿到小块和网格信息。命中仍然要做一些工作，比如从请求中读取数据、辨认是哪张图、给这一次的文本安排图像位置。后端也要把向量放到对应位置。这就是开头表里第三行仍有耗时的原因。
 
@@ -59,23 +57,23 @@
 
 这里的“写入”指这一轮刚把结果存好。“命中”指查找时已有可用结果。第二轮写入的那一刻，前端的命中次数仍然是 0。
 
-## 2　把第二轮改成两张图，情况就变了
+## 2　同一请求中新旧图片的缓存写入规则
 
 现在拿两张照片比较。第一轮只发 A，第二轮同时发 A 和 B，第三轮单独追问 B。B 第一次出场是在第二轮。
 
-| 请求 | 查询前端缓存时看到什么 | 这一轮结束后留下的小块 |
+| 请求 | 前端缓存查询结果 | 这一轮结束后留下的小块 |
 | --- | --- | --- |
 | A | A 从未出现过 | 空 |
 | A 和 B | A 见过，B 初次出现，两张都没有现成的小块 | A、B |
 | B | 已有 B 的小块，直接命中 | A、B |
 
-为什么连 B 也留了下来？聊天客户端常会把历史图片和新图片一起发过来。只要本轮有一张老图，处理器就有理由认为这是一次连续对话，下一轮还可能带上新图。它把这个信号用于**整个请求**。因此，第二轮即使一张都没命中，也能同时写入两张。
+聊天客户端常会把历史图片和新图片一起发过来。只要本轮有一张老图，处理器就有理由认为这是一次连续对话，下一轮还可能带上新图。它把这个信号用于**整个请求**。因此，第二轮即使一张都没命中，也能同时写入两张。
 
 如果业务每天只收到互不相同的单张照片，这个判断可以减少一次性图片挤掉常用图片的机会。反过来，若用户通常只追问一次，单图 `A → A` 刚写入就结束了，整段对话一次前端命中都没有。这个场景值得试一下 `all`，让首次处理的结果也有机会留下来。两种策略都要受容量限制。对应实现见[准入条件](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/cache/preprocess_cache.py#L440-L452)和[处理器单测](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/test/registered/unit/multimodal/test_media_artifact_processor.py#L413-L432)。
 
-## 3　同一张图，换个问法还能用上次的结果吗？
+## 3　提问位置对前缀缓存的影响
 
-### 先看图，再看图前面的话
+### 修改图片前后的文字
 
 假设用同一套模型和处理参数，分别给出以下三段输入。竖线只用来分隔内容。为了便于比较，假设每段文字在分隔处都有独立的 token 边界。
 
@@ -91,7 +89,7 @@
 
 原因在注意力计算里。视觉编码器单独处理这张图，图本身没变，算出的向量就能再用。语言模型接收这些向量后，会让当前位置参考前面的输入。前文一改，后续各层算出的状态也可能跟着变。复用 KV 时，需要从头核对连续的一段输入。
 
-### 205 个位置相同，为什么只复用 192 个？
+### 按页匹配时，205 个位置中可复用 192 个
 
 用一组便于手算的数字。假定开头占 3 个位置，图片占 202 个，两个问题从位置 205 开始不同。位置从 0 算起。再假定允许这两次请求共享缓存，旧结果仍在，普通 Radix 路径按每页 16 个位置匹配。
 
@@ -104,17 +102,17 @@
 这也解释了另一个现象。若可复用的 KV 已覆盖整张图，本轮需要处理的区间与图像没有交集，调度器甚至可以跳过对这张图的向量查询。看到 ViT 调用数为 0，要再查本轮到底有没有用到图像区间。[查找重叠区间](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/managers/mm_schedule.py#L607-L628) · [按请求组装](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/managers/mm_schedule.py#L1419-L1434)
 
 <details>
-<summary>两张不同的图片占位数相同，会误用同一段 KV 吗？</summary>
+<summary>同尺寸图片的缓存隔离</summary>
 
 如果只拿图片占位符的编号和数量做比较，两张同尺寸的图确实可能长得一样。SGLang 还要区分图片身份。这个版本会根据请求条件，使用媒体前缀信息、按页验证所需的媒体信息，或者把图片身份并入缓存的命名空间。命名空间可以理解为先指定在哪本账里找，同样的编号在另一本账里不能直接通用。
 
 例如部分会话路径会把整组图片的身份计入命名空间。换了末尾的一张图，连开头那段相同文字能否复用也要看所走的分支。上面 205 → 192 是单次普通分页匹配的算例。实际页大小、匹配模式、缓存隔离条件和已有内容都会影响结果。
 
-[请求如何选择匹配方式](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/managers/req.py#L1012-L1056) · [构造媒体页验证信息](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/managers/mm_cache_proof.py#L34-L84) · [匹配时先检查媒体边界](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/mem_cache/radix_cache.py#L248-L266)
+[前缀匹配方式的选择](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/managers/req.py#L1012-L1056) · [构造媒体页验证信息](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/managers/mm_cache_proof.py#L34-L84) · [匹配时先检查媒体边界](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/mem_cache/radix_cache.py#L248-L266)
 
 </details>
 
-## 4　明明有两次 miss，为什么只算了一次？
+## 4　并发请求共享同一次预处理
 
 把先后发图改成同时发图。第一个调用查 A 时，缓存是空的。它领走计算任务，留下一份可以等待的结果，代码里叫 `future`。第二个调用进来时，A 还没算好，它同样查不到成品，却可以等第一个调用完成。
 
@@ -126,7 +124,7 @@
 
 调度器还有一处独立的去重。假设同一批里三处要用图，顺序是 A、B、A，三处都查不到向量。按图处理时，调度器可以只把 A 和 B 送给编码器，再按原顺序组装三份结果。**一次编码器调用可以处理两张图，而三个位置都能拿到结果。** 统计调用次数时，最好把每次实际送进去的图片数也记下来。[批内去重和编码](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/managers/mm_schedule.py#L630-L689)
 
-## 5　第二轮的 105 ms，具体优化了什么？
+## 5　H20 实测中的预处理缓存写入开销
 
 回到开头的大图。看改动前的记录，第一轮前端花了 110.67 ms，第二轮却花了 160.46 ms。差别就在第二轮需要把小块留下来。
 
@@ -141,7 +139,7 @@
 
 图里每个点代表一组实验的第二轮。用前后两个计时点核对，前端处理从 **160.46 降到 104.60 ms**，后续组装至同步从 **0.91 到 0.89 ms**。整段中位数下降 **34.6%**。从这组记录可以把差异定位在前端，无法再从这两个计时点拆出每个算子的独立贡献。
 
-### 真正连问三次，能省多少？
+### 三轮请求的累计耗时
 
 每组先把三轮耗时相加，再对 16 组取中位数。这样每个样本都是完整的三轮，保留了第一轮算图和第三轮读缓存的成本。
 
@@ -153,7 +151,7 @@
 34.6% 比较的是两版第二轮耗时，13.3% 比较的是两版三轮总耗时。两者都只覆盖图片处理到视觉向量组装。如果关掉预处理缓存，或者用户很少追问同一张图，就很少走到上面那条写入路径。线上首字延迟还包括排队、语言模型计算等时间，需要单独量。
 
 <details>
-<summary>计时方法、对照版本和 288 条原始计时的复算方式</summary>
+<summary>对照版本、计时范围与 288 条记录的复算方法</summary>
 
 原始测试使用 H20、DeepSeek V4.1 视觉权重、FA3，CPU 单线程设置，图像处理后端 `auto` 选中 Rust。对比 [原版 11d32700a8](https://github.com/sgl-project/sglang/tree/11d32700a86cf36bbd2726e8351a787731430002) 与 [#60711 的 602cb49845](https://github.com/sgl-project/sglang/tree/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7)。本文复算已有记录，未重跑 H20。正文中的红图和自然语言问句用来解释过程，实际计时用固定随机 RGB PNG，图片标记左右各有 64 个文本 token ID，之后每轮末尾多一个 ID。
 
@@ -165,7 +163,7 @@
 
 </details>
 
-## 6　不用模型，自己做四个小实验
+## 6　四个可在 CPU 上运行的缓存实验
 
 在能导入 [SGLang 602cb49845](https://github.com/sgl-project/sglang/tree/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7) 的 Python 环境里，保存 [cache_probe.py](cache_probe.py)，运行下面这条命令。它只在 CPU 上调用真实的 `MultimodalPreprocessCache`，用一个字节代替一张图的处理结果。前端在一批键里判断有没有旧图的逻辑写在脚本的 `turn` 中，方便改动输入顺序。
 
@@ -197,7 +195,7 @@ PASS
 
 这四组断言在本地使用上述提交的预处理缓存源码通过了。第四组控制的是先后顺序，便于稳定复现等待分支。它没有启动两个 HTTP 客户端，也没有运行视觉编码器。
 
-### 换成服务后，怎么判断哪一步没省下来？
+### 在线服务的缓存排查
 
 如果手头已有能启动的 DeepSeek V4.1 服务，先在原启动命令中加入下面两个参数，保留其他配置。这里用 128 MiB 方便和前面的实验对照。
 
@@ -207,7 +205,7 @@ PASS
 
 这个版本的 DeepSeek V4.1 处理器[支持预处理缓存](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/media_artifacts/base.py#L200-L214)。本文使用的 PNG 字节或 data URL 都符合[输入类型要求](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/processors/deepseek_v41.py#L266-L277)。处理器继承了 [0 MiB 的自动预算](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/processors/base_processor.py#L282-L290)。`reuse` 是默认准入规则，真正使用这层缓存还需要有可用容量。[参数说明](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/arg_groups/fields/mm.py#L174-L206)
 
-| 遇到的现象 | 先查哪一处 |
+| 现象 | 检查项 |
 | --- | --- |
 | 同一文件发了三次还在切图 | 看启动日志里每个 tokenizer worker 分到了多少 MiB，再核对三次请求的进程、图片字节和处理参数 |
 | 见过同一张图，结果数仍是 0 | 对照 `declined`（准入被拒次数）和 `size_bytes`（已占字节数）。一张图比单进程预算还大时，即使允许保留也放不进去 |
@@ -224,7 +222,7 @@ PASS
 
 前七张截图取自 SGLang [602cb49845](https://github.com/sgl-project/sglang/tree/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7)。最后一张单独看 NPU 图回放。图片截自对应提交的 GitHub 源码页面，红框为后加的阅读标注。点击文件名可看完整上下文，手机上也可以展开每张图下的代码。
 
-### 7.1　怎样认出同一张图
+### 7.1　图片身份与缓存键
 
 [identity.py 第 493–508 行](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/cache/identity.py#L493-L508)
 
@@ -248,7 +246,7 @@ payload = {
 
 第 504 至 506 行还放入媒体类型、处理器指纹和预处理参数。相同字节按不同规则处理，可能切出不同网格。第 508 行把这些信息按统一格式整理后再计算一次摘要，这才是处理结果的键。查到候选项时还要核实身份和可用性。[处理器指纹](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/cache/identity.py#L630-L662) · [查找与检查](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/media_artifacts/base.py#L641-L661)
 
-### 7.2　第一轮只记了什么
+### 7.2　首次访问记录
 
 [preprocess_cache.py 第 416–425 行](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/cache/preprocess_cache.py#L416-L425)
 
@@ -272,11 +270,11 @@ if len(self._seen) > self.max_entries:
 
 真正能直接交给调用者的结果在另一张表 `_entries` 里。代码先查它，验证通过才加一次 `hits`。查不到可用结果时，才会记录这次访问。[两张表的查询顺序](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/cache/preprocess_cache.py#L607-L628)
 
-### 7.3　B 第一次来，凭什么跟 A 一起留下
+### 7.3　同批新图片的写入条件
 
 [base.py 第 540–558 行](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/media_artifacts/base.py#L540-L558)
 
-![base.py，红框标出第 541 至 543 行，整条请求如何判断有没有见过的图片](plates/code-7-base-540.png)
+![base.py，红框标出第 541 至 543 行，请求内的图片复用判断](plates/code-7-base-540.png)
 
 <details>
 <summary>展开红框内的代码（第 541–543 行）</summary>
@@ -293,7 +291,7 @@ request_seen_any = len(load_indices) < media_count or any(
 
 第 542 行的 `any` 只要求有一张图命中或曾经出现。代入第二节的 A 和 B，A 给出 `seen_before=True`，于是整个请求的 `request_seen_any=True`。顺着看到第 555 至 558 行，处理 B 时也把这个值传给 `admits`。这就解释了 B 自己还是新图，`retain` 却能为真。最后能否放入还取决于[结果大小和当前缓存代次](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/cache/preprocess_cache.py#L386-L414)。
 
-### 7.4　哪一行决定要不要先转成 BF16
+### 7.4　写入前的像素类型转换
 
 [deepseek_v41.py 第 229–244 行](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/processors/deepseek_v41.py#L229-L244)
 
@@ -315,7 +313,7 @@ for entry in entries:
 
 第 240 至 243 行处理另一件事。如果当前请求要把特征放到设备上，同时又需要在主机上留存，就先保留 CPU 版本，再移动本次要用的特征。不能从 `retain=True` 推出所有后端都执行同一种缩放。[设备缩放的独立分支](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/processors/deepseek_v41.py#L215-L224) · [选择留存的副本](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/processors/deepseek_v41.py#L70-L84)
 
-### 7.5　第二个调用在哪里停下来等
+### 7.5　并发调用等待同一份结果
 
 [preprocess_cache.py 第 650–666 行](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/cache/preprocess_cache.py#L650-L666)
 
@@ -337,7 +335,7 @@ else:
 
 第 656 行拿到已有的 `future` 和代次。第 657 行增加等待次数。继续看到第 663 行，`should_compute=False` 表示这位调用者无需再算。负责计算的一方完成后，`retain` 只控制要不要执行 `put`，等待者仍会收到结果。[完成并通知](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/cache/preprocess_cache.py#L669-L696) · [等待结果](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/multimodal/cache/preprocess_cache.py#L718-L725)
 
-### 7.6　只要最后 13 行，为什么要检查 202 行
+### 7.6　整图长度校验与末尾 13 行的切片
 
 [mm_schedule.py 第 630–649 行](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/managers/mm_schedule.py#L630-L649)
 
@@ -363,7 +361,7 @@ if cached is not None:
 
 手算时最容易错一位。图像记录的终点 204 包含在内，切片终点则要排除。源码先把 204 加 1，再减去图片起点 3，切片终点就成了 202。起点是 `192 − 3 = 189`。用连续行号代替向量，在 CPU 上单独运行下面两个函数，也会得到 189 到 201 这 13 个行号。对照 [`_item_overlap` 和 `_slice_item_chunk`](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/managers/mm_schedule.py#L309-L336)。
 
-### 7.7　205 怎样变成 192
+### 7.7　前缀匹配长度按页取整
 
 [radix_cache.py 第 280–292 行](https://github.com/sgl-project/sglang/blob/602cb49845d9f8a12ecdf1fc27cc975cdbcfaeb7/python/sglang/srt/mem_cache/radix_cache.py#L280-L292)
 
@@ -385,7 +383,7 @@ return (matched_tokens // page_size) * page_size
 
 这几行属于普通匹配分支。上方第 285 至 287 行的 bigram 模式用相邻两个 token 组成匹配单元，会先调整长度。排查自己的运行结果时要看实际执行的是哪一个分支。
 
-### 7.8　NPU 图回放时，为什么还要拷一遍新图片
+### 7.8　NPU 图回放前的输入更新
 
 这张图取自 [SGLang #62103](https://github.com/sgl-project/sglang/pull/62103) 的独立 NPU 实现。它没有参与前面的 H20 测试。
 
@@ -415,6 +413,6 @@ return entry.output.clone()
 
 ---
 
-下一次遇到“同一张图怎么还这么慢”，可以把同一条请求的三项数据记在一起。**前端有没有直接取到小块，编码器实际收到了几张图，语言模型从哪个位置开始接着算。** 开头的第二轮，前两项分别是“没有”和“零张”。这两个答案放在一起，就知道下一步该量前端了。
+排查重复请求的耗时，可以同时记录预处理缓存的命中情况、视觉编码器实际收到的图片数和语言模型开始补算的位置。开头的第二轮没有命中预处理缓存，视觉编码器收到的图片数却是 0。此时应先量前端解码、缩放、切块和写缓存的耗时。
 
 延伸阅读　[一条多模态请求的完整生命周期](https://github.com/AkiYangDev/sglang/issues/57) · [图像输入与分块拼接](01-inputs.md) · [NPU 录图与回放](03-graphs.md)

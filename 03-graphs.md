@@ -1,10 +1,10 @@
-# [设计文档 3/4] DeepSeek V4.1 视觉算子融合、NPU 录图与回放｜SGLang #62103
+# DeepSeek V4.1 视觉编码器的算子融合与 NPU 图回放
 
 连续发来 80 张不同的照片，其中 **56 张复用了已有的执行图**。这里回放的是推理芯片（NPU）要做的一串运算，每次读入的仍是新照片。
 
 这里容易把三件事混在一起。
 
-| 做法 | 改变了什么 | 换成同尺寸的蓝车照片后 |
+| 做法 | 作用 | 换成同尺寸的蓝车照片后 |
 | --- | --- | --- |
 | 缓存红车的图像向量 | 上次计算的结果 | 蓝车不能用这份结果 |
 | 算子融合 | 把相邻小步骤写进同一个设备程序 | 蓝车也能少做几次中间读写 |
@@ -16,7 +16,7 @@
 
 ---
 
-## 1　80 张新照片，56 次复用
+## 1　80 张照片中的 56 次执行图复用
 
 普通执行（eager）时，程序每次逐步提交算子。捕获（capture）时，框架在固定的输入和工作缓冲区上记录操作和依赖。回放（replay）时，把新数据放进约定的位置，再执行已经记录好的工作。
 
@@ -44,7 +44,7 @@
 
 在 Ascend 910C 的分片路径上预热更久，是为了让短暂出现的布局少占用集体通信图的槽位。它是有代价的策略选择。启动时第一批请求的延迟、能接受的常驻内存和实际形状分布，会影响哪种配置更合适。
 
-## 2　同样多的小块，有时能共用记录，有时不能
+## 2　执行图的复用条件
 
 ![同样是下标 34，横图对应第 0 行第 34 列，竖图对应第 1 行第 0 列。](plates/03b.png)
 
@@ -60,11 +60,11 @@
 
 执行流是设备上按顺序排队的一串任务。分片图的键包含设备通信组、组内进程编号 rank、设备、执行流和分片长度序列。相同张量大小落在另一条执行流或另一个通信组上，也不能直接拿来回放。
 
-### 最后一次复制，保护上一张照片的结果
+### 回放输出的独立存储
 
 假设第一次回放把红车结果写入缓冲区 Y，缓存只记了一个指向 Y 的引用。第二次蓝车回放又往 Y 写，即使缓存键完全正确，随后读取红车也可能拿到蓝车。返回 `entry.output.clone()` 之后，调用方拿到独立的结果，Y 可以继续给下一次回放使用。这次复制保护的是结果的生命周期。
 
-## 3　一张卡清空了记录，四张卡如何重新同步
+## 3　多卡录图与回放的同步
 
 假设四卡协作。rank 1 清空了自己的分片图，其他三张卡还保留着。单看本地状态，三张卡都想直接回放。若回放里包含需要所有卡一起参与的数据交换（HCCL 集合通信），某个进程单独改变执行次序可能让整组卡住。
 
@@ -83,9 +83,9 @@
 动作不能直接混进布局摘要。否则“可以一起重录”的情况也会被判成布局冲突，始终没有机会恢复分片回放。
 
 <details>
-<summary>多卡通信细节 · 按头交换和不等长收集</summary>
+<summary>按注意力头交换数据与不等长收集</summary>
 
-### 两种设备怎样减少交换时的搬运
+### Ascend 910C 和 950DT 的通信方式
 
 910C 的一种做法是把 Q、K、V 从“每卡一部分位置、保留所有头”排成“每卡一部分头、保留所有位置”。假设四卡、16 个头，交换后每卡处理 4 个头，每个头都能看到完整序列。注意力完成后，再把上下文送回负责对应行的卡。这个步骤需要两次交换及数据重排。TP2 不选择这条头交换路径。是否可用还取决于通信接口和头数能否整除。
 
@@ -93,7 +93,7 @@
 
 </details>
 
-## 4　缓存满了，哪些执行图可以保留
+## 4　执行图的容量与替换规则
 
 假设一份缓存只能放两份执行图，A、B 已经占满。遇到新布局 C，仍可用普通方式算出正确结果。是否值得为了 C 丢掉 A，要看 A 多久没用、C 又出现了多少次。
 
@@ -105,11 +105,11 @@
 
 清空图缓存时，图条目、预热记录和普通位置表一起清掉。加载新权重前也会清理。早期完整服务的在线权重热重载未成功走完，因此还不能把这条清理逻辑当成线上热重载已验证。
 
-## 5　融合和录图可以分开测
+## 5　算子融合与录图的独立配置
 
 前四节讲的是怎么重复执行。融合改变的是每次执行的工作本身。以两步为例，先把新结果加回原值，再用这行数字的大小调整尺度。分开做时，第一步把结果写出去，第二步又把它读进来。合在一起时，设备可以在手头还有这些数时就接着计算。
 
-### 视觉编码器里有哪些步骤可以合在一起
+### 视觉块内的融合范围
 
 视觉编码器中的一个重复单元叫视觉块。先让各位置交换信息，再逐个位置更新特征。下面把当前特征记为 x。RMSNorm 调整每一行的数值尺度，Q、K、V 分别表示查询、用于匹配的键和被取回的值。下面是为了说明数据依赖而展开的计算，省略头维度和设备通信。
 
@@ -135,7 +135,7 @@ x_next      = r + 下投影(SiLU(gate) × up)
 
 第一层没有上一层可合并的残差更新，要先单独做输入归一化。最后一个块也要留下塔的最终输出。可复用的中间缓冲区必须等最后一个读者完成。例如 910C 的局部 QKV 读取完归一化结果后，注意力输出才可以覆盖对应区域。需要用当前数据作为 AllGather 源时，源和目标还要分开。
 
-### 两个开关分别改变什么
+### 融合开关与图缓存容量
 
 | 融合 `SGLANG_NPU_VIT_FUSION` | 图槽位 `SGLANG_NPU_VIT_GRAPH_CAPACITY` | 满足设备条件时的行为 |
 | --- | --- | --- |
@@ -147,7 +147,7 @@ x_next      = r + 下投影(SiLU(gate) × up)
 容量表示**每个视觉图缓存实例能保存的执行图条目数**，单位不是 MB，也不是请求数。容量 4 不意味着有四张卡，更不能保证同时容纳四种任意尺寸。
 
 <details>
-<summary>启动前的环境变量 · 三组对照和算子依赖</summary>
+<summary>三组对照实验的环境变量和算子依赖</summary>
 
 若已有可用的原生启动命令，可以在启动服务前用以下环境做第一组对照。每组都重新启动进程，保持模型、图片次序和并行配置不变。
 
@@ -173,7 +173,7 @@ export SGLANG_NPU_VIT_GRAPH_CAPACITY=4
 
 </details>
 
-## 6　省下的时间要多久才能补回录图成本
+## 6　录图成本与回放次数估算
 
 这里换成单卡（TP1）计时，输入网格也换成 34 × 46。开头 80 张照片的记录用于解释复用次数，不参与下面的耗时计算。起点是卡上的固定种子 BF16 patch，终点是完整图像段并同步。每种网格 25 次，稳态取第 6 至 25 次的 P50，捕获当次单列。容量为 2。
 
@@ -193,16 +193,16 @@ export SGLANG_NPU_VIT_GRAPH_CAPACITY=4
 
 **配置建议。** 大多数图片形状只出现一两次，先测只融合。稳定的缩略图流量再测试有限容量，分别看第一张、捕获当次、稳定回放和一整段真实请求的总耗时。使用内容不同而布局相同的图，避免被图像向量缓存直接绕过。
 
-## 7　清掉一张卡的记录后，重新检查输出
+## 7　一张卡清空执行图后的多卡一致性验证
 
 CPU 测试通过 369 项及 100 个子测试。使用配套算子 `ae9cf84388`，910C 通过 19 项设备测试和 21 个子测试，跳过 1 项。950DT 通过 16 项和 19 个子测试，跳过 4 项。跳过项针对另一种设备。
 
 CANN 9.3.0.P250、真实视觉权重、固定种子 BF16 patch、TP4、融合打开、容量 6。910C 每个 rank 109 次调用，950DT 每个 rank 97 次，返回段与本地逐图参考逐元素相同。测试包含只清一张卡的分片图、全清后重新捕获、相同长度换方向和不同的本地缺图列表。910C 全清后的九次调用中，前六次没有分片图，第七次出现一份，随后两次复用。
 
 <details>
-<summary>想一想 · 同一张照片发九次，后八次都命中了图像向量缓存。视觉执行图能回放八次吗？</summary>
+<summary>图像向量命中对回放次数的影响</summary>
 
-后八次直接拿到了向量，没有进入视觉编码器，因此不会多出这八次回放。想看回放，应该换成内容不同、布局相同的图片。
+同一张照片连续发九次，如果后八次都直接取到了图像向量，视觉编码器就只运行一次。测试图回放时，可以换用内容不同、布局相同的图片。
 
 </details>
 
@@ -212,13 +212,13 @@ CANN 9.3.0.P250、真实视觉权重、固定种子 BF16 patch、TP4、融合打
 
 本层接在 [SGLang #62102](https://github.com/sgl-project/sglang/pull/62102) 的打包与分片之后。可选融合使用 [sgl-kernel-npu #1291](https://github.com/sgl-project/sgl-kernel-npu/pull/1291) 的算子。
 
-### 第六次结束时为什么还没有图
+### 910C 分片图的六次预热
 
 看第 1 节时间线的第三行，也就是 Ascend 910C 分片路径。要数的是同一布局此前已经执行过多少次。
 
 [dsv41_vit_graph.py 第 268–285 行](https://github.com/sgl-project/sglang/blob/0d39e59a2682c1bf983b2a676d7ec3346566ac06/python/sglang/srt/hardware_backend/npu/graph_runner/dsv41_vit_graph.py#L268-L285)
 
-![GitHub 源码，红框圈出第 279 至 284 行。第六次结束时为什么还没有图。](plates/code-3-dsv41_vit_graph-268.png)
+![GitHub 源码，红框圈出第 279 至 284 行。910C 分片图的六次预热。](plates/code-3-dsv41_vit_graph-268.png)
 
 - 第 268 至 269 行先看已有图，命中就提出回放。第 270 至 277 行单独处理容量已满的情况。红框只处理仍有空槽的新布局。
 - 第 279 行选择预热门槛。第 282 行看的是本次开始前已完成的预热次数。以 910C 为例，第六次进来时只有 5 次记录，所以仍然走普通执行。
@@ -238,13 +238,13 @@ action = (
 
 </details>
 
-### 区分每次都更新和只在方向变化时更新的输入
+### 每次更新的图像数据与按需更新的位置表
 
 第 2 节里，横图变竖图，输入和坐标都要更新。同方向换内容，只更新输入。
 
 [dsv41_vit_graph.py 第 318–338 行](https://github.com/sgl-project/sglang/blob/0d39e59a2682c1bf983b2a676d7ec3346566ac06/python/sglang/srt/hardware_backend/npu/graph_runner/dsv41_vit_graph.py#L318-L338)
 
-![GitHub 源码，红框圈出第 333 至 338 行。区分每次都更新和只在方向变化时更新的输入。](plates/code-3-dsv41_vit_graph-318.png)
+![GitHub 源码，红框圈出第 333 至 338 行。每次更新的图像数据与按需更新的位置表。](plates/code-3-dsv41_vit_graph-318.png)
 
 - 第 319 至 321 行把逐图长度放进键，防止总长度相同的不同图片组合错误复用。
 - 第 333 行只要命中本地图就写入本次 patch。第 334 至 335 行另外检查二维网格。图片内容变化、方向不变时，只执行前者。横竖图切换时两者都执行。
@@ -264,13 +264,13 @@ return entry.output.clone()
 
 </details>
 
-### 把最后一个字节留给执行动作
+### 计划摘要末尾的动作字节
 
 第 3 节的四卡动作 2、1、2、2，只在前面的布局摘要相同时才有比较的意义。
 
 [vision.py 第 335–348 行](https://github.com/sgl-project/sglang/blob/0d39e59a2682c1bf983b2a676d7ec3346566ac06/python/sglang/srt/hardware_backend/npu/dsv4/vision.py#L335-L348)
 
-![GitHub 源码，红框圈出第 342 至 347 行。把最后一个字节留给执行动作。](plates/code-3-vision-335.png)
+![GitHub 源码，红框圈出第 342 至 347 行。计划摘要末尾的动作字节。](plates/code-3-vision-335.png)
 
 - 第 336 至 339 行收尾先前的主机通信，再等待这次交换完成。第 340 行若全部字节相同，可以直接使用原计划。
 - 第 342 行，`peers[:, :-1]` 取每个进程消息除最后一字节外的部分。这里不同意味着执行布局有冲突，返回 `False`。此时不能靠取最小值解决。
@@ -292,7 +292,7 @@ if graph_plan is not None:
 
 **源码路线。** 先读 [`vision_execution`](https://github.com/sgl-project/sglang/blob/0d39e59a2682c1bf983b2a676d7ec3346566ac06/python/sglang/srt/hardware_backend/npu/dsv4/vision.py#L686-L719) 和 [`_plan_shards`](https://github.com/sgl-project/sglang/blob/0d39e59a2682c1bf983b2a676d7ec3346566ac06/python/sglang/srt/hardware_backend/npu/dsv4/vision.py#L382-L401)，再看 [`plan_shard`](https://github.com/sgl-project/sglang/blob/0d39e59a2682c1bf983b2a676d7ec3346566ac06/python/sglang/srt/hardware_backend/npu/graph_runner/dsv41_vit_graph.py#L254-L285)、[`_exchange_image_plan`](https://github.com/sgl-project/sglang/blob/0d39e59a2682c1bf983b2a676d7ec3346566ac06/python/sglang/srt/hardware_backend/npu/dsv4/vision.py#L301-L351)、[`_switch_grid`](https://github.com/sgl-project/sglang/blob/0d39e59a2682c1bf983b2a676d7ec3346566ac06/python/sglang/srt/hardware_backend/npu/graph_runner/dsv41_vit_graph.py#L298-L309)。理解边界时，可对照 [`test_packed_graph_requires_matching_image_boundaries`](https://github.com/sgl-project/sglang/blob/0d39e59a2682c1bf983b2a676d7ec3346566ac06/test/registered/unit/npu/graph_runner/test_dsv41_vit_graph.py#L330-L347) 与 [`test_replace_only_cold_shard_after_rank_consensus`](https://github.com/sgl-project/sglang/blob/0d39e59a2682c1bf983b2a676d7ec3346566ac06/test/registered/unit/npu/graph_runner/test_dsv41_vit_graph.py#L218-L253)。想了解固定地址与回放的一般原理，可看 [PyTorch 的图执行入门](https://pytorch.org/blog/accelerating-pytorch-with-cuda-graphs/)。上面的 NPU 阈值和协商规则以本版源码为准。
 
-## 在对应提交上做一次小范围验证
+## 融合与图回放测试
 
 在已经安装该版本 SGLang 和测试依赖的环境里，从 SGLang 仓库根目录运行。第一条检查同长度不同边界、各卡预热、旧图替换与位置表刷新。第二条需要可用的 Ascend 设备和匹配的 torch_npu、sgl-kernel-npu。验证融合还要安装包含 [sgl-kernel-npu #1291](https://github.com/sgl-project/sgl-kernel-npu/pull/1291) 的实现。
 
@@ -303,9 +303,9 @@ python3 -m pytest -q -rs test/registered/npu/accuracy/test_npu_vision_blocks.py 
 
 先确认没有失败，再看 `-rs` 给出的跳过原因。上面的命令只运行相关测试子集，完整套件统计见前文。单进程的模拟通信测试也无法替代真实多卡联合执行。
 
-## 下一步 · 融合后保留哪些中间结果
+## 融合算子的数值精度
 
-少一次设备读写，能不能顺便去掉一次精度转换？[视觉算子与精度](04-kernels.md) 用 −2 和 5 算出两个不同的答案。
+融合可以减少设备读写。为了保留原来的数值结果，有些中间舍入仍要照做。[视觉算子与精度](04-kernels.md) 用 −2 和 5 演示了舍入顺序对门控乘法的影响。
 
 ---
 
