@@ -16,6 +16,34 @@
 
 第 1 至 3 节用 SGLang 的 DSpark 实现走完这一轮。第 4 节换到 MTP，检查图像向量和文字编号的对齐。第 5、6 节讲性能指标和验证方法。**猫图和汉字是手算例子**，每个字临时当作一个 token（模型处理的一个编号）。真实分词可能把几个字合在一起。源码固定在 [SGLang 主线 9a3e407](https://github.com/sgl-project/sglang/tree/9a3e407e2148804e11591bd18730619b3adb434b)，文末提供可以在 CPU 上复算的代码。这篇讲源码和验证方法，尚未做带图投机解码的整模测速。
 
+**Ascend 部署范围**　这个版本的 DeepSeek V4.1 在 Ascend DSV4 注意力后端启用投机时，只接受 DSpark，验证模式可选 `static` 或 `compact`。第 4 节的 MTP 用于对照代码设计，在这个后端会被启动检查拦下。
+
+<details>
+<summary>Ascend 源码　算法与验证模式的两次检查</summary>
+
+[ascend_dsv4_backend.py 第 3570–3587 行](https://github.com/sgl-project/sglang/blob/9a3e407e2148804e11591bd18730619b3adb434b/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py#L3570-L3587)
+
+![ascend_dsv4_backend.py 红框标出第 3576 至 3582 行，检查 DSpark 和两种可用的验证模式](plates/code-9-ascend_dsv4_backend-3570.png)
+
+<details>
+<summary>查看红框内代码（第 3576 至 3582 行）</summary>
+
+```python
+if not spec_algorithm.is_dspark():
+    raise ValueError(
+        "DeepSeek-V4.1 on NPU supports only DSpark speculative "
+        f"decoding (static mode), got {spec_algorithm!r}."
+    )
+ragged_mode = read_ragged_verify_mode()
+if ragged_mode not in (RaggedVerifyMode.STATIC, RaggedVerifyMode.COMPACT):
+```
+
+</details>
+
+[通用模型配置](https://github.com/sgl-project/sglang/blob/9a3e407e2148804e11591bd18730619b3adb434b/python/sglang/srt/arg_groups/deepseek_v4_hook.py#L238-L248)允许 EAGLE 和 DSPARK，后端初始化时还有[单独的检查](https://github.com/sgl-project/sglang/blob/9a3e407e2148804e11591bd18730619b3adb434b/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py#L3376-L3383)。第 3570 至 3573 行先排除未开启投机和其他模型的情形。第 3576 行检查算法，非 DSpark 会被拒绝。第 3579 行的提示只写了 static，但模式由第 3582 行判断，实际允许 STATIC 和 COMPACT 两项。通过这项检查只说明算法和模式符合后端要求。
+
+</details>
+
 ## 1　主模型读图，草稿模型接收上下文
 
 ### 图片占位编号、输入向量和隐藏状态
@@ -555,7 +583,7 @@ PASS 510 patterns, 3 examples, 3 tails and 2 length bounds
 
 ### 整模对照的输入与检查项
 
-在同一份模型、同一台设备上，先关闭投机，用贪心解码记录每条请求生成的 token ID。再分别启用要验证的草稿模型，保留相同图片字节、提示模板、图片顺序、停止条件和缓存状态。先从单请求开始，再把图文请求与纯文本请求放在同一批。
+在同一份模型、同一台设备上，先关闭投机，用贪心解码记录每条请求生成的 token ID。再启用该后端支持的草稿模型，保留相同图片字节、提示模板、图片顺序、停止条件和缓存状态。先从单请求开始，再把图文请求与纯文本请求放在同一批。
 
 | 测试输入 | 重点核对 |
 | --- | --- |
