@@ -10,12 +10,14 @@
 | 四张卡分担两张图片的视觉编码 | [多图与多卡并行](02-parallel.md) 第 2 节 |
 | 80 张新照片中有 56 张复用了执行图 | [融合与图回放](03-graphs.md) 第 1 节 |
 | 中间舍入对 BF16 结果的影响 | [视觉算子与精度](04-kernels.md) 第 2 节 |
+| MindStudio 时间线上的残差归一化与视觉路径复测 | [多模态性能优化](08-profiling.md) 第 2–7 节 |
 
 ## 完整目录
 
 - [一条多模态请求在 SGLang 中的完整生命周期](05-lifecycle.md)
 - [SGLang 多模态请求中的三层缓存](06-cache.md)
 - [多模态请求的调度与首 Token 延迟优化](07-scheduling.md)
+- [从 MindStudio Profiling 到多模态性能优化](08-profiling.md)
 - [DeepSeek V4.1 的图像编码与图文输入](00-introduction.md)
 - [DeepSeek V4.1 在 Ascend 上的图像输入与 MoE 路由](01-inputs.md)
 - [DeepSeek V4.1 在 Ascend 上的多图打包与单图分片](02-parallel.md)
