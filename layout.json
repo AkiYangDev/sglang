@@ -1,0 +1,247 @@
+{
+ "small": [
+  {
+   "shape": [
+    4,
+    4
+   ],
+   "stride": [
+    4,
+    1
+   ],
+   "offset": 0,
+   "contiguous": true,
+   "shared": true
+  },
+  {
+   "shape": [
+    4,
+    4
+   ],
+   "stride": [
+    1,
+    4
+   ],
+   "offset": 0,
+   "contiguous": false,
+   "shared": true
+  },
+  {
+   "shape": [
+    3,
+    2
+   ],
+   "stride": [
+    4,
+    1
+   ],
+   "offset": 5,
+   "contiguous": false,
+   "shared": true
+  },
+  {
+   "shape": [
+    4,
+    2
+   ],
+   "stride": [
+    4,
+    2
+   ],
+   "offset": 0,
+   "contiguous": false,
+   "shared": true
+  },
+  {
+   "shape": [
+    8
+   ],
+   "stride": [
+    2
+   ],
+   "offset": 0,
+   "contiguous": false,
+   "shared": true
+  },
+  {
+   "shape": [
+    16
+   ],
+   "stride": [
+    1
+   ],
+   "offset": 0,
+   "contiguous": true,
+   "shared": false
+  },
+  {
+   "shape": [
+    4,
+    4
+   ],
+   "stride": [
+    4,
+    1
+   ],
+   "offset": 0,
+   "contiguous": true,
+   "shared": false
+  }
+ ],
+ "patches": [
+  [
+   0,
+   1,
+   4,
+   5
+  ],
+  [
+   2,
+   3,
+   6,
+   7
+  ],
+  [
+   8,
+   9,
+   12,
+   13
+  ],
+  [
+   10,
+   11,
+   14,
+   15
+  ]
+ ],
+ "unfold": [
+  [
+   0.0,
+   2.0,
+   4.0,
+   6.0,
+   8.0,
+   10.0,
+   12.0,
+   14.0,
+   16.0,
+   1.0,
+   3.0,
+   5.0,
+   7.0,
+   9.0,
+   11.0,
+   13.0,
+   15.0,
+   17.0
+  ]
+ ],
+ "wrong": [
+  [
+   0.0,
+   1.0,
+   2.0,
+   3.0,
+   4.0,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0,
+   11.0,
+   12.0,
+   13.0,
+   14.0,
+   15.0,
+   16.0,
+   17.0
+  ]
+ ],
+ "real": [
+  {
+   "shape": [
+    3,
+    420,
+    756
+   ],
+   "stride": [
+    1,
+    2268,
+    3
+   ],
+   "offset": 0,
+   "contiguous": false,
+   "shared": true
+  },
+  {
+   "shape": [
+    3,
+    30,
+    14,
+    54,
+    14
+   ],
+   "stride": [
+    1,
+    31752,
+    2268,
+    42,
+    3
+   ],
+   "offset": 0,
+   "contiguous": false,
+   "shared": true
+  },
+  {
+   "shape": [
+    30,
+    54,
+    3,
+    14,
+    14
+   ],
+   "stride": [
+    31752,
+    42,
+    1,
+    2268,
+    3
+   ],
+   "offset": 0,
+   "contiguous": false,
+   "shared": true
+  },
+  {
+   "shape": [
+    1620,
+    3,
+    14,
+    14
+   ],
+   "stride": [
+    588,
+    196,
+    14,
+    1
+   ],
+   "offset": 0,
+   "contiguous": true,
+   "shared": false
+  },
+  {
+   "shape": [
+    1620,
+    588
+   ],
+   "stride": [
+    588,
+    1
+   ],
+   "offset": 0,
+   "contiguous": true,
+   "shared": false
+  }
+ ],
+ "flat_shares_patches": true
+}
