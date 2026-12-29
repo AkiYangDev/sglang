@@ -1,0 +1,7 @@
+one payload 3115008 backing 6635520
+saved backing 3115008
+after reuse 2.0 snapshot 1.0
+valid rows 1521 stale rows 1719 first stale value 2.0
+release A free 4 largest 4 fit 6 False
+release B free 8 largest 4 fit 6 False
+release X free 12 largest 12 fit 6 True

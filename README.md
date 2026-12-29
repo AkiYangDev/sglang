@@ -74,3 +74,7 @@ python layout.py
 ## 14　量化技术
 
 `python quant_vision.py` 使用第 11 篇的权重和依赖，需要支持 torch.float8_e4m3fn 的 PyTorch。伪量化核对单个视觉投影的输出，见 [quant_vision.txt](quant_vision.txt)。
+
+## 15　内存分配与复用
+
+运行 `python reuse.py`。CPU 张量检查共享存储，固定内存池用独立的小模型示意，不模拟具体设备分配器，见 [reuse.txt](reuse.txt)。
