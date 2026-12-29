@@ -1,0 +1,16 @@
+red color top1: ' Red' strip: ' Red' rows: 64
+spot color top1: ' Red' strip: ' Red' rows: 64
+blue color top1: ' Blue' strip: ' Blue' rows: 64
+rb left top1: ' Red' strip: ' Red' rows: 64
+rb right top1: ' Blue' strip: ' Blue' rows: 64
+br left top1: ' Blue' strip: ' Blue' rows: 64
+br right top1: ' Red' strip: ' Red' rows: 64
+shapes [('patch', [1024, 768]), ('vision', [1024, 768]), ('packed', [64, 12288]), ('projected', [64, 576]), ('input', [88, 576])]
+group 36 [528, 529, 530, 531, 560, 561, 562, 563, 592, 593, 594, 595, 624, 625, 626, 627] input row 41
+max abs projection error 1.0929593628361545e-05
+y[36,0] actual 8.309261322021484 expected 8.30926096125061
+partial sums [0.2069432, 1.6166485, 1.3777702, 0.6459177, 0.0859091, 1.3056693, 2.3466576, 0.5142505, -0.7976307, 0.1780184, -0.0569007, 0.0045709, 0.1831125, 0.1703444, 0.4410365, 0.0869436]
+pixel edit {'patch': 1, 'vision': 1024, 'packed': 64, 'projected': 64, 'input': 64}
+feature edit 528 -> group 36, slot 0, first delta 0.039794922, weight 0.039794922
+feature edit 529 -> group 36, slot 1, first delta 0.059814453, weight 0.059814453
+feature edit 532 -> group 37, slot 0, first delta 0.039795041, weight 0.039794922
