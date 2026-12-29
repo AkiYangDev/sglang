@@ -20,3 +20,7 @@ python layout.py
 ## 3　计算与访存
 
 解压[原始记录](https://raw.githubusercontent.com/AkiYangDev/sglang/76854cf500dfb95d1d5255a5983848b7d3ee4ff1/vision-profile-sample.zip) 后，运行 `python intensity.py vision-profile`，核对 [intensity.txt](intensity.txt)。再运行 `python vision-profile/check.py` 复核六个窗口和同流分组。只用标准库。
+
+## 4　并行分工
+
+安装与第 1 篇相同的依赖，运行 `python parallel.py`。固定源码按清单校验后提取分配和重组函数。CPU 串行模拟两个进程，以编号替代真实视觉向量。第一次调用只保存第一块缓冲区，第二次拼接并校验。输出见 [parallel.txt](parallel.txt)。

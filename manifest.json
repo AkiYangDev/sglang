@@ -18,5 +18,13 @@
   "deepseek_v41_image_processing.py": {
     "url": "https://raw.githubusercontent.com/sgl-project/sglang/e0e9c60683fce2f05ad4154b60da2f8a552c710e/python/sglang/srt/multimodal/deepseek_v41_image_processing.py",
     "sha256": "4e3481850b8a2da5697efcdb810cafc453087f261045ea8d1c129cc4f946c464"
+  },
+  "mm_utils.py": {
+    "url": "https://raw.githubusercontent.com/sgl-project/sglang/e0e9c60683fce2f05ad4154b60da2f8a552c710e/python/sglang/srt/multimodal/mm_utils.py",
+    "sha256": "03074f49e93ed502614d336859a05703638b7c3a23a20cd07afbedc9849d01bd"
+  },
+  "deepseek_v4.py": {
+    "url": "https://raw.githubusercontent.com/sgl-project/sglang/e0e9c60683fce2f05ad4154b60da2f8a552c710e/python/sglang/srt/models/deepseek_v4.py",
+    "sha256": "aeee2c1c1ab4ca182479d205b39d21b7ab4d53f1f8f3b50bca8dc51f5725b715"
   }
 }

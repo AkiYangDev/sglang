@@ -1,0 +1,5 @@
+order, counts, loads ([1, 2, 0], [1, 2], [432, 432])
+A B C offsets [98, 0, 60] lengths [22, 56, 38]
+TP [[8.0, 7.0, 6.0, 11.0]] [[[22.0, 23.0]], [[62.0, 11.0]]] [[84.0, 34.0]]
+EP [2.25, 15.0]
+equal scores, global mean 7.0 wrong local means [3.0, 11.0]
