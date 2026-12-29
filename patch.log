@@ -1,0 +1,15 @@
+input [1, 3, 512, 512] kernel [768, 3, 16, 16] conv [1, 768, 32, 32] rows [1024, 768]
+nonwhite patches 416 all-white patches 608
+max error versus FP32 3.5762786865234375e-07
+interleaved only: mismatched rows 416 both interleaved max error 0.0
+white patches 0 and 2: equal before position True after False
+202 red 131 white 125 RGB subtotals [0.006791472434997559, -0.3635643720626831, -0.005370378494262695] bias 0.05859375
+FP32 first four [-0.30354952812194824, -0.13418245315551758, 0.2933996617794037, 0.024102121591567993] FP64 first -0.30354952812194824
+213 red 131 white 125 RGB subtotals [0.006791472434997559, -0.1380099058151245, -0.5274932384490967] bias 0.05859375
+FP32 first four [-0.6001179218292236, 0.18181180953979492, 0.2740820348262787, 0.09840002655982971] FP64 first -0.6001179218292236
+pair delta {'different': 768, 'max': 2.661733627319336, 'l2': 11.969539259771544}
+mirrored at 202: same as 213 before position True after False
+red to white (168, 103) local 7 8 delta[0] 0.05511474609375 prediction 0.05511474609375
+red to white (169, 103) local 7 9 delta[0] -0.0496826171875 prediction -0.0496826171875
+red to white (170, 102) local 6 10 delta[0] 0.0511474609375 prediction 0.0511474609375
+position ids for 202 and 213 169 180
