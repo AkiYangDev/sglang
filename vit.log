@@ -1,0 +1,40 @@
+position IDs (row 0): [0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+stage            shape       changed rows:    spot  blue    spot corner max |delta|
+patch            1024 x 768                       1   416   0
+position_ids     1024 x 1                         0     0   0
+positions        1024 x 768                       0     0   0
+input            1024 x 768                       1   416   0
+norm1            1024 x 768                       1   416   0
+q                1024 x 768                       1   416   0
+k                1024 x 768                       1   416   0
+v                1024 x 768                       1   416   0
+joined           1024 x 768                    1024  1024   0.00168320537
+attention        1024 x 768                    1024  1024   0.00050618127
+residual1        1024 x 768                    1024  1024   0.000506177545
+norm2            1024 x 768                    1024  1024   0.00774925947
+wide             1024 x 3072                   1024  1024   0.00472021103
+gelu             1024 x 3072                   1024  1024   0.0026621893
+mlp              1024 x 768                    1024  1024   0.000867515802
+block1           1024 x 768                    1024  1024   0.00127840042
+block2           1024 x 768                    1024  1024   0.00340089202
+block3           1024 x 768                    1024  1024   0.00366610289
+block4           1024 x 768                    1024  1024   0.00476646423
+block5           1024 x 768                    1024  1024   0.0234262645
+block6           1024 x 768                    1024  1024   0.0339241326
+block7           1024 x 768                    1024  1024   0.0768533498
+block8           1024 x 768                    1024  1024   0.101170391
+block9           1024 x 768                    1024  1024   0.245000511
+block10          1024 x 768                    1024  1024   0.319091588
+block11          1024 x 768                    1024  1024   0.742192924
+block12          1024 x 768                    1024  1024   1.66559148
+output           1024 x 768                    1024  1024   4.07467556
+normal block1 changed: 1024 corner max |delta|: 0.0012784004211425781
+normal block2 changed: 1024 corner max |delta|: 0.0034008920192718506
+blocked block1 changed: 1023 corner max |delta|: 0.0
+blocked block2 changed: 1024 corner max |delta|: 0.002251356840133667
+isolated block1 changed: 1 corner max |delta|: 0.0
+isolated block2 changed: 1 corner max |delta|: 0.0
+red head 2, source score, weight, V[0], output[0]: -0.12281050671472599 0.0018358063493524714 -0.05282123014330864 -0.014799256712887733
+FP64 reference vs FP32, max |delta|: 2.4819001909204275e-07
+spot head 2, source score, weight, V[0], output[0]: -0.25497373643409793 0.0016088954459044663 -0.05701728165149689 -0.014797364252974503
+FP64 reference vs FP32, max |delta|: 4.4533392817847073e-07
