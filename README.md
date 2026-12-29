@@ -48,3 +48,9 @@ python layout.py
 - `python flash_row.py` 只用标准库，复算一行 Softmax，核对 [flash_row.txt](flash_row.txt)。
 - `python flash_1214.py` 使用第 7 篇相同的输入和权重。脚本对照两种累加顺序和两种分块大小，检查最后一个不完整的块。结果见 [flash_1214.txt](flash_1214.txt)。CPU 计算只验证数值关系，没有执行设备融合内核。
 - `python flash_trace.py vision-profile-sample.zip` 读取第 3 篇的[历史采集包](https://raw.githubusercontent.com/AkiYangDev/sglang/76854cf500dfb95d1d5255a5983848b7d3ee4ff1/vision-profile-sample.zip)，直接读取压缩包即可。对应 [flash_trace.txt](flash_trace.txt)。
+
+## 9　Attention Mask
+
+- `python mask_rows.py` 只依赖 PyTorch，在 CPU 上以 FP64 对比同图、同请求、带前缀的分块和单步解码。用全零 Q、K 让输出等于可见列的算术平均，脚本还会检查改变未来值和相邻请求是否影响当前行。见 [运行结果](mask_rows.txt)。
+- `python mask_1214.py` 按第 1 篇准备依赖，首次运行需联网拉取 [固定版本](manifest.json) 的源码并校验摘要。脚本使用两张随包 PNG 和 SGLang 的图像处理函数，从官方推理代码中单独提取滑窗索引函数，逐行核对 369 行及下一步的环形槽号。见 [运行结果](mask_1214.txt)。没有执行压缩分支、整模推理或设备内核。
+

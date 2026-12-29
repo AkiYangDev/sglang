@@ -1,0 +1,10 @@
+window 128 first four compression ratios [0, 0, 2, 2]
+red (384, 384) patch grid (39, 39) merged (13, 13) span 0 183
+blue (384, 384) patch grid (39, 39) merged (13, 13) span 184 367
+query 0 valid 0 .. 0 unused 127
+query 1 valid 0 .. 1 unused 126
+query 127 valid 0 .. 127 unused 0
+query 128 valid 1 .. 128 unused 0
+query 368 valid 241 .. 368 unused 0
+local path 169 -> 241 -> 368
+decode 369 logical 242 .. 369 ring 114 .. 127 then 0 .. 113
