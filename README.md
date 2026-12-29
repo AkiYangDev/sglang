@@ -62,3 +62,7 @@ python layout.py
 ## 11　算子融合
 
 `python fusion.py` 按第 1 篇准备依赖。`first_block.py` 读取并校验第 1、3 个分片里的视觉数据，首次需网络及 HTTP Range。输出见 [fusion.txt](fusion.txt)。脚本模拟分块和舍入，不对设备加速作预测。
+
+## 12　多模态核心数据结构
+
+`python rows97.py` 复用第 6 篇的处理器验证环境，并读取固定提交的 mm_schedule.py，核对双图区间、切片和截断缓冲区。结果见 [rows97.txt](rows97.txt)。
