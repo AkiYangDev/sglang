@@ -24,3 +24,7 @@ python layout.py
 ## 4　并行分工
 
 安装与第 1 篇相同的依赖，运行 `python parallel.py`。固定源码按清单校验后提取分配和重组函数。CPU 串行模拟两个进程，以编号替代真实视觉向量。第一次调用只保存第一块缓冲区，第二次拼接并校验。输出见 [parallel.txt](parallel.txt)。
+
+## 5　数值精度
+
+按第 1 篇准备好依赖后，运行 `python precision.py` 检查全部 256 个值。可选的 `python precision.py --weights` 还会从官方模型仓库第 1 个分片按范围读取约 148 MB 的视觉权重，检查本地摘要后用其中的图块投影做对照。需要网络支持 HTTP Range。参考 [precision.txt](precision.txt)。
