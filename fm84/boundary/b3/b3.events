@@ -1,0 +1,20 @@
+version=9.3.0.P250
+innerversion=V100R001C13SPC001B221
+[2026-12-29 07:58:55 TP0 EP0 PID103] [engram_offload] rank 0: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=288B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-29 07:58:55 TP0 EP0 PID103] [engram_offload] rank 0: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=288B block_off=27648444096; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-29 07:59:48 TP0 EP0 PID103] Load weight end. elapsed=62.97 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=1.99 GB, mem usage=75.38 GB.
+[2026-12-29 07:59:50 TP0 EP0 PID103] Memory pool end. avail mem=1.83 GB
+[2026-12-29 08:00:57 TP0 EP0 PID103] Capture target decode NPU graph end. bs=[4], elapsed=66.44 s, mem usage=0.90 GB, avail mem=0.91 GB.
+[2026-12-29 08:00:57 TP0 EP0 PID103] max_total_num_tokens=8704, chunked_prefill_size=1024, max_prefill_tokens=16384, max_running_requests=4, context_len=8192, available_gpu_mem=0.91 GB
+[2026-12-29 08:01:37 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 193, #cached-token: 0, full token usage: 0.03, window_128 token usage: 0.03, #running-req: 0, #queue-req: 0, #pending-token: 0, npu graph: False, input throughput (token/s): 4.81
+[2026-12-29 08:01:38] The server is fired up and ready to roll!
+[2026-12-29 08:01:40 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 220, #cached-token: 0, full token usage: 0.03, window_128 token usage: 0.03, #running-req: 0, #queue-req: 0, #pending-token: 0, npu graph: False, input throughput (token/s): 71.47
+[2026-12-29 08:01:41 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 622, #cached-token: 0, full token usage: 0.07, window_128 token usage: 0.03, #running-req: 0, #queue-req: 0, #pending-token: 0, npu graph: False, input throughput (token/s): 793.71
+[2026-12-29 08:01:42 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 1024, #cached-token: 0, full token usage: 0.24, window_128 token usage: 0.14, #running-req: 0, #queue-req: 0, #pending-token: 1234, npu graph: False, input throughput (token/s): 103
+[2026-12-29 08:01:42 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 1024, #cached-token: 0, full token usage: 0.26, window_128 token usage: 0.05, #running-req: 0, #queue-req: 0, #pending-token: 210, npu graph: False, input throughput (token/s): 5192
+[2026-12-29 08:01:42 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 210, #cached-token: 0, full token usage: 0.26, window_128 token usage: 0.03, #running-req: 0, #queue-req: 0, #pending-token: 0, npu graph: False, input throughput (token/s): 21133.1
+[2026-12-29 08:01:43 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 1024, #cached-token: 0, full token usage: 0.24, window_128 token usage: 0.14, #running-req: 0, #queue-req: 0, #pending-token: 2571, npu graph: False, input throughput (token/s): 128
+[2026-12-29 08:01:43 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 1024, #cached-token: 0, full token usage: 0.35, window_128 token usage: 0.14, #running-req: 0, #queue-req: 0, #pending-token: 1547, npu graph: False, input throughput (token/s): 243
+[2026-12-29 08:01:44 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 1024, #cached-token: 0, full token usage: 0.43, window_128 token usage: 0.09, #running-req: 0, #queue-req: 0, #pending-token: 523, npu graph: False, input throughput (token/s): 4225
+[2026-12-29 08:01:44 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 523, #cached-token: 0, full token usage: 0.43, window_128 token usage: 0.03, #running-req: 0, #queue-req: 0, #pending-token: 0, npu graph: False, input throughput (token/s): 54574.5
+[2026-12-29 08:01:45 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 1024, #cached-token: 0, full token usage: 0.24, window_128 token usage: 0.14, #running-req: 0, #queue-req: 0, #pending-token: 3950, npu graph: False, input throughput (token/s): 827

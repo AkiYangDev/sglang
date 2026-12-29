@@ -29,6 +29,11 @@ for directory in sys.argv[1:]:
     t0 = datetime.fromisoformat(ready + "+00:00").timestamp() + 1
     used = [m for t, m in samples if t >= t0]
     print(tag, "min free MiB", [98304 - max(a) for a in zip(*used)])
+    trace = p / "trace84.jsonl"
+    if trace.exists():
+        start = read(trace)[0]["rows"][0]["start"]
+        regular = [m for t, m in samples if t0 <= t < start]
+        print("before memory trace", [98304 - max(a) for a in zip(*regular)])
     for f in sorted(p.glob("peak*.tsv")):
         data = [line.split() for line in f.read_text().splitlines()]
         print(
@@ -43,7 +48,19 @@ for directory in sys.argv[1:]:
         "set | case | target | out | passed/c | min/max TTFT ms | median TPOT ms | tok/s"
     )
     for f in sorted(p.glob("*.jsonl")):
-        for b in read(f):
+        records = read(f)
+        if not records:
+            continue
+        if "rows" not in records[0]:
+            print(
+                f.stem,
+                "functional",
+                sum(bool(r["ok"]) for r in records),
+                "/",
+                len(records),
+            )
+            continue
+        for b in records:
             rows = b["rows"]
             assert len(rows) == b["c"]
             ok = [

@@ -1,0 +1,2 @@
+end-b1/b1.log:[2026-12-29 07:40:57 TP0 EP0 PID201] Initialize DeepSeekV4TokenToKVPool with max_num_reqs=4 swa_size=8320 c4_size=2048 c4_logical_size=2048 c128_size=64 c4_state_pool_size=0 c128_state_pool_size=0 unified=False unified_fp8=False
+base/gresults/b2.log:[2026-12-29 07:51:54 TP0 EP0 PID103] Initialize DeepSeekV4TokenToKVPool with max_num_reqs=4 swa_size=8320 c4_size=2176 c4_logical_size=2176 c128_size=68 c4_state_pool_size=0 c128_state_pool_size=0 unified=False unified_fp8=False

@@ -1,0 +1,23 @@
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "python/sglang/srt/models/deepseek_v4.py", line 5017, in _forward_impl
+    hidden_states, last_pre, tail = self._forward_layers_hc_pre_from_prev(
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python/sglang/srt/models/deepseek_v4.py", line 4681, in _forward_layers_hc_pre_from_prev
+    hidden_states = engram(
+                    ^^^^^^^
+  File "/usr/local/python3.12.16/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/python3.12.16/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python/sglang/srt/layers/engram.py", line 2195, in forward
+    return self.gate(
+           ^^^^^^^^^^
+  File "python/sglang/srt/layers/engram.py", line 2216, in gate
+    return engram_gate(
+           ^^^^^^^^^^^^
+  File "python/sglang/srt/layers/engram.py", line 2119, in engram_gate
+    out = (residual + gate.unsqueeze(-1) * value.float().unsqueeze(-2)).to(x.dtype)
+           ~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+torch.OutOfMemoryError: NPU out of memory. Tried to allocate 80.00 MiB (NPU 0; 91.75 GiB total capacity; 76.14 GiB already allocated; 76.14 GiB current active; 93.54 MiB free; 76.39 GiB reserved in total by PyTorch).If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.
