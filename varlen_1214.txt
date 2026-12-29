@@ -1,0 +1,15 @@
+CPU 2.15.0+cpu FP32, first layer, head 0
+(384, 384) grid 39 39 patches 1521 LLM positions 184
+(756, 420) grid 30 54 patches 1620 LLM positions 192
+(1512, 420) grid 30 108 patches 3240 LLM positions 372
+lengths [1521, 1620, 3240] cu [0, 1521, 3141, 6381] max 3240
+valid / padded rows 6381 9720
+pairs: valid / padded / unrestricted 15435441 31492800 40717161
+padded + mask max abs error per image [1.1920928955078125e-07, 5.960464477539063e-08, 0.0]
+segmented max abs error per image [0.0, 0.0, 0.0]
+dense block mask max abs error per image [1.1920928955078125e-07, 4.76837158203125e-07, 2.4437904357910156e-06]
+padded, no mask max abs error per image [0.06493833661079407, 0.022927001118659973, 0.0]
+no boundaries max abs error per image [0.3268345296382904, 0.10769686102867126, 0.15427406132221222]
+one row across boundary max abs error per image [0.0007611215114593506, 0.4238307476043701, 0.0]
+largest error at global row (0-based) 1521
+A last, B first, B second [0.00022962689399719238, 0.4238307476043701, 2.3214146494865417e-05]

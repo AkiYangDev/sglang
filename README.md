@@ -38,3 +38,7 @@ python layout.py
 - 如果需要验证视觉向量，先运行 `python ranges.py` 获取 34 份视觉张量与特殊位置向量的字节范围，需数 GB 缓存和支持 HTTP Range 的网络。随后运行 `python adapter.py --vision`，建议至少 8 GB 可用内存。在 CPU 上用原始 BF16 权重扩为 FP32 执行官方 ViT 和 Aligner，把同一份特征交给两套拼接逻辑，再验证反序。未运行语言模型。详见 [记录](adapter.txt)。
 
 示例按固定版本及命令运行。下载源码后先核对 manifest，阅读依赖再执行。截图中红框是讲解标注，历史采集的输入和计时口径见各篇正文。
+
+## 7　变长序列与批处理
+
+在本目录运行 `python varlen.py`，只依赖 PyTorch，见 [小例子的输出](varlen.txt)。复现 1214 第一层第 0 个注意力头的实验，按第 1 篇准备依赖，运行 `python varlen_1214.py`。脚本根据 manifest.json 校验并加载参考实现，按范围获取公开检查点第 1、3 个权重文件中的视觉部分，首次需联网并支持 HTTP Range。参考结果见 [逐图最大绝对差](varlen_1214.txt)。两项实验均为 CPU 上的正确性验证。三张图片在内存中生成。`segmented` 用 Python 循环模拟区间语义，未调用 GPU 或 NPU 变长内核。

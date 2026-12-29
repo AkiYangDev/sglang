@@ -1,0 +1,19 @@
+lengths [2, 4, 3] cu [0, 2, 6, 9] max 4
+valid / padded rows 9 12
+pairs: valid / padded / unrestricted 29 48 81
+C shift 0
+independent [3.0, 9.0, 16.0]
+padded, masked [3.0, 9.0, 16.0]
+loop over cu [3.0, 9.0, 16.0]
+block mask [3.0, 9.0, 16.0]
+zeros only A[0] 1.5
+no boundaries A[0] 10.0
+wrong boundary A[0] 4.0
+C shift 90
+independent [3.0, 9.0, 106.0]
+padded, masked [3.0, 9.0, 106.0]
+loop over cu [3.0, 9.0, 106.0]
+block mask [3.0, 9.0, 106.0]
+zeros only A[0] 1.5
+no boundaries A[0] 40.0
+wrong boundary A[0] 4.0
