@@ -1,0 +1,4 @@
+0 [180, 5120] [1, 192, 5120] defaultdict(<class 'int'>, {'patch': 1950842880, 'qkvo': 434865438720, 'attention': 343985356800, 'mlp': 896909967360, 'aligner': 26424115200})
+1 [180, 5120] [1, 192, 5120] defaultdict(<class 'int'>, {'patch': 1950842880, 'qkvo': 434865438720, 'attention': 343985356800, 'mlp': 896909967360, 'aligner': 26424115200})
+2 [360, 5120] [1, 372, 5120] defaultdict(<class 'int'>, {'patch': 3901685760, 'qkvo': 869730877440, 'attention': 1375941427200, 'mlp': 1793819934720, 'aligner': 52848230400})
+{'patches': {'changed': 0, 'total': 3240, 'min': 0.0, 'max': 0.0}, 'embedding': {'changed': 0, 'total': 3240, 'min': 0.0, 'max': 0.0}, 'layer_1': {'changed': 3240, 'total': 3240, 'min': 0.004444952588528395, 'max': 0.017897792160511017}, 'layer_32': {'changed': 3240, 'total': 3240, 'min': 0.08222286403179169, 'max': 46.573638916015625}, 'aligner': {'changed': 360, 'total': 360, 'min': 0.002713871421292424, 'max': 0.05158327519893646}}

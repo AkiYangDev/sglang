@@ -1,0 +1,99 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DeepSeek V4.1 Flash 1214 视觉 Token 与矩阵运算量</title></head><body><section id="reader">
+<style>
+#reader{font:16px/1.65 "Microsoft YaHei",system-ui,sans-serif;color:#213241;background:white;border:1px solid #bbcbd4;max-width:740px;margin:18px auto;padding:clamp(12px,3vw,25px);box-sizing:border-box}
+#reader *{box-sizing:border-box}
+#reader h3{color:#1d3241;margin:6px 0 10px;font-size:20px;line-height:1.5;border:0;padding:0}
+#reader .small{font-size:14px;color:#516777;line-height:1.6}
+#reader label{display:inline-flex;align-items:center;gap:6px;margin:8px 8px 6px 0}
+#reader input,#reader button{font:inherit;padding:4px 7px;background:#fff;color:#164d68;border:1px solid #87a2b2;border-radius:4px}
+#reader input{width:100px;color:#1e2f3d}
+#reader button{font-size:15px;cursor:pointer;margin:3px 5px 3px 0}
+#reader button:hover,#reader button:focus-visible{background:#e8f4f9}
+#reader .note{display:block;background:#eef5f9;border-left:3px solid #286589;padding:9px 11px;margin:14px 0;font-size:16px;line-height:1.65}
+#reader .line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 10px;border-bottom:1px solid #e0e6e9;font-variant-numeric:tabular-nums;padding:6px 0}
+#reader .line b{color:#105e84}
+#reader .bar{display:flex;margin:7px 0;height:18px}
+#reader .bar i:first-child{background:#20658a}
+#reader .bar i:last-child{background:#ad4217}
+#reader #result h3{margin-top:25px}
+#reader .caption{margin:12px 0 3px;display:flex;flex-wrap:wrap;gap:0 10px;justify-content:space-between;font-size:15px}
+#reader #warn{color:#a33814}
+</style>
+<h3>一张图占多少位置</h3>
+<div class="small">DeepSeek-V4.1-Flash-1214 · 输入原图宽高，单位为像素</div>
+<label>宽<input type="number" min="1" max="16384" value="756" id="w"></label><label>高<input type="number" min="1" max="16384" value="420" id="h"></label>
+<div id="presets"><button data-size="756,420">756 × 420</button><button data-size="757,420">757 × 420</button><button data-size="798,420">798 × 420</button><button data-size="640,320">640 × 320</button><button data-size="2400,1700">2400 × 1700</button><button id="turn">交换宽高</button></div>
+<div id="warn" role="alert"></div>
+<div id="result">
+<div class="note" id="plan"></div>
+<div class="line">画布宽 × 高<b id="canvas"></b></div>
+<div class="line">ViT 图块<b id="patch"></b></div>
+<div class="line">合并后内容<b id="cell"></b></div>
+<div class="line">图像位置<b id="token"></b></div>
+<div class="line">每头每层配对数<b id="pair"></b></div>
+<div class="line">主要视觉矩阵运算量<b id="single"></b></div>
+<h3>两张同尺寸图的三种排法</h3>
+<div class="small">下方每种排法都重新执行尺寸规划。蓝色为线性层，橙色为注意力的匹配和加权求和。单位为万亿次浮点运算。</div>
+<div id="compare"></div>
+<div class="note" id="change" aria-live="polite"></div>
+<div class="small">上限为每张图 1,024 个图像位置。只计图像段，未含模板与文字。计算量依据矩阵形状估算，不代表耗时。</div>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), ceil=Math.ceil,floor=Math.floor
+function calc(w,h){
+ const small=w*h<295936
+ if(small){const r=Math.sqrt(295936/(w*h));w=floor(w*r);h=floor(h*r)}
+ let a=ceil(h/14), b=ceil(w/14)
+ const capped=ceil(a/3)*(ceil(b/3)+1)+2>1024
+ if(capped){
+ const r=h/w, mw=Math.sqrt(1022/r+0.25)-0.5, mh=r*mw
+ if(mw<1){a=511*3;b=3}
+ else if(mh<1){a=3;b=1021*3}
+ else{const beta=Math.min(floor(mw)*42/w,floor(mh)*42/h);a=floor(h*beta/14);b=floor(w*beta/14)}
+ }
+ const y=ceil(a/3),x=ceil(b/3),n=a*b,m=x*y,t=m+y+2
+ const d=1024, width=5120, f=2816, layers=32
+ const linear=2*n*588*d+layers*(8*n*d*d+6*n*d*f)+2*m*(9*d*width+width*width)
+ const attn=4*layers*n*n*d
+ return {a,b,x,y,n,m,t,linear,attn,work:linear+attn,small,capped}
+}
+function fill(){
+ const w=$('w').valueAsNumber,h=$('h').valueAsNumber
+ const ok=[w,h].every(v=>Number.isInteger(v)&&v>=1&&v<=16384)
+ $('warn').textContent=ok?'':'宽和高都需要填写 1 到 16,384 之间的整数。'
+ $('result').hidden=!ok
+ if(!ok)return
+ const r=calc(w,h), wide=calc(2*w,h), tall=calc(w,2*h)
+ $('plan').textContent=(r.small?'先按最小面积放大。':'')+(r.capped?'对齐后超出单图预算，按上限重新规划。':!r.small?'按 14 的倍数对齐后，已在单图预算内。':'按 14 的倍数对齐画布。')
+ $('canvas').textContent=(r.b*14)+' × '+(r.a*14)
+ $('patch').textContent=r.a+' 行 × '+r.b+' 列 = '+r.n
+ $('cell').textContent=r.y+' 行 × '+r.x+' 列 = '+r.m
+ $('token').textContent=r.m+' + '+r.y+' + 2 = '+r.t
+ $('pair').textContent=(r.n*r.n).toLocaleString('en-US')
+ $('single').textContent=(r.work/1e12).toFixed(3)+' 万亿次'
+ $('result').dataset.counts=[r.a,r.b,r.y,r.x,r.t,r.work,wide.t,wide.work,tall.t,tall.work].join(',')
+ const max=Math.max(2*r.work,wide.work,tall.work)
+ $('compare').replaceChildren()
+ for(const [name,z,k] of [['分别输入',r,2],['左右拼图',wide,1],['上下拼图',tall,1]]){
+ const c=document.createElement('div');c.className='caption'
+ const t=document.createElement('b'),v=document.createElement('span')
+ t.textContent=name;v.textContent=(k*z.t)+' 个位置 · '+(k*z.work/1e12).toFixed(3)+' 万亿次'
+ c.append(t,v)
+ const bar=document.createElement('div');bar.className='bar'
+ for(const val of [z.linear,z.attn]){
+ const seg=document.createElement('i');seg.style.width=(100*k*val/max)+'%';bar.append(seg)
+ }
+ $('compare').append(c,bar)
+ }
+ const delta=wide.t-2*r.t,ratio=100*(wide.work/(2*r.work)-1)
+ $('change').textContent='左右拼图后，'+(delta?'图像位置'+(delta<0?'减少':'增加')+Math.abs(delta)+' 个':'图像位置数不变')+'，主要视觉矩阵运算量'+(ratio===0?'不变':(ratio>0?'增加':'减少')+Math.abs(ratio).toFixed(1)+'%')+'。'+(wide.capped?'拼图会触发单图上限，注意小字的清晰度。':'')
+}
+for(const id of ['w','h'])$(id).oninput=fill
+for(const b of document.querySelectorAll('#reader button'))b.onclick=()=>{
+ const [w,h]=b.id==='turn'?[$('h').value,$('w').value]:b.dataset.size.split(',')
+ $('w').value=w;$('h').value=h;fill()
+}
+fill()
+})()
+</script></section></body></html>
