@@ -58,3 +58,7 @@ python layout.py
 ## 10　异步执行与同步开销
 
 运行 `python async_trace.py vision-profile-sample.zip`，采集包见第 8 篇。标准库脚本只统计摘录保留的记录，输出见 [async_trace.txt](async_trace.txt)。
+
+## 11　算子融合
+
+`python fusion.py` 按第 1 篇准备依赖。`first_block.py` 读取并校验第 1、3 个分片里的视觉数据，首次需网络及 HTTP Range。输出见 [fusion.txt](fusion.txt)。脚本模拟分块和舍入，不对设备加速作预测。

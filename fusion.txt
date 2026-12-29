@@ -1,0 +1,9 @@
+shape (1521, 2816) BF16 bytes 8566272 tile matches True
+different 1110354 of 4283136 max 0.001953125
+row 0 column 1751
+gate -0.65625
+up -1.78125
+silu -0.22416353225708008
+rounded -0.224609375
+early 0.400390625
+late 0.3984375
