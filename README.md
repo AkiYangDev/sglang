@@ -70,3 +70,7 @@ python layout.py
 ## 13　集合通信
 
 `python collectives.py` 使用 PyTorch CPU 和 Gloo 启动两个本地进程，实测四种通信和不等长分发，输出见 [collectives.txt](collectives.txt)。
+
+## 14　量化技术
+
+`python quant_vision.py` 使用第 11 篇的权重和依赖，需要支持 torch.float8_e4m3fn 的 PyTorch。伪量化核对单个视觉投影的输出，见 [quant_vision.txt](quant_vision.txt)。
