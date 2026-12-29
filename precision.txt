@@ -16,3 +16,9 @@ torch.float8_e4m3fn input RMS 0.013650478; output RMS 0.0046235085; output max 0
 torch.float8_e5m2 input RMS 0.027234195; output RMS 0.013127966; output max 0.057566289
 early bf16 input RMS 0.0017794245; output RMS 0.00071320799; output max 0.0031279325
 LUT input RMS 0.00084568909; output RMS 0.00039476884; output max 0.0016762018
+gray 0 max error 0.0 output index 0 weight sum 0.0032460689544677734
+gray 127 max error 2.4437904357910156e-05 output index 840 weight sum -0.8009941577911377
+gray 128 max error 0.0031044483184814453 output index 840 weight sum -0.8009941577911377
+gray 129 max error 0.003080010414123535 output index 840 weight sum -0.8009941577911377
+gray 255 max error 0.0 output index 0 weight sum 0.0032460689544677734
+E4M3FN near zero [0.001953125, 0.0, 0.0]

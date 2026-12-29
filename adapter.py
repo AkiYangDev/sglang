@@ -13,6 +13,7 @@ from PIL import Image
 
 from colors import png
 from reference import args, cfg, hf, method, root, sg, vision
+from spans import examples, expand
 
 
 def extract(file, names, **env):
@@ -112,6 +113,20 @@ except ValueError as exc:
     print("mismatch rejected:", exc)
 else:
     raise AssertionError("missing placeholder accepted")
+
+prompt, orders = examples()
+for batch, middle in zip(orders, (185, 193), strict=True):
+    tokens, items = expand(prompt, batch)
+    actual = asyncio.run(processor.process_mm_data_async(batch, prompt, None))
+    assert tokens == actual.input_ids
+    assert len(tokens) == 379 and tokens.index(42) == middle
+    for (start, end, height, width, tensor), result in zip(
+        items, actual.mm_items, strict=True
+    ):
+        assert result.offsets == [(start, end)]
+        assert result.model_specific_data == {"n_vit_h": height, "n_vit_w": width}
+        assert torch.equal(result.feature, tensor)
+    print("mixed shapes", [i.offsets for i in actual.mm_items], "middle", middle)
 
 single = run(["red"], [7, im, 8])
 print("single", single.mm_items[0].offsets, len(single.input_ids))

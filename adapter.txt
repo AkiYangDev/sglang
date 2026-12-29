@@ -1,5 +1,7 @@
 DeepseekV41ForCausalLM -> DeepseekV4ForCausalLM -> DeepseekV41ImageProcessor
 mismatch rejected: Prompt has 0 image placeholders but 1 image inputs were provided
+mixed shapes [[(1, 184)], [(186, 377)]] middle 185
+mixed shapes [[(1, 192)], [(194, 377)]] middle 193
 single [(1, 184)] 186
 ['blue', 'lime', 'red'] (39, 39) (13, 13) [[(1, 184)], [(185, 368)], [(369, 552)]] PIL matches reference
 ['red', 'lime', 'blue'] (39, 39) (13, 13) [[(1, 184)], [(185, 368)], [(369, 552)]] PIL matches reference

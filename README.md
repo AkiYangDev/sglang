@@ -15,11 +15,11 @@ python layout.py
 
 ## 2　矩阵乘法
 
-在本目录运行 `python matmul.py`，只用标准库。它读取 [shapes.json](shapes.json) 中第一张图的 163 条调用记录，逐层核对形状，再打印 [matmul.txt](matmul.txt) 中的计算结果。形状记录来自 [1214 真实视觉前向](https://github.com/AkiYangDev/sglang/blob/7d1b0a1bf62b6573b82fe4b41a0155bc80f6c799/measure.py)，保存的是左右图和拼图三次输入。FLOPs 按乘加计两次，字节数为每个矩阵各读写一次、BF16、不含偏置的说明性估算。
+在本目录运行 `python matmul.py`，只用标准库。它读取 [shapes.json](shapes.json) 中第一张图的 163 条调用记录，逐层核对形状，再打印 [matmul.txt](matmul.txt) 中的计算结果。脚本还会核对两次单图与一次横向拼图的算量差异。形状记录来自 [1214 真实视觉前向](https://github.com/AkiYangDev/sglang/blob/7d1b0a1bf62b6573b82fe4b41a0155bc80f6c799/measure.py)，保存的是左右图和拼图三次输入。FLOPs 按乘加计两次，字节数为每个矩阵各读写一次、BF16、不含偏置的说明性估算。
 
 ## 3　计算与访存
 
-解压[原始记录](https://raw.githubusercontent.com/AkiYangDev/sglang/76854cf500dfb95d1d5255a5983848b7d3ee4ff1/vision-profile-sample.zip) 后，运行 `python intensity.py vision-profile`，核对 [intensity.txt](intensity.txt)。再运行 `python vision-profile/check.py` 复核六个窗口和同流分组。只用标准库。
+解压[原始记录](https://raw.githubusercontent.com/AkiYangDev/sglang/76854cf500dfb95d1d5255a5983848b7d3ee4ff1/vision-profile-sample.zip) 后，运行 `python intensity.py vision-profile`，核对 [intensity.txt](intensity.txt)。再运行 `python vision-profile/check.py` 复核六个窗口和同流分组。新脚本在六个窗口只统计各 64 组更新，原始 check.py 按名称汇总含一次额外均值。只用标准库。
 
 ## 4　并行分工
 
@@ -30,6 +30,8 @@ python layout.py
 按第 1 篇准备好依赖后，运行 `python precision.py` 检查全部 256 个值。可选的 `python precision.py --weights` 还会从官方模型仓库第 1 个分片按范围读取约 148 MB 的视觉权重，检查本地摘要后用其中的图块投影做对照。需要网络支持 HTTP Range。参考 [precision.txt](precision.txt)。
 
 ## 6　模型适配
+
+- `python spans.py` 对照两个不等长的图像区间与中间文本的位置，见 [spans.txt](spans.txt)。`adapter.py` 会以同样的输入核对实际的处理器函数。
 
 - `python colors.py` 用标准库加载三份固定 PNG，重建正反两组请求，和 [原始记录](https://github.com/AkiYangDev/sglang/blob/3e26bd81054323236e6b6e338527e3a35709b0bb/matched/sg-default-check.jsonl#L6-L7) 的 SHA-256 对照。`color-checks.json` 仅摘录这两条。只有显式加 `--send` 才会向本机 30481 端口发送请求。`--single --send` 发送单张红图。
 - `python adapter.py` 使用第 1 篇依赖，提取固定版本配置、处理器选择和非缓存 PIL 分支的函数。自建单条映射，模拟已分词输入、图片加载、跨进程传输和数据容器。核对占位符数量、图块、网格和区间。这里没有启动整套运行时或校验聊天模板。

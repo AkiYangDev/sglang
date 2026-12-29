@@ -16,3 +16,15 @@ aiv_mte3_ratio 0.3025
 4767744 250.80189374013682 logical GB/s
 before 14 19.012702500000003
 after 14 17.407958
+first group (us) 121 23 0.000 9.66 _add_square_kernel
+first group (us) 121 24 10.860 14.98 aclnnMean_ReduceMeanAiCore_ReduceMean
+first group (us) 121 25 26.620 8.3 _scale_kernel
+native_0_0 64 groups (us) 1930.56 2065.780
+native_0_1 64 groups (us) 1934.98 2069.440
+native_0_2 64 groups (us) 1934.16 2066.700
+median across 3 windows (us): kernels 1934.16 spans 2066.700
+first group (us) 134 23 0.000 8.98 _add_rmsnorm_kernel
+native_1_0 64 groups (us) 540.54 540.540
+native_1_1 64 groups (us) 539.16 539.160
+native_1_2 64 groups (us) 541.48 541.480
+median across 3 windows (us): kernels 540.54 spans 540.540

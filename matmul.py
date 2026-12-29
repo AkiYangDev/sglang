@@ -54,3 +54,24 @@ print("BF16 scores", 16 * n * n * 2, "BF16 Q,K,V,O", 4 * n * d * 2)
 print("Same QKV projection, fewer rows for comparison")
 for m in [1, 16, 128]:
     linear("example", m, d, 3 * d)
+
+
+def check_pass(ops):
+    # Read operands from the recorded calls rather than from the hand calculation.
+    score_ops = lines = 0
+    for op, first, second, last in ops:
+        if op == "attention":
+            heads, tokens, head_size = first, second, last
+            score_ops += 4 * heads * tokens**2 * head_size
+        else:
+            lines += 2 * first * second * last
+    return lines, score_ops
+
+
+parts = [check_pass(ops) for ops in record["operations"]]
+for (lines, attn), row in zip(parts, record["shapes"], strict=True):
+    assert lines + attn == row["total"]
+    print(row["original"], "linear", lines, "attention", attn, "total", lines + attn)
+assert parts[0] == parts[1]
+assert parts[2] == (2 * parts[0][0], 4 * parts[0][1])
+print("wide minus two separate", sum(parts[2]) - sum(parts[0]) - sum(parts[1]))
