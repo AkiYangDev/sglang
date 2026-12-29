@@ -54,3 +54,7 @@ python layout.py
 - `python mask_rows.py` 只依赖 PyTorch，在 CPU 上以 FP64 对比同图、同请求、带前缀的分块和单步解码。用全零 Q、K 让输出等于可见列的算术平均，脚本还会检查改变未来值和相邻请求是否影响当前行。见 [运行结果](mask_rows.txt)。
 - `python mask_1214.py` 按第 1 篇准备依赖，首次运行需联网拉取 [固定版本](manifest.json) 的源码并校验摘要。脚本使用两张随包 PNG 和 SGLang 的图像处理函数，从官方推理代码中单独提取滑窗索引函数，逐行核对 369 行及下一步的环形槽号。见 [运行结果](mask_1214.txt)。没有执行压缩分支、整模推理或设备内核。
 
+
+## 10　异步执行与同步开销
+
+运行 `python async_trace.py vision-profile-sample.zip`，采集包见第 8 篇。标准库脚本只统计摘录保留的记录，输出见 [async_trace.txt](async_trace.txt)。

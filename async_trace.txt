@@ -1,0 +1,10 @@
+native_0_0 810 span 18001.75 sum 27645.860 union 16365.240 uncovered 1636.510
+119 alltoallvcAicpuKernel 2958.880 3121.680 intersection 40.240
+121 FusedInferAttentionScore 3081.440 3162.560 intersection 81.120
+119 alltoallvcAicpuKernel 3122.980 3299.580 intersection 39.580
+first 1032.980 last 17945.840
+native_0_1 810 span 17555.88 sum 27032.160 union 15720.020 uncovered 1835.860
+native_0_2 810 span 17455.17 sum 27323.100 union 15822.400 uncovered 1632.770
+native_1_0 682 span 16037.61 sum 25797.340 union 14406.060 uncovered 1631.550
+native_1_1 682 span 15768.63 sum 25597.760 union 14231.320 uncovered 1537.310
+native_1_2 682 span 15750.82 sum 25926.180 union 14353.760 uncovered 1397.060
