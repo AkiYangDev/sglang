@@ -1,0 +1,4 @@
+rgb ba7885c5ba87de7efbc9982bec7c8e381a0da37a81bb9dbe2f676ddcdd4b7456 historical bytes match True
+ARCHIVE red, green, blue stop 577 6
+bgr 312d31d3f7ff2bec5b68b1a7b6a6eeb6d758561f1a243289e016576a1e4f1bd1 historical bytes match True
+ARCHIVE blue, green, green stop 577 6

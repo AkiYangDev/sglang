@@ -26,5 +26,17 @@
   "deepseek_v4.py": {
     "url": "https://raw.githubusercontent.com/sgl-project/sglang/e0e9c60683fce2f05ad4154b60da2f8a552c710e/python/sglang/srt/models/deepseek_v4.py",
     "sha256": "aeee2c1c1ab4ca182479d205b39d21b7ab4d53f1f8f3b50bca8dc51f5725b715"
+  },
+  "config91.py": {
+    "url": "https://raw.githubusercontent.com/sgl-project/sglang/e0e9c60683fce2f05ad4154b60da2f8a552c710e/python/sglang/srt/configs/deepseek_v41.py",
+    "sha256": "23ffdb2c0201b449963f83dca9b9783decceb57f5a1ab5bf49bbae77faddf63e"
+  },
+  "deepseek_v41.py": {
+    "url": "https://raw.githubusercontent.com/sgl-project/sglang/e0e9c60683fce2f05ad4154b60da2f8a552c710e/python/sglang/srt/multimodal/processors/deepseek_v41.py",
+    "sha256": "905340459c2f59f93ee217fc546abaea4f119b535356600516c465b8569502b5"
+  },
+  "multimodal_processor.py": {
+    "url": "https://raw.githubusercontent.com/sgl-project/sglang/e0e9c60683fce2f05ad4154b60da2f8a552c710e/python/sglang/srt/managers/multimodal_processor.py",
+    "sha256": "21fed2bbaef60e718167e6463bbdc0e2b7e82ee457a6bf8d0fb00e20ab38b7b9"
   }
 }
