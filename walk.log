@@ -1,0 +1,18 @@
+HuggingFaceTB/SmolVLM-256M-Instruct  CPU FP32  torch 2.15.0+cpu  transformers 4.57.3
+One 512 x 512 image, no tiling, greedy decoding
+Shapes: patch 1024x768 -> vision 1024x768 -> group 64x12288 -> image 64x576 -> input 88x576 -> block1 88x576 -> final 88x576
+Image rows 5..68, final input token ':'
+A red  circle    color  [3950, 49279]  [' Red', '<end_of_utterance>']
+B red  circle    shape  [23924, 49279]  [' Circle', '<end_of_utterance>']
+C blue circle    color  [10062, 49279]  [' Blue', '<end_of_utterance>']
+D blue circle    shape  [23924, 49279]  [' Circle', '<end_of_utterance>']
+E red  rectangle shape  [37087, 6935, 49279]  [' Rect', 'angle', '<end_of_utterance>']
+A vs B patch 0  vision 0  group 0  image 0  input 1  block1 15  final 15
+A vs C patch 416  vision 1024  group 64  image 64  input 64  block1 83  final 83
+C vs D patch 0  vision 0  group 0  image 0  input 1  block1 15  final 15
+B vs D patch 416  vision 1024  group 64  image 64  input 64  block1 83  final 83
+B vs E patch 216  vision 1024  group 64  image 64  input 64  block1 83  final 83
+AB input row IDs: [73]
+AB first block row IDs: [73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87]
+AC input row IDs: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68]
+AC first block row IDs: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87]
