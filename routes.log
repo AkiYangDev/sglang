@@ -1,0 +1,22 @@
+OPT
+vision=[17, 32]/17 query_in=[4, 32]/0 query_out=[4, 32]/4 projected=[4, 32]/4 block0=[10, 32]/10 input=[10, 32]/4
+T5
+vision=[17, 32]/17 query_in=[4, 32]/0 query_out=[4, 32]/4 projected=[4, 32]/4 source=[10, 32]/10 answer_in=[1, 32]/0 answer_out=[1, 32]/1 input=[10, 32]/4
+Mllama
+initial gate 0.0
+input=[7, 32]/0 self0=[7, 32]/0 query=[7, 32]/0 key=[17, 16]/17 value=[17, 16]/17 cross1=[7, 32]/0 self2=[7, 32]/0
+attention gate parameter set to 1
+input=[7, 32]/0 self0=[7, 32]/0 query=[7, 32]/0 key=[17, 16]/17 value=[17, 16]/17 cross1=[7, 32]/7 self2=[7, 32]/7
+all zero mask, diagnostic only
+input=[7, 32]/0 self0=[7, 32]/0 query=[7, 32]/0 key=[17, 16]/17 value=[17, 16]/17 cross1=[7, 32]/7 self2=[7, 32]/7
+second image hidden
+input=[8, 32]/0 self0=[8, 32]/0 query=[8, 32]/0 key=[34, 16]/17 value=[34, 16]/17 cross1=[8, 32]/0 self2=[8, 32]/0
+second image visible
+input=[8, 32]/0 self0=[8, 32]/0 query=[8, 32]/0 key=[34, 16]/17 value=[34, 16]/17 cross1=[8, 32]/8 self2=[8, 32]/8
+Chameleon
+red codes [93, 38, 47, 74, 74, 74, 40, 56, 50, 59, 74, 74, 70, 38, 50, 49]
+blue codes [93, 52, 74, 74, 74, 74, 40, 59, 49, 44, 74, 38, 78, 72, 59, 49]
+image_ids=[16, 1]/9 input=[22, 32]/9 block0=[22, 32]/21
+red color ' Red' {'vision': 0, 'projected': 0, 'block0': 0, 'block1': 0, 'input': 0}
+blue color ' Blue' {'vision': 1024, 'projected': 64, 'block0': 83, 'block1': 83, 'input': 64}
+red shape ' Circle' {'vision': 0, 'projected': 0, 'block0': 15, 'block1': 15, 'input': 1}
