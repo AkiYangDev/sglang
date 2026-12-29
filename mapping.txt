@@ -1,0 +1,10 @@
+header bytes 259112 base 259120 offsets 9997272 16288728 file 10256392 16547848
+vision.blocks.0.attn.wo.bias -> vision.blocks.0.attn.proj.bias
+vision.blocks.0.attn.wo.weight -> vision.blocks.0.attn.proj.weight
+vision.blocks.0.attn.wqkv.bias -> vision.blocks.0.attn.qkv_proj.bias
+vision.blocks.0.attn.wqkv.weight -> vision.blocks.0.attn.qkv_proj.weight
+TP 1 one rank (3072, 1024) reconstructed OK
+TP 2 one rank (1536, 1024) reconstructed OK
+TP 4 one rank (768, 1024) reconstructed OK
+TP 8 one rank (384, 1024) reconstructed OK
+wrong contiguous half (16, 1536) max abs 6.298458

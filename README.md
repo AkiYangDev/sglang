@@ -78,3 +78,7 @@ python layout.py
 ## 15　内存分配与复用
 
 运行 `python reuse.py`。CPU 张量检查共享存储，固定内存池用独立的小模型示意，不模拟具体设备分配器，见 [reuse.txt](reuse.txt)。
+
+## 16　权重加载与参数映射
+
+`python mapping.py` 按第 11 篇准备依赖。另读取第 3 个分片的原始头部及固定 SGLang 名称映射文件，校验来源摘要。分片投影在 CPU 本地模拟，见 [mapping.txt](mapping.txt)。
