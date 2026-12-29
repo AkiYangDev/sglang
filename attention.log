@@ -1,0 +1,33 @@
+query   0 head  0   top weight    3 (0.0058706)   top delta   26 (0.0038363)   ratio 1.9426
+query   0 head  1   top weight    0 (0.0096034)   top delta  352 (0.0037326)   ratio 1.2047
+query   0 head  2   top weight  863 (0.0739302)   top delta  863 (0.0739302)   ratio 1.0000
+query   0 head  3   top weight  863 (0.3119147)   top delta  863 (0.3119147)   ratio 1.0000
+query   0 head  4   top weight  246 (0.0190365)   top delta  777 (0.0179581)   ratio 1.1794
+query   0 head  5   top weight  224 (0.0224113)   top delta  384 (0.0147648)   ratio 1.1328
+query   0 head  6   top weight    0 (0.0087076)   top delta    0 (0.0087076)   ratio 1.0000
+query   0 head  7   top weight    0 (0.0089513)   top delta    0 (0.0089513)   ratio 1.0000
+query   0 head  8   top weight   64 (0.0389995)   top delta  863 (0.0257362)   ratio 1.7999
+query   0 head  9   top weight  863 (0.0199902)   top delta  384 (0.0092286)   ratio 1.2535
+query   0 head 10   top weight   29 (0.0046697)   top delta   27 (0.0045431)   ratio 1.1922
+query   0 head 11   top weight  191 (0.0064153)   top delta  191 (0.0064153)   ratio 1.0000
+heads sharing at least one peak 5 of 12
+query 528 head  0   top weight  623 (0.0046663)   top delta  485 (0.0008368)   ratio 1.5580
+query 528 head  1   top weight  528 (0.0077137)   top delta  528 (0.0077137)   ratio 1.0000
+query 528 head  2   top weight  863 (0.0821791)   top delta  863 (0.0821791)   ratio 1.0000
+query 528 head  3   top weight  352 (0.0286485)   top delta  352 (0.0286485)   ratio 1.0000
+query 528 head  4   top weight  246 (0.0090530)   top delta  384 (0.0067988)   ratio 1.0681
+query 528 head  5   top weight  561 (0.0049286)   top delta  295 (0.0010998)   ratio 1.4351
+query 528 head  6   top weight  625 (0.0048852)   top delta  622 (0.0047947)   ratio 1.0752
+query 528 head  7   top weight  754 (0.0049583)   top delta  847 (0.0005937)   ratio 1.6743
+query 528 head  8   top weight  528 (0.0271191)   top delta  528 (0.0271191)   ratio 1.0000
+query 528 head  9   top weight  863 (0.0089529)   top delta  863 (0.0089529)   ratio 1.0000
+query 528 head 10   top weight  620 (0.0044584)   top delta  506 (0.0006477)   ratio 1.8594
+query 528 head 11   top weight  498 (0.0048228)   top delta  531 (0.0047247)   ratio 1.2078
+heads sharing at least one peak 5 of 12
+max abs reconstruction error 6.063889119722887e-07
+selected keys 3 26
+key 3   weight 0.005870583   measured 0.001515585   predicted 0.001515572
+key 26   weight 0.003836285   measured 0.002944187   predicted 0.002944180
+copy normalized row, new weights 0.005858664400875568 0.005858664400875568
+weight_peaks [3, 35] position ids [2, 2]
+effect_peaks [26, 58] position ids [25, 25]
