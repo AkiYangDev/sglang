@@ -1,0 +1,22 @@
+{
+  "hf_config.json": {
+    "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/raw/1589ebaad349c28fa53ee02584ff0b48c1728522/config.json",
+    "sha256": "8be45ce0476004a3f529fd896115a4a2e800a129ad2d3ec05b16050f52e21879"
+  },
+  "hf_image_processor.py": {
+    "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/raw/1589ebaad349c28fa53ee02584ff0b48c1728522/inference/image_processor.py",
+    "sha256": "a7879f4e2459d35f23f6aa61d6eaa8d287e8a7c501bfe304864237b18ed2efe6"
+  },
+  "hf_model.py": {
+    "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/raw/1589ebaad349c28fa53ee02584ff0b48c1728522/inference/model.py",
+    "sha256": "e5decd76fe70fd56ef2f10124d245c6f64fb6a0003cc9068a1d3182a168b8d2d"
+  },
+  "hf_vision.py": {
+    "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/raw/1589ebaad349c28fa53ee02584ff0b48c1728522/inference/vision.py",
+    "sha256": "5d49edc196a4ef22384abe76d35a40098cbe1e74b586c8f66a2edff4f076b26c"
+  },
+  "deepseek_v41_image_processing.py": {
+    "url": "https://raw.githubusercontent.com/sgl-project/sglang/e0e9c60683fce2f05ad4154b60da2f8a552c710e/python/sglang/srt/multimodal/deepseek_v41_image_processing.py",
+    "sha256": "4e3481850b8a2da5697efcdb810cafc453087f261045ea8d1c129cc4f946c464"
+  }
+}
