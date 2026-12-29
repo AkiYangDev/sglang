@@ -1,0 +1,8 @@
+version=9.3.0.P250
+innerversion=V100R001C13SPC001B221
+[2026-12-30 06:36:22 TP0 EP0 PID107] Load weight end. elapsed=77.63 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=3.00 GB, mem usage=75.38 GB.
+[2026-12-30 06:36:25 TP0 EP0 PID107] DSV4 memory calculation: unified=False, unified_fp8=False, dspark_draft_bf16=False, bytes_per_full_token=970.00, available_bytes=2.12 GB, c128_state_fixed=0.00 GB, c2_state_fixed=0.00 GB, swa_fixed=0.69 GB, swa_ring_fixed=0.00 GB, c4_state_fixed=0.00 GB, full_token=1581312
+[2026-12-30 06:36:25 TP0 EP0 PID107] DSV4 pool sizes: full=1581312, swa=33920, c4=395328, c128=12354, c4_state=0, c128_state=0
+[2026-12-30 06:36:25 TP0 EP0 PID107] DSV4 pool sizes: full=335872, swa=33920, c4=83968, c128=2624, c4_state=0, c128_state=0
+[2026-12-30 06:36:25 TP0 EP0 PID107] Memory pool end. avail mem=2.02 GB
+[2026-12-30 06:36:25 TP0 EP0 PID107] Capture target decode NPU graph begin. backend=full, num_tokens_per_req=1, avail mem=2.00 GB

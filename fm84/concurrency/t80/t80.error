@@ -1,0 +1,2 @@
+torch.OutOfMemoryError: NPU out of memory. Tried to allocate 40.00 MiB (NPU 0; 91.75 GiB total capacity; 77.02 GiB already allocated; 77.02 GiB current active; 77.63 MiB free; 77.27 GiB reserved in total by PyTorch)
+[2026-12-30 07:09:42 TP0 EP0 PID103] Prefill batch, #new-seq: 1, #new-token: 512, #cached-token: 0, full token usage: 0.34, window_128 token usage: 0.12, #running-req: 34, #queue-req: 44, #pending-token: 184320, npu graph: False, input throughput (token/s): 2040.84
