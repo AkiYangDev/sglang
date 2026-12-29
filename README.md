@@ -42,3 +42,9 @@ python layout.py
 ## 7　变长序列与批处理
 
 在本目录运行 `python varlen.py`，只依赖 PyTorch，见 [小例子的输出](varlen.txt)。复现 1214 第一层第 0 个注意力头的实验，按第 1 篇准备依赖，运行 `python varlen_1214.py`。脚本根据 manifest.json 校验并加载参考实现，按范围获取公开检查点第 1、3 个权重文件中的视觉部分，首次需联网并支持 HTTP Range。参考结果见 [逐图最大绝对差](varlen_1214.txt)。两项实验均为 CPU 上的正确性验证。三张图片在内存中生成。`segmented` 用 Python 循环模拟区间语义，未调用 GPU 或 NPU 变长内核。
+
+## 8　FlashAttention
+
+- `python flash_row.py` 只用标准库，复算一行 Softmax，核对 [flash_row.txt](flash_row.txt)。
+- `python flash_1214.py` 使用第 7 篇相同的输入和权重。脚本对照两种累加顺序和两种分块大小，检查最后一个不完整的块。结果见 [flash_1214.txt](flash_1214.txt)。CPU 计算只验证数值关系，没有执行设备融合内核。
+- `python flash_trace.py vision-profile-sample.zip` 读取第 3 篇的[历史采集包](https://raw.githubusercontent.com/AkiYangDev/sglang/76854cf500dfb95d1d5255a5983848b7d3ee4ff1/vision-profile-sample.zip)，直接读取压缩包即可。对应 [flash_trace.txt](flash_trace.txt)。

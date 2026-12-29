@@ -1,0 +1,19 @@
+2.15.0+cpu CPU; first vision layer, head 0; FP32 tiled vs FP64 dense
+(384, 384) grid 39 39 rows 1521 BF16 score bytes, all heads 74030112
+64 last max 1.881739e-06 mean 3.334713e-09 tail 49
+64 each max 1.906164e-06 mean 3.812123e-09 tail 49
+128 last max 1.761255e-06 mean 3.096792e-09 tail 113
+128 each max 2.028262e-06 mean 3.37134e-09 tail 113
+independent 128-row windows: max 0.4830387
+(756, 420) grid 30 54 rows 1620 BF16 score bytes, all heads 83980800
+64 last max 8.451314e-07 mean 3.228894e-09 tail 20
+64 each max 7.259221e-07 mean 3.7586e-09 tail 20
+128 last max 5.616923e-07 mean 2.679692e-09 tail 84
+128 each max 4.947661e-07 mean 2.946334e-09 tail 84
+independent 128-row windows: max 0.2644305
+(1512, 420) grid 30 108 rows 3240 BF16 score bytes, all heads 335923200
+64 last max 6.291448e-07 mean 3.809904e-09 tail 40
+64 each max 6.443535e-07 mean 4.687635e-09 tail 40
+128 last max 5.335768e-07 mean 3.070147e-09 tail 40
+128 each max 5.074354e-07 mean 3.540665e-09 tail 40
+independent 128-row windows: max 0.4690381

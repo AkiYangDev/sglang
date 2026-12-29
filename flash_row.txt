@@ -1,0 +1,12 @@
+logit shift 0
+left   max=0.000000 sum=2.000000 numerator=6.000000 answer=3.000000
+right  max=1.386294 sum=1.500000 numerator=15.000000 answer=10.000000
+merged max=1.386294 sum=2.000000 numerator=16.500000 answer=8.250000
+mean of answers 6.5
+no rescaling 6.0
+logit shift 1000
+left   max=1000.000000 sum=2.000000 numerator=6.000000 answer=3.000000
+right  max=1001.386294 sum=1.500000 numerator=15.000000 answer=10.000000
+merged max=1001.386294 sum=2.000000 numerator=16.500000 answer=8.250000
+mean of answers 6.5
+no rescaling 6.0

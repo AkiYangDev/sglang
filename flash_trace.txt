@@ -1,0 +1,9 @@
+Name aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore
+Stream ID 121
+Task ID 17
+Input Shapes "1564,4,64;1564,4,64;1564,4,64;1;1"
+Output Shapes "1564,4,64;"
+Duration(us) 81.120
+native_0_0 count 32 median_us 77.880 sum_us 2512.760
+native_0_1 count 32 median_us 77.290 sum_us 2497.900
+native_0_2 count 32 median_us 78.180 sum_us 2508.480
