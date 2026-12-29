@@ -1,0 +1,4 @@
+[2026-12-29 08:35:06 TP0 EP0 PID102] Load weight end. elapsed=66.32 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=1.00 GB, mem usage=75.37 GB.
+[2026-12-29 08:35:09 TP0 EP0 PID102] DSV4 memory calculation: unified=False, unified_fp8=False, dspark_draft_bf16=False, bytes_per_full_token=970.00, available_bytes=0.15 GB, c128_state_fixed=0.00 GB, c2_state_fixed=0.00 GB, swa_fixed=0.15 GB, swa_ring_fixed=0.00 GB, c4_state_fixed=0.00 GB, full_token=2048
+[2026-12-29 08:35:09 TP0 EP0 PID102] DSV4 pool sizes: full=2048, swa=7296, c4=512, c128=16, c4_state=0, c128_state=0
+[2026-12-29 08:35:09 TP0 EP0 PID102] max_total_tokens=21504 is larger than the profiled value 2048. Use the profiled value instead.

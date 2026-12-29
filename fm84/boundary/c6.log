@@ -1,0 +1,7 @@
+[2026-12-29 08:38:26 TP0 EP0 PID103] Load weight end. elapsed=64.80 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=1.01 GB, mem usage=75.36 GB.
+[2026-12-29 08:38:28 TP0 EP0 PID103] DSV4 SWA sizing: mode=cap, swa_tokens=3200, request_cap+headroom=3200, prefix_tails=0
+[2026-12-29 08:38:28 TP0 EP0 PID103] DSV4 memory calculation: unified=False, unified_fp8=False, dspark_draft_bf16=False, bytes_per_full_token=970.00, available_bytes=0.15 GB, c128_state_fixed=0.00 GB, c2_state_fixed=0.00 GB, swa_fixed=0.06 GB, swa_ring_fixed=0.00 GB, c4_state_fixed=0.00 GB, full_token=93568
+[2026-12-29 08:38:28 TP0 EP0 PID103] DSV4 pool sizes: full=93568, swa=3200, c4=23392, c128=731, c4_state=0, c128_state=0
+[2026-12-29 08:38:28 TP0 EP0 PID103] DSV4 SWA sizing: mode=cap, swa_tokens=3200, request_cap+headroom=3200, prefix_tails=0
+[2026-12-29 08:38:28 TP0 EP0 PID103] DSV4 pool sizes: full=21504, swa=3200, c4=5376, c128=168, c4_state=0, c128_state=0
+[2026-12-29 08:38:28 TP0 EP0 PID103] Memory pool end. avail mem=0.93 GB

@@ -1,0 +1,4 @@
+version=9.3.0.P250
+innerversion=V100R001C13SPC001B221
+[2026-12-29 08:19:15 TP0 EP0 PID103] [engram_offload] rank 3: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=288B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-29 08:19:16 TP0 EP0 PID103] [engram_offload] rank 3: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=288B block_off=27648444096; mapped=False code_dtype=torch.float8_e4m3fn)

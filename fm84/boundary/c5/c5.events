@@ -1,0 +1,6 @@
+version=9.3.0.P250
+innerversion=V100R001C13SPC001B221
+[2026-12-29 08:34:07 TP0 EP0 PID102] [engram_offload] rank 1: layer 0 OFFLOAD mode engaged (E=384006168 chunk_rows=96001542 entry=288B block_off=0; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-29 08:34:08 TP0 EP0 PID102] [engram_offload] rank 1: layer 1 OFFLOAD mode engaged (E=384016682 chunk_rows=96004171 entry=288B block_off=27648444096; mapped=False code_dtype=torch.float8_e4m3fn)
+[2026-12-29 08:35:06 TP0 EP0 PID102] Load weight end. elapsed=66.32 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=1.00 GB, mem usage=75.37 GB.
+[2026-12-29 08:35:09 TP0 EP0 PID102] Memory pool end. avail mem=0.85 GB

@@ -1,0 +1,26 @@
+    quant_method.process_weights_after_loading(module)
+/sglang/srt/hardware_backend/npu/quantization/fp4_moe_methods.py", line 168, in process_weights_after_loading
+    process_npu_fp4_expert_weights(layer, npu_format=nz_format)
+/sglang/srt/hardware_backend/npu/quantization/moe_utils.py", line 119, in process_npu_fp4_expert_weights
+    weight.data, scale_inv.data = prepare_w4a8_mxfp_weight(
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+/sglang/srt/hardware_backend/npu/quantization/moe_utils.py", line 101, in prepare_w4a8_mxfp_weight
+    return prepare_mxfp4_moe_weight(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/sglang/srt/hardware_backend/npu/quantization/moe_utils.py", line 82, in prepare_mxfp4_moe_weight
+    weight = npu_format_cast(weight, npu_format, **cast_args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/sglang/srt/hardware_backend/npu/utils.py", line 461, in npu_format_cast
+    return format_cast(
+           ^^^^^^^^^^^^
+/sgl_kernel_npu/operators/data_move/format_cast.py", line 41, in format_cast
+    return get_impl_by_name(_OP_NAME, impl)(input, acl_format, **dtypes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/sgl_kernel_npu/operators/data_move/format_cast.py", line 14, in _torch_npu_impl
+    return torch_npu.npu_format_cast(input, acl_format, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/torch/_ops.py", line 1279, in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: NPU out of memory. Tried to allocate 18.00 MiB (NPU 0; 91.75 GiB total capacity; 76.30 GiB already allocated; 76.30 GiB current active; 71.04 MiB free; 76.36 GiB reserved in total by PyTorch)
+Staged tables MiB 631.25
