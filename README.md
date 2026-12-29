@@ -61,7 +61,7 @@ python layout.py
 
 ## 11　算子融合
 
-`python fusion.py` 按第 1 篇准备依赖。`first_block.py` 读取并校验第 1、3 个分片里的视觉数据，首次需网络及 HTTP Range。输出见 [fusion.txt](fusion.txt)。脚本模拟分块和舍入，不对设备加速作预测。
+`python fusion.py` 按第 1 篇准备依赖。`first_block.py` 读取并校验第 1、3 个分片里的视觉数据，首次需网络及 HTTP Range。比较舍入对乘积和第二次投影的影响，输出见 [fusion.txt](fusion.txt)。脚本模拟分块和舍入，不对设备加速作预测。
 
 ## 12　多模态核心数据结构
 
@@ -69,11 +69,11 @@ python layout.py
 
 ## 13　集合通信
 
-`python collectives.py` 使用 PyTorch CPU 和 Gloo 启动两个本地进程，实测四种通信和不等长分发，输出见 [collectives.txt](collectives.txt)。
+`python collectives.py` 使用 PyTorch CPU 和 Gloo 启动两个本地进程，实测四种通信、不等长分发、按目的顺序重排和回传，输出见 [collectives.txt](collectives.txt)。
 
 ## 14　量化技术
 
-`python quant_vision.py` 使用第 11 篇的权重和依赖，需要支持 torch.float8_e4m3fn 的 PyTorch。伪量化核对单个视觉投影的输出，见 [quant_vision.txt](quant_vision.txt)。
+`python quant_vision.py` 使用第 11 篇的权重和依赖，需要支持 torch.float8_e4m3fn 的 PyTorch。用纯红图与程序生成的渐变棋盘图复测同一个投影，核对不同输入行数、最大偏差的位置与整体相对误差，见 [quant_vision.txt](quant_vision.txt)。
 
 ## 15　内存分配与复用
 
@@ -81,4 +81,4 @@ python layout.py
 
 ## 16　权重加载与参数映射
 
-`python mapping.py` 按第 11 篇准备依赖。另读取第 3 个分片的原始头部及固定 SGLang 名称映射文件，校验来源摘要。分片投影在 CPU 本地模拟，见 [mapping.txt](mapping.txt)。
+`python mapping.py` 按第 11 篇准备依赖。另读取第 3 个分片的原始头部及固定 SGLang 名称映射文件，校验映射脚本和视觉数据摘要。CPU 模拟切分，按头核对各进程的局部投影，再检查重建顺序，见 [mapping.txt](mapping.txt)。

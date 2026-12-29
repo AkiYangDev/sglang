@@ -46,6 +46,17 @@ def run(rank, folder):
             out, rows, output_split_sizes=receives, input_split_sizes=sends
         )
         check("uneven", out, [[10, 11, 20, 21], [12, 22, 23]][rank])
+        # Downstream order differs from the source-rank order.
+        perm = torch.tensor([[2, 0, 3, 1], [1, 2, 0]][rank])
+        ordered = out[perm]
+        check("consumer", ordered, [[20, 10, 21, 11], [22, 23, 12]][rank])
+        inverse = ordered[perm.argsort()]
+        restored = torch.empty_like(rows)
+        dist.all_to_all_single(
+            restored, inverse, output_split_sizes=sends, input_split_sizes=receives
+        )
+        torch.testing.assert_close(restored, rows)
+        check("returned", restored, rows.tolist())
         (Path(folder) / str(rank)).write_text("\n".join(log))
     finally:
         dist.destroy_process_group()

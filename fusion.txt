@@ -7,3 +7,7 @@ silu -0.22416353225708008
 rounded -0.224609375
 early 0.400390625
 late 0.3984375
+early product relative pct 0.172158
+late product relative pct 0.141678
+after w2 relative pct vs early 0.151589
+after w2 max abs 0.0003497

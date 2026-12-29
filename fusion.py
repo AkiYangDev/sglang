@@ -35,3 +35,19 @@ with torch.inference_mode():
         strict=True,
     ):
         print(name, t[i, j].item())
+
+    # Compare both choices with the unrounded product for these same gate/up values.
+    ref = activated * u
+    for tag, t in [("early", early), ("late", late)]:
+        y = t.float()
+        print(
+            tag,
+            "product relative pct",
+            round(float(100 * (y - ref).norm() / ref.norm()), 6),
+        )
+    z1, z2 = b.mlp.w2(early.float()), b.mlp.w2(late.float())
+    print(
+        "after w2 relative pct vs early",
+        round(float(100 * (z2 - z1).norm() / z1.norm()), 6),
+    )
+    print("after w2 max abs", round(float((z2 - z1).abs().max()), 7))

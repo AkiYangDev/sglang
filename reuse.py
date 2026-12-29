@@ -38,7 +38,19 @@ print(
 )
 
 
-# Host-side first-fit model. Units are MiB, not CUDA allocator settings.
+# Hold the current image fixed and vary only the previous image.
+for old in (2, 8):
+    encode(large, old)
+    current = encode(small, 3)
+    valid = current.float().mean().item()
+    wrong = buf.float().mean().item()
+    assert (
+        valid == 3 and abs(wrong - (small * 3 + (large - small) * old) / large) < 1e-6
+    )
+    print("previous", old, "valid mean", valid, "capacity mean", round(wrong, 6))
+
+
+# Fixed-size contiguous arena model. Units are MiB, not CUDA allocator settings.
 def holes(arena):
     runs = []
     for part in "".join(arena).split("X"):

@@ -53,3 +53,15 @@ for m in sorted(
                     round(min(b, q[1]) - max(a, q[0]), 3),
                 )
         print("first", rows[0][0], "last", round(last, 3))
+
+        # The streams in this extract do not account for the entire device.
+        lead = rows[0][0]
+        inner = last - lead - union
+        tail = m["dur"] - last
+        assert abs(lead + inner + tail - (m["dur"] - union)) < D("0.00001")
+        print(
+            "uncovered us before/between/after",
+            round(lead, 3),
+            round(inner, 3),
+            round(tail, 3),
+        )

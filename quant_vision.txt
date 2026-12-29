@@ -1,8 +1,22 @@
+red distinct rows 1
 A W Y (1521, 1024) (3072, 1024) (1521, 3072)
 W8 only relative_pct 0.1757 max_abs 0.008851
 A8 only relative_pct 0.9647 max_abs 0.053876
 W8A8 relative_pct 0.9785 max_abs 0.056178
 W4A8 row relative_pct 3.4131 max_abs 0.246303
+peak row col 0 1103 reference -0.38268 actual -0.514683
 W4A8 g128 relative_pct 2.7809 max_abs 0.132003
+peak row col 0 464 reference 4.443898 actual 4.30339
 W4A8 g32 relative_pct 2.1865 max_abs 0.140508
 FP8 E4M3FN relative_pct 0.9959 max_abs 0.057625
+pattern distinct rows 1521
+A W Y (1521, 1024) (3072, 1024) (1521, 3072)
+W8 only relative_pct 0.1738 max_abs 0.019953
+A8 only relative_pct 0.6579 max_abs 0.087753
+W8A8 relative_pct 0.6806 max_abs 0.08852
+W4A8 row relative_pct 3.2746 max_abs 0.440357
+peak row col 376 752 reference -4.836996 actual -4.409203
+W4A8 g128 relative_pct 2.6372 max_abs 0.427793
+peak row col 1329 464 reference 5.174445 actual 5.40679
+W4A8 g32 relative_pct 2.0706 max_abs 0.232345
+FP8 E4M3FN relative_pct 0.8572 max_abs 0.112239

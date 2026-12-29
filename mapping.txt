@@ -3,8 +3,12 @@ vision.blocks.0.attn.wo.bias -> vision.blocks.0.attn.proj.bias
 vision.blocks.0.attn.wo.weight -> vision.blocks.0.attn.proj.weight
 vision.blocks.0.attn.wqkv.bias -> vision.blocks.0.attn.qkv_proj.bias
 vision.blocks.0.attn.wqkv.weight -> vision.blocks.0.attn.qkv_proj.weight
-TP 1 one rank (3072, 1024) reconstructed OK
-TP 2 one rank (1536, 1024) reconstructed OK
-TP 4 one rank (768, 1024) reconstructed OK
-TP 8 one rank (384, 1024) reconstructed OK
-wrong contiguous half (16, 1536) max abs 6.298458
+distinct input rows red/pattern 1 16
+red wrong half max per Q K V [0.0, 6.298458, 3.68041]
+pattern wrong half max per Q K V [0.0, 7.549366, 4.557975]
+TP 1 one rank (3072, 1024) local and reconstructed OK
+naive rank concatenation max abs 7.549366
+TP 2 one rank (1536, 1024) local and reconstructed OK
+TP 4 one rank (768, 1024) local and reconstructed OK
+TP 8 one rank (384, 1024) local and reconstructed OK
+wrong contiguous half (16, 1536) max abs 7.549366
