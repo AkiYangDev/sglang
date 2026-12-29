@@ -66,3 +66,7 @@ python layout.py
 ## 12　多模态核心数据结构
 
 `python rows97.py` 复用第 6 篇的处理器验证环境，并读取固定提交的 mm_schedule.py，核对双图区间、切片和截断缓冲区。结果见 [rows97.txt](rows97.txt)。
+
+## 13　集合通信
+
+`python collectives.py` 使用 PyTorch CPU 和 Gloo 启动两个本地进程，实测四种通信和不等长分发，输出见 [collectives.txt](collectives.txt)。
