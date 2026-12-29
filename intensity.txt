@@ -1,0 +1,18 @@
+MatMulV2 DT_BF16;DT_BF16;FLOAT "1564,3072"
+Duration(us) 57.3
+aic_mac_ratio 0.711
+aic_mte2_ratio 0.747
+aiv_vec_ratio 0.0
+aiv_mte2_ratio 0.0
+aiv_mte3_ratio 0.0
+9839837184 19116032 514.7426612384829 FLOP/B 171.7249072251309 TFLOP/s
+Transpose DT_BF16;INT64 "4,388,3,256"
+Duration(us) 19.009999999999998
+aic_mac_ratio 0.0
+aic_mte2_ratio 0.0
+aiv_vec_ratio 0.002
+aiv_mte2_ratio 0.427
+aiv_mte3_ratio 0.3025
+4767744 250.80189374013682 logical GB/s
+before 14 19.012702500000003
+after 14 17.407958

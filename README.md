@@ -16,3 +16,7 @@ python layout.py
 ## 2　矩阵乘法
 
 在本目录运行 `python matmul.py`，只用标准库。它读取 [shapes.json](shapes.json) 中第一张图的 163 条调用记录，逐层核对形状，再打印 [matmul.txt](matmul.txt) 中的计算结果。形状记录来自 [1214 真实视觉前向](https://github.com/AkiYangDev/sglang/blob/7d1b0a1bf62b6573b82fe4b41a0155bc80f6c799/measure.py)，保存的是左右图和拼图三次输入。FLOPs 按乘加计两次，字节数为每个矩阵各读写一次、BF16、不含偏置的说明性估算。
+
+## 3　计算与访存
+
+解压[原始记录](https://raw.githubusercontent.com/AkiYangDev/sglang/76854cf500dfb95d1d5255a5983848b7d3ee4ff1/vision-profile-sample.zip) 后，运行 `python intensity.py vision-profile`，核对 [intensity.txt](intensity.txt)。再运行 `python vision-profile/check.py` 复核六个窗口和同流分组。只用标准库。
