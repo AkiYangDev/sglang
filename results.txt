@@ -1,0 +1,44 @@
+appliance  moe       1   141.56   108.12 +23.63% 12/12
+appliance  staged    1   151.91   195.89 -28.95%  0/12
+appliance  moe      16   738.15   472.03 +36.05% 12/12
+appliance  staged   16   737.63   489.25 +33.67% 12/12
+appliance  moe      64   853.69   582.55 +31.76% 12/12
+appliance  staged   64   845.27   587.37 +30.51% 12/12
+appliance  moe     256   945.60   650.22 +31.24% 12/12
+appliance  staged  256   952.89   657.53 +31.00% 12/12
+appliance  moe    1024  1300.72   995.80 +23.44% 11/12
+appliance  staged 1024  1399.65  1207.74 +13.71% 12/12
+appliance  moe    4096  4482.44  3008.67 +32.88% 12/12
+appliance  staged 4096  4546.53  3071.42 +32.44% 12/12
+appliance cos 0.976929 0.979474
+appliance rel_l2 0.201599 0.213484
+appliance_graph graph     1   156.38   121.80 +22.11% 12/12
+appliance_graph graph    16   750.70   484.54 +35.46% 12/12
+appliance_graph graph    64   848.01   538.17 +36.54% 12/12
+appliance_graph graph   256   980.64   647.92 +33.93% 12/12
+appliance_graph graph  1024  1045.28   867.74 +16.98% 12/12
+appliance_graph graph  4096  4761.40  3318.38 +30.31% 12/12
+appliance_graph cos 0.975635 0.979133
+appliance_graph rel_l2 0.203233 0.219478
+server     moe       1   141.72   107.53 +24.12% 12/12
+server     staged    1   152.10   248.42 -63.33%  0/12
+server     moe      16   717.52   450.16 +37.26% 12/12
+server     staged   16   727.32   460.88 +36.63% 12/12
+server     moe      64   836.91   546.32 +34.72% 12/12
+server     staged   64   839.72   556.70 +33.70% 12/12
+server     moe     256   937.47   617.92 +34.09% 12/12
+server     staged  256   948.40   651.72 +31.28% 12/12
+server     moe    1024  1100.86   872.46 +20.75% 12/12
+server     staged 1024  1380.04  1237.02 +10.36% 11/12
+server     moe    4096  4405.07  2953.68 +32.95% 12/12
+server     staged 4096  4464.24  3099.89 +30.56% 12/12
+server cos 0.976929 0.979474
+server rel_l2 0.201599 0.213484
+server_graph graph     1   158.06   121.12 +23.37% 12/12
+server_graph graph    16   733.70   482.26 +34.27% 12/12
+server_graph graph    64   835.50   532.23 +36.30% 12/12
+server_graph graph   256   942.59   683.05 +27.53% 12/12
+server_graph graph  1024  1056.52   856.08 +18.97% 12/12
+server_graph graph  4096  4879.09  3345.89 +31.42% 12/12
+server_graph cos 0.975635 0.979133
+server_graph rel_l2 0.203233 0.219478
