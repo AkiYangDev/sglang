@@ -46,7 +46,8 @@ class ExpertLocationDispatchInfo:
     def init_new(cls, layer_id: int, *, is_draft: bool = False):
         if is_draft:
             return None
-        ep_dispatch_algorithm = get_exec().moe.ep_dispatch_algorithm
+        moe = get_exec().moe
+        ep_dispatch_algorithm = moe.ep_dispatch_algorithm
         if ep_dispatch_algorithm is None:
             return None
         expert_location_metadata = get_global_expert_location_metadata()
@@ -54,9 +55,17 @@ class ExpertLocationDispatchInfo:
             "Expert dispatch requires placement metadata"
         )
 
+        # AscendOps remaps outside MegaGate when recording or using dynamic EPLB.
+        if moe.moe_a2a_backend == "ascend_ops":
+            use_gate_maps = (
+                ep_dispatch_algorithm == "static"
+                and moe.expert_distribution_recorder_mode is None
+            )
+        else:
+            use_gate_maps = ep_dispatch_algorithm in ("static", "dynamic")
         return cls(
             ep_dispatch_algorithm=ep_dispatch_algorithm,
-            rank_invariant=get_exec().moe.moe_a2a_backend == "none",
+            rank_invariant=moe.moe_a2a_backend == "none",
             partial_logical_to_rank_dispatch_physical_map=(
                 expert_location_metadata.logical_to_rank_dispatch_physical_map[
                     layer_id, :
@@ -79,8 +88,7 @@ class ExpertLocationDispatchInfo:
                         ep_dispatch_algorithm
                     )
                 )
-                if envs.SGLANG_OPT_DEEPGEMM_MEGA_GATE.get()
-                and ep_dispatch_algorithm in ("static", "dynamic")
+                if use_gate_maps and envs.SGLANG_OPT_DEEPGEMM_MEGA_GATE.get()
                 else None
             ),
         )
