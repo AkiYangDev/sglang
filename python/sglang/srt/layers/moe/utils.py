@@ -167,6 +167,8 @@ class AscendOpsConfig:
     - Either phase can select ``fused_op`` (MegaMoE dispatch, FFN and combine).
     - ``fused_op_provider``: defaults to ``cann``. Choose ``deepgemm`` with
       ``fused_op`` in both phases to share packed weights and fuse the shared FFN.
+    - ``deepgemm_workspace_rows``: optionally set the per-rank workspace size
+      for eager prefill. Decode and captured prefill must still fit in one tile.
     - ``ll_dispatch_alg`` / ``ll_combine_alg``: the ``comm_alg`` handed to the
       MC2 dispatch/combine ops of the ``low_latency`` path. The defaults are the
       ones recommended by the operator owners (full-mesh dispatch, default
@@ -182,6 +184,7 @@ class AscendOpsConfig:
     ll_dispatch_alg: str = "fullmesh_v1"
     ll_combine_alg: str = ""
     fused_op_provider: str = "cann"
+    deepgemm_workspace_rows: Optional[int] = None
 
     def __post_init__(self) -> None:
         if self.prefill not in self.PREFILL_CHOICES:
@@ -198,6 +201,13 @@ class AscendOpsConfig:
             raise ValueError(
                 f"Invalid fused_op_provider {self.fused_op_provider!r}. "
                 f"Expected one of {self.FUSED_OP_PROVIDERS}"
+            )
+        rows = self.deepgemm_workspace_rows
+        if rows is not None and (
+            not self.uses_deepgemm or type(rows) is not int or rows <= 0
+        ):
+            raise ValueError(
+                "deepgemm_workspace_rows requires the DeepGEMM provider and a positive integer"
             )
         if self.uses_deepgemm and (
             self.prefill != "fused_op" or self.decode != "fused_op"
