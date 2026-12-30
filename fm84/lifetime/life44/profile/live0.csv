@@ -1,0 +1,8 @@
+operator,bytes,start_ns_from_peak,end_ns_from_peak
+aten::empty_strided,167772160,-798810,198680
+aten::mul,167772160,-54040,26160
+aten::add,167772160,-9310,82350
+aten::empty,134217728,-91274090,219022780
+npu::npu_quant_matmul,104857600,-1011210,239060
+aten::empty_strided,83886080,-1833020,249060
+aten::embedding,20971520,-400716230,173750380

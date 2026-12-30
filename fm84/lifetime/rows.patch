@@ -1,0 +1,15 @@
+--- a/python/sglang/srt/layers/engram.py
++++ b/python/sglang/srt/layers/engram.py
+@@ -2195,9 +2195,11 @@
+             # Nothing to gate, and the MXFP8 quantize behind wkv rejects an
+             # empty M.
+             return x
++        kv = self.project(emb)
++        del emb  # The gate only needs the projected rows.
+         return self.gate(
+             x,
+-            self.project(emb),
++            kv,
+             input_ids=input_ids,
+             gate_basis=gate_basis,
+         )

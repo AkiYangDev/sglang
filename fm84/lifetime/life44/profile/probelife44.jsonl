@@ -1,0 +1,1 @@
+{"case": "one", "c": 1, "limit": 4, "target": 4096, "fill": 3876, "seconds": 0.7584054470062256, "rows": [{"start": 1798623329.1357622, "end": 1798623329.8937984, "prompt": 4096, "output": 4, "cached": 0, "finish": "length", "events": 4, "ttft_ms": 702.5476800044999, "tpot_ms": 18.37948666070588, "e2e_ms": 758.0221499956679}]}

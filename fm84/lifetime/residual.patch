@@ -1,0 +1,20 @@
+--- a/python/sglang/srt/models/deepseek_v4.py
++++ b/python/sglang/srt/models/deepseek_v4.py
+@@ -4513,6 +4513,8 @@
+         # mHC assumes full token rows per rank; LayerNorm SP needs its own path.
+         assert not get_forward().sp_active
+         state = mhc.HcState(hidden_states)
++        # Let HcState.release() free the residual once the layer consumes it.
++        del hidden_states
+         fused_step = _is_hip and _hip.fused_boundary_this_step(forward_batch)
+         if _is_cuda:
+             residual_batch.start(forward_batch)
+@@ -4687,6 +4689,8 @@
+                         gate_basis=gate_basis,
+                     )
+                 state = state.with_residual(hidden_states)
++                # A local alias would pin this output until the next Engram layer.
++                del hidden_states
+                 if _is_cuda:
+                     hidden_states = residual_batch.set_written(state, forward_batch)
+             if capture_dspark and i in self.dspark_layers_to_capture:
