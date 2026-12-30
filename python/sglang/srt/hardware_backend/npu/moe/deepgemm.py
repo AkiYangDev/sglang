@@ -347,6 +347,44 @@ class DeepGemmMegaMoE:
             if weights.data_ptr() != buffer.topk_weights.data_ptr():
                 buffer.topk_weights[:rows].copy_(weights)
 
+        self._launch(buffer, out)
+
+    def warmup_workspace(self, buffer: SymmBuffer) -> None:
+        """Compile before any peer can enter a device-side rendezvous."""
+        from deep_gemm import _C, get_num_sms
+
+        # LL specializes up to 32 rows and URMA packs returns at 128..512.
+        # A zero-row dry run alone misses the other variants on uneven ranks.
+        rows = (0,) if self.low_latency is False else (0, 33, 128)
+        output = torch.empty(
+            (min(rows[-1], self.capacity), self.geometry["hidden"]),
+            dtype=torch.bfloat16,
+            device=buffer.x.device,
+        )
+        dry_run = _C.get_dry_run()
+        failure = None
+        try:
+            _C.set_dry_run(True)
+            for count in rows:
+                if count <= self.capacity:
+                    self._launch(buffer, output[:count])
+            torch.npu.synchronize()
+        except (RuntimeError, ValueError) as exc:
+            # Let peers leave the host rendezvous even if one compiler fails.
+            failure = str(exc)
+        finally:
+            _C.set_dry_run(dry_run)
+
+        tp = get_parallel().tp_group
+        status = [None] * tp.world_size
+        dist.all_gather_object(status, (get_num_sms(), failure), group=tp.cpu_group)
+        for rank, (_, error) in enumerate(status):
+            if error is not None:
+                raise RuntimeError(f"DeepGEMM warmup failed on EP rank {rank}: {error}")
+        if len({cores for cores, _ in status}) != 1:
+            raise RuntimeError(f"DeepGEMM EP core counts differ: {status}")
+
+    def _launch(self, buffer: SymmBuffer, out: torch.Tensor) -> None:
         gate_up, down = self.routed
         shared_gate_up, shared_down = self.shared
         self._mega_moe(
