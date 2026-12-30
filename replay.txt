@@ -1,0 +1,10 @@
+REPLAY None 126 ok
+REPLAY 1 127 ok
+REPLAY 22 110 ok
+REPLAY None 128 ok
+REPLAY 0 0 ok
+REPLAY 0 126 ok
+GRAPH_REPLAY_PASS
+60_layer_cpu_wall_ms 128 dual 10.419 single 6.631 wins 12
+60_layer_cpu_wall_ms 2048 dual 10.542 single 6.732 wins 12
+60_layer_cpu_wall_ms 8192 dual 13.804 single 7.297 wins 12
