@@ -81,10 +81,12 @@ def _validate_runtime_config(
             "DeepGEMM MegaMoE shares one workspace and cannot overlap batches"
         )
 
-    # TopK resolves physical expert IDs before dispatch. Online EPLB also
-    # moves packed weights, whose storage layout the NPU migrator rejects.
     if execution.moe.enable_eplb:
-        raise ValueError("DeepGEMM requires fixed expert placement. Disable EPLB.")
+        if parallel.pp_size != 1 or execution.moe.elastic_ep_backend is not None:
+            raise ValueError("DeepGEMM EPLB requires PP=1 and a fixed EP group")
+        # AscendOps reports physical TopK IDs, not DeepEP receive counts.
+        if execution.moe.expert_distribution_recorder_mode != "stat":
+            raise ValueError("DeepGEMM EPLB requires the stat expert recorder")
 
     if (
         config.activation != "silu"
@@ -228,6 +230,21 @@ class DeepGemmMegaMoE:
             (layer.w2_weight, layer.w2_weight_scale_inv),
             _routed_fp4_pair,
         )
+        if get_exec().moe.enable_eplb:
+            # The model exports parameters by their leading expert axis. A
+            # missing scale would silently pair migrated weights with stale scales.
+            from sglang.srt.hardware_backend.npu.eplb import _expert_storage_layout
+
+            for pair in self.routed:
+                for tensor in pair:
+                    layout = _expert_storage_layout(tensor)
+                    if (
+                        layout.shape[0] != layer.num_local_experts
+                        or layout.total_experts != layer.num_local_experts
+                    ):
+                        raise ValueError(
+                            "DeepGEMM EPLB requires one complete packed row per local expert"
+                        )
         layer._derived_weight_cache_error = (
             "Online weight updates are unsupported for packed Ascend DeepGEMM weights. "
             "Restart the worker to load a different checkpoint."
