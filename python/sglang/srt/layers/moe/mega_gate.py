@@ -91,8 +91,14 @@ def should_use_mega_gate(moe, hidden_states: torch.Tensor, forward_batch) -> boo
         return False
     # Prefill, decode and verify; draft extend keeps the regular router.
     mode = forward_batch.forward_mode
-    # The routing and the Mega-mHC input go to MegaMoE's buffer, sized to its token cap.
-    max_rows = envs.SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK.get()
+    limit = envs.SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK
+    max_rows = limit.get()
+    if (
+        hidden_states.shape[0] > max_rows
+        and npu_topk is not None
+        and not limit.is_set()
+    ):
+        max_rows = npu_topk.mega_gate_capacity(moe, max_rows)
     return (
         (mode.is_decode() or mode.is_extend())
         and moe.mega_gate_supported
@@ -216,8 +222,14 @@ def run_mega_gate(
     routed_scaling_factor = float(moe.routed_scaling_factor)
     fused_in_topk = moe.routed_scaling_factor_fused_in_topk
     in_buffer = buf is not None and not _captures_routed_experts(moe)
+    out = None
+    if in_buffer:
+        out = (buf.topk_idx[:num_tokens], buf.topk_weights[:num_tokens])
+    elif npu_topk is not None:
+        out = npu_topk.mega_gate_route_slots(moe, num_tokens, dispatch_info)
+
     to_physical_map = logical_count = None
-    if in_buffer and dispatch_info is not None:
+    if out is not None and dispatch_info is not None:
         # NOTE(kpham-sgl): MegaMoE reads physical expert slots from this buffer, so
         # under EPLB the gate must map logical ids in-kernel to stay on this path.
         to_physical_map, logical_count = _physical_dispatch_maps(dispatch_info)
@@ -236,12 +248,14 @@ def run_mega_gate(
         hash_topk_ids=hash_ids,
         to_physical_map=to_physical_map,
         logical_count=logical_count,
-        out=(
-            (buf.topk_idx[:num_tokens], buf.topk_weights[:num_tokens])
-            if in_buffer
-            else None
-        ),
+        out=out,
     )
+    if out is not None and not in_buffer:
+        # Direct slots change storage only. When Top-K leaves weights normalized,
+        # the provider binds shared_routed_post_scale in configure_layer().
+        return MegaGateRouting(
+            weights, ids, 1.0 if fused_in_topk else routed_scaling_factor, False
+        )
     if not moe.is_hash and routing_simulation_enabled():
         top_k = ids.shape[1]
         apply_routing_simulation(

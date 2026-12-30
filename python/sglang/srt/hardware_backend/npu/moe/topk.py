@@ -55,6 +55,11 @@ def fused_topk_npu(
     use_grouped_topk = topk_config.use_grouped_topk
     renormalize = topk_config.renormalize
     correction_bias = topk_config.correction_bias
+    plain_softmax = (
+        topk_config.scoring_func == "softmax"
+        and not use_grouped_topk
+        and correction_bias is None
+    )
 
     # The NPU gates select routed experts only; shared columns are appended in
     # _finalize_topk_npu according to the backend's shared-slot layout.
@@ -99,13 +104,10 @@ def fused_topk_npu(
             topk_ids = torch.where(image_mask, image_ids, topk_ids)
         topk_weights = topk_weights.to(torch.float32)
 
-    # Fast path: simple top-k without grouped routing and bias. The op applies
-    # softmax scoring, so it must not match other scoring functions (e.g.
-    # sigmoid without bias).
-    elif (
-        not use_grouped_topk
-        and correction_bias is None
-        and topk_config.scoring_func == "softmax"
+    # The softmax-only op cannot scale routed weights before a shared FFN sum.
+    elif plain_softmax and (
+        not topk_config.apply_routed_scaling_factor_on_output
+        or topk_config.routed_scaling_factor in (None, 1.0)
     ):
         topk_weights, topk_ids, _ = torch.ops.npu.npu_moe_gating_top_k_softmax(
             router_logits,
@@ -118,9 +120,9 @@ def fused_topk_npu(
             topk_weights = l1_norm(topk_weights)
         topk_weights = topk_weights.to(torch.float32)
 
-    # Support grouped top-k or correction bias or sigmoid or routed_scaling_factor
     elif (
-        correction_bias is not None
+        plain_softmax
+        or correction_bias is not None
         or topk_config.scoring_func == "sigmoid"
         or num_token_non_padded is not None
     ):
@@ -174,6 +176,33 @@ def fused_topk_npu(
         expert_location_dispatch_info=expert_location_dispatch_info,
         layer_id=layer_id,
     )
+
+
+def mega_gate_capacity(moe, default):
+    # AscendOps sizes its route slots from the scheduler unless explicitly capped.
+    if moe.moe_a2a_backend.is_ascend_ops():
+        provider = moe.experts.dispatcher.fused_experts
+        if provider is not None:
+            return provider.capacity
+    return default
+
+
+def mega_gate_route_slots(moe, rows, dispatch_info):
+    from sglang.srt.layers.moe.mega_gate import _captures_routed_experts
+
+    provider = moe.experts.dispatcher.fused_experts
+    if (
+        provider is None
+        or (
+            dispatch_info is not None
+            and dispatch_info.ep_dispatch_algorithm != "static"
+        )
+        or (not moe.is_hash and routing_simulation_enabled())
+        or _captures_routed_experts(moe)
+        or get_exec().moe.expert_distribution_recorder_mode is not None
+    ):
+        return None
+    return provider.route_slots(moe.experts.is_draft, rows)
 
 
 def _finalize_topk_npu(
