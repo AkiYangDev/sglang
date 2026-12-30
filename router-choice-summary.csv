@@ -1,0 +1,4 @@
+run,questions,correct,same_choice_as_native,same_dp_as_native,mean_total_variation_vs_native,prompt_tokens,cached_tokens
+fp32,198,98,183,198,0.07426630136493195,42795,0
+bf16,198,100,178,198,0.07095964636807385,42795,0
+native,198,100,198,198,0.0,42795,0
