@@ -1171,7 +1171,9 @@ class ExecMoe(msgspec.Struct):
         (
             "AscendOps MoE configuration as JSON. 'fused_op_provider' defaults "
             "to 'cann'. Selecting 'deepgemm' requires 'fused_op' for both "
-            "prefill and decode."
+            "prefill and decode. Optional 'deepgemm_workspace_rows' sets a "
+            "per-rank tile size, bounded by the dispatch capacity and raised "
+            "as needed for decode and captured prefill."
         ),
     ] = None
     elastic_ep_backend: A[
