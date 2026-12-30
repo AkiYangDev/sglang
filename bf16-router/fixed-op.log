@@ -1,0 +1,17 @@
+test_bf16_router passed
+boundary done
+split probe done
+AI cores 32 package /tmp/pkg/deep_gemm/__init__.py BF16 1
+rows=128 k=6 masked=False tested=8192 id_mismatch=0 weight_mismatch=0 max=0
+event_us 128 6 19.1762 85.4641
+rows=2 k=6 masked=False tested=24 id_mismatch=0 weight_mismatch=0 max=0
+event_us 2 6 17.9142 82.4649
+rows=16 k=6 masked=False tested=192 id_mismatch=0 weight_mismatch=0 max=0
+event_us 16 6 18.3463 81.5007
+rows=512 k=6 masked=False tested=6144 id_mismatch=0 weight_mismatch=0 max=0
+event_us 512 6 17.2746 74.009
+rows=1 k=6 masked=False tested=12 id_mismatch=0 weight_mismatch=0 max=0
+event_us 1 6 17.284 71.6202
+rows=128 k=6 masked=True tested=1000 id_mismatch=0 weight_mismatch=0 max=0
+rows=128 k=32 masked=False tested=1024 id_mismatch=0 weight_mismatch=0 max=0
+event_us 128 32 17.7188 74.3222

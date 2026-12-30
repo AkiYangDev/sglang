@@ -1,0 +1,8 @@
+73b162799be16261243889657785065cd959f2b8d9b4884bcc6c2b7488252795  mega_gate.723061258fbb7d895b5c309164b65202/kernel.o
+#define DG_MEGA_GATE_BF16_ROUTER 1
+        384, 5120,
+        1, 1, false>);
+eb134c57d9415f1315ad9557e1430f849a10cf70da55daa01d61baedfa2eb8bf  mega_gate.d39403034c75d885fe3480319266c79d/kernel.o
+#define DG_MEGA_GATE_BF16_ROUTER 1
+        384, 512,
+        2, 10, false>);
