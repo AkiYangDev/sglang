@@ -149,6 +149,7 @@ def _get_mega_moe_buffer(device, group, geometry, *, provider=None, is_draft=Fal
     else:
         base = _draft_workspace_base(buffers, provider) if is_draft else None
         buffer = provider.ops.SymmBuffer(group, base=base, **geometry)
+        provider.warmup_workspace(buffer)
     buffers[key] = (geometry, buffer)
     return buffer
 
