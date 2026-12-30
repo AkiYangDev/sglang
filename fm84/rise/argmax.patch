@@ -1,0 +1,88 @@
+diff --git a/python/sgl_kernel_npu/sgl_kernel_npu/implementation/triton/sample/row_argmax.py b/python/sgl_kernel_npu/sgl_kernel_npu/implementation/triton/sample/row_argmax.py
+index 1478137..23f6bcd 100644
+--- a/python/sgl_kernel_npu/sgl_kernel_npu/implementation/triton/sample/row_argmax.py
++++ b/python/sgl_kernel_npu/sgl_kernel_npu/implementation/triton/sample/row_argmax.py
+@@ -32,28 +32,27 @@ def _row_argmax_kernel(
+     OUT,
+     N: tl.constexpr,
+     SX: tl.constexpr,
+-    ROWS: tl.constexpr,
+     TILES: tl.constexpr,
+     TILE: tl.constexpr,
+ ):
+-    for row in range(tl.program_id(0), ROWS, tl.num_programs(0)):
+-        base = X + row.to(tl.int64) * SX
+-        best = float("-inf")
+-        best_start = 0
+-        for tile in range(TILES):
+-            start = tile * TILE
+-            off = start + tl.arange(0, TILE)
+-            v = tl.load(base + off, off < N, float("-inf"))
+-            cur = tl.reduce(v, 0, _maximum_with_nan)
+-            # NaN is maximal, matching torch.argmax, and only the first is taken;
+-            # Explicit propagation avoids relying on backend-specific max defaults.
+-            take = (cur > best) | ((cur != cur) & (best == best))  # noqa: PLR0124
+-            best_start = tl.where(take, start, best_start)
+-            best = tl.where(take, cur, best)
+-        idx = best_start + tl.arange(0, TILE)
+-        w = tl.load(base + idx, idx < N, float("-inf"))
+-        sel = tl.where(best != best, w != w, w == best)  # noqa: PLR0124
+-        tl.store(OUT + row, tl.min(tl.where(sel, idx, N), 0).to(tl.int64))
++    row = tl.program_id(0)
++    base = X + row.to(tl.int64) * SX
++    best = float("-inf")
++    best_start = 0
++    for tile in range(TILES):
++        start = tile * TILE
++        off = start + tl.arange(0, TILE)
++        v = tl.load(base + off, off < N, float("-inf"))
++        cur = tl.reduce(v, 0, _maximum_with_nan)
++        # NaN is maximal, matching torch.argmax, and only the first is taken;
++        # Explicit propagation avoids relying on backend-specific max defaults.
++        take = (cur > best) | ((cur != cur) & (best == best))  # noqa: PLR0124
++        best_start = tl.where(take, start, best_start)
++        best = tl.where(take, cur, best)
++    idx = best_start + tl.arange(0, TILE)
++    w = tl.load(base + idx, idx < N, float("-inf"))
++    sel = tl.where(best != best, w != w, w == best)  # noqa: PLR0124
++    tl.store(OUT + row, tl.min(tl.where(sel, idx, N), 0).to(tl.int64))
+
+
+ def row_argmax(x: torch.Tensor) -> torch.Tensor:
+@@ -69,6 +68,6 @@ def row_argmax(x: torch.Tensor) -> torch.Tensor:
+         return out
+     # Each program reduces one independent logits row to a single token index.
+     _row_argmax_kernel[(rows,)](
+-        x, out, n, x.stride(0), rows, triton.cdiv(n, _TILE), TILE=_TILE
++        x, out, n, x.stride(0), triton.cdiv(n, _TILE), TILE=_TILE
+     )
+     return out
+diff --git a/tests/python/operators/sample/test_row_argmax.py b/tests/python/operators/sample/test_row_argmax.py
+index 1731bfc..fe1448b 100644
+--- a/tests/python/operators/sample/test_row_argmax.py
++++ b/tests/python/operators/sample/test_row_argmax.py
+@@ -11,8 +11,11 @@ perf_shape = [(8, 129280)]
+ def generate_test_data(rows, vocab):
+     x = torch.randn(rows, vocab, dtype=torch.float32)
+     if rows:
+-        x[:, 0] = 100
+-        x[:, -1] = 100
++        # Different winners catch missed or duplicated rows. Keep the first
++        # row tied across the vocabulary to check first-index semantics.
++        row = torch.arange(rows)
++        x[row, row * vocab // rows] = torch.inf
++        x[0, -1] = torch.inf
+     return x
+
+
+@@ -22,8 +25,9 @@ def generate_test_data(rows, vocab):
+         pytest.param(0, 17, id="empty-batch"),
+         pytest.param(1, 8193, id="single-row-cross-tile"),
+         pytest.param(8, 4097, id="batched-odd-vocab"),
+-        # DeepSeek-V4-Flash DSpark vocabulary; batch is an example workload.
++        pytest.param(129, 8193, id="many-rows-cross-tile"),
+         pytest.param(8, 129280, id="deepseek-v4-flash-vocab-b8"),
++        pytest.param(64, 129280, id="deepseek-v4-flash-vocab-b64"),
+     ],
+ )
+ def test_row_argmax(rows, vocab):

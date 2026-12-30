@@ -1,0 +1,7 @@
+tests/python/operators/sample/test_row_argmax.py::test_row_argmax[auto-vs-torch_native-empty-batch] PASSED [ 16%]
+tests/python/operators/sample/test_row_argmax.py::test_row_argmax[auto-vs-torch_native-single-row-cross-tile] PASSED [ 33%]
+tests/python/operators/sample/test_row_argmax.py::test_row_argmax[auto-vs-torch_native-batched-odd-vocab] PASSED [ 50%]
+tests/python/operators/sample/test_row_argmax.py::test_row_argmax[auto-vs-torch_native-many-rows-cross-tile] PASSED [ 66%]
+tests/python/operators/sample/test_row_argmax.py::test_row_argmax[auto-vs-torch_native-deepseek-v4-flash-vocab-b8] PASSED [ 83%]
+tests/python/operators/sample/test_row_argmax.py::test_row_argmax[auto-vs-torch_native-deepseek-v4-flash-vocab-b64] PASSED [100%]
+============================== 6 passed in 10.07s ==============================
