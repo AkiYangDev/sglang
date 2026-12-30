@@ -81,10 +81,12 @@ def _validate_runtime_config(
             "DeepGEMM MegaMoE shares one workspace and cannot overlap batches"
         )
 
-    # TopK resolves physical expert IDs before dispatch. Online EPLB also
-    # moves packed weights, whose storage layout the NPU migrator rejects.
     if execution.moe.enable_eplb:
-        raise ValueError("DeepGEMM requires fixed expert placement. Disable EPLB.")
+        if parallel.pp_size != 1 or execution.moe.elastic_ep_backend is not None:
+            raise ValueError("DeepGEMM EPLB requires PP=1 and a fixed EP group")
+        # AscendOps reports physical TopK IDs, not DeepEP receive counts.
+        if execution.moe.expert_distribution_recorder_mode != "stat":
+            raise ValueError("DeepGEMM EPLB requires the stat expert recorder")
 
     if (
         config.activation != "silu"
@@ -228,6 +230,21 @@ class DeepGemmMegaMoE:
             (layer.w2_weight, layer.w2_weight_scale_inv),
             _routed_fp4_pair,
         )
+        if get_exec().moe.enable_eplb:
+            # The model exports parameters by their leading expert axis. A
+            # missing scale would silently pair migrated weights with stale scales.
+            from sglang.srt.hardware_backend.npu.eplb import _expert_storage_layout
+
+            for pair in self.routed:
+                for tensor in pair:
+                    layout = _expert_storage_layout(tensor)
+                    if (
+                        layout.shape[0] != layer.num_local_experts
+                        or layout.total_experts != layer.num_local_experts
+                    ):
+                        raise ValueError(
+                            "DeepGEMM EPLB requires one complete packed row per local expert"
+                        )
         layer._derived_weight_cache_error = (
             "Online weight updates are unsupported for packed Ascend DeepGEMM weights. "
             "Restart the worker to load a different checkpoint."
@@ -347,6 +364,44 @@ class DeepGemmMegaMoE:
             if weights.data_ptr() != buffer.topk_weights.data_ptr():
                 buffer.topk_weights[:rows].copy_(weights)
 
+        self._launch(buffer, out)
+
+    def warmup_workspace(self, buffer: SymmBuffer) -> None:
+        """Compile before any peer can enter a device-side rendezvous."""
+        from deep_gemm import _C, get_num_sms
+
+        # LL specializes up to 32 rows and URMA packs returns at 128..512.
+        # A zero-row dry run alone misses the other variants on uneven ranks.
+        rows = (0,) if self.low_latency is False else (0, 33, 128)
+        output = torch.empty(
+            (min(rows[-1], self.capacity), self.geometry["hidden"]),
+            dtype=torch.bfloat16,
+            device=buffer.x.device,
+        )
+        dry_run = _C.get_dry_run()
+        failure = None
+        try:
+            _C.set_dry_run(True)
+            for count in rows:
+                if count <= self.capacity:
+                    self._launch(buffer, output[:count])
+            torch.npu.synchronize()
+        except (RuntimeError, ValueError) as exc:
+            # Let peers leave the host rendezvous even if one compiler fails.
+            failure = str(exc)
+        finally:
+            _C.set_dry_run(dry_run)
+
+        tp = get_parallel().tp_group
+        status = [None] * tp.world_size
+        dist.all_gather_object(status, (get_num_sms(), failure), group=tp.cpu_group)
+        for rank, (_, error) in enumerate(status):
+            if error is not None:
+                raise RuntimeError(f"DeepGEMM warmup failed on EP rank {rank}: {error}")
+        if len({cores for cores, _ in status}) != 1:
+            raise RuntimeError(f"DeepGEMM EP core counts differ: {status}")
+
+    def _launch(self, buffer: SymmBuffer, out: torch.Tensor) -> None:
         gate_up, down = self.routed
         shared_gate_up, shared_down = self.shared
         self._mega_moe(

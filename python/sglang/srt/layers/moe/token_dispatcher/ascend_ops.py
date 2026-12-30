@@ -264,7 +264,9 @@ class AscendOpsDispatcher(BaseDispatcher):
             )
 
             capacity = deepgemm_workspace_capacity(
-                self._fused_buffer_capacity, self._fused_decode_capacity
+                self._fused_buffer_capacity,
+                self._fused_decode_capacity,
+                workspace_rows=self.moe_ascend_ops_config.deepgemm_workspace_rows,
             )
             self.fused_experts = DeepGemmMegaMoE(config, capacity)
             self.mega_gate_output = self.fused_experts.route_slots
