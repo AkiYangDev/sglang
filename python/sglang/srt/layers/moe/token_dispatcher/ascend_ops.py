@@ -159,6 +159,7 @@ class _MegaMoEState:
     deepgemm: Optional[DeepGemmMegaMoE] = field(default=None, kw_only=True)
     valid_topk_ids: bool = False
     ep_size: int = 0
+    padding_expert_start: int = 0
 
 
 AscendOpsForwardState = _MC2State | _AllGatherState | _AllToAllVState | _MegaMoEState
@@ -381,6 +382,7 @@ class AscendOpsDispatcher(BaseDispatcher):
                 topk_weights,
                 buffer_capacity=self._fused_buffer_capacity,
                 valid_topk_ids=valid_topk_ids,
+                padding_expert_start=self.ep_rank * self.num_local_experts,
                 ep_size=self.ep_size,
                 deepgemm=self.fused_experts,
             ),
