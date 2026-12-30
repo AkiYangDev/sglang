@@ -1,0 +1,11 @@
+RANK 0 cores 28 capacity 4096 source /work/python/sglang/srt/hardware_backend/npu/moe/deepgemm.py
+EP8 PASS [257, 257, 257, 257, 257, 257, 257, 257] same norm, TopK IDs, weights and expert outputs
+EP8 PASS [4096, 4096, 1025, 1, 0, 33, 257, 2048] same norm, TopK IDs, weights and expert outputs
+PEER PASS 4096
+EP8 PASS [4097, 4096, 1025, 1, 0, 33, 257, 2048] same norm, TopK IDs, weights and expert outputs
+PEER PASS 4097
+EP8 PASS [8192, 4096, 1025, 1, 0, 33, 257, 2048] same norm, TopK IDs, weights and expert outputs
+PEER PASS 8192
+EP8 PASS [17, 0, 4097, 8192, 4096, 4095, 1, 256] same norm, TopK IDs, weights and expert outputs
+EP8 COMPLETE
+190 passed, 17 warnings, 40 subtests passed in 12.42s
