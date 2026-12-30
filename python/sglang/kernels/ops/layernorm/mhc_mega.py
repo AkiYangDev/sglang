@@ -24,6 +24,7 @@ def mhc_mega_boundary(
     y_fp8=None,
     y_gemm_sf=None,
     moe_input=None,
+    moe_fp4=None,
 ):
     """Update the residual, collapse with carried pre, and compute next stats.
 
@@ -47,6 +48,11 @@ def mhc_mega_boundary(
     if moe_input is not None:
         assert y_fp8 is None
         y_fp8, y_routed_sf, y_shared_sf, shared_sf_block_m = moe_input
+    extra_outputs = {}
+    if moe_fp4 is not None:
+        # The dual-output API reserves y_routed_sf for the FP4 scales.
+        extra_outputs["y_fp8_routed_sf"] = y_routed_sf
+        extra_outputs["y_fp4"], y_routed_sf = moe_fp4
     deep_gemm.mega_mhc(
         x=x,
         residual=residual,
@@ -75,5 +81,6 @@ def mhc_mega_boundary(
         y_routed_sf=y_routed_sf,
         y_shared_sf=y_shared_sf,
         shared_sf_block_m=shared_sf_block_m,
+        **extra_outputs,
     )
     return updated, normalized, (next_pre.squeeze(-1), next_post.squeeze(-1), next_comb)

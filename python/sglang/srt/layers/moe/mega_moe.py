@@ -493,6 +493,7 @@ class MegaMoeInput(NamedTuple):
     routed_sf: torch.Tensor
     shared_sf: Optional[torch.Tensor]
     shared_block_m: int
+    fp4: tuple[torch.Tensor, torch.Tensor] | None = None
 
     def views(self):
         return (self.x, self.routed_sf, self.shared_sf, self.shared_block_m)

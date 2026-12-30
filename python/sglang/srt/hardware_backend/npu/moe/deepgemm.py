@@ -30,12 +30,16 @@ LOW_LATENCY_MAX_ROWS = 4096
 _COMBINE_MASK_BITS = 32
 
 
-def should_scale_in_topk(top_k: int) -> bool:
+def should_scale_in_topk(top_k: int, *, w4a4: bool = False) -> bool:
     """Choose where to scale routed experts before the router is constructed."""
     if not 1 <= top_k <= _COMBINE_MASK_BITS:
         raise ValueError(
             f"DeepGEMM requires routed Top-K in [1, {_COMBINE_MASK_BITS}], got {top_k}"
         )
+
+    # A4W4 applies route weights before requantization and has no post-scale.
+    if w4a4:
+        return True
 
     from deep_gemm.mega import inference
 
@@ -131,24 +135,30 @@ def _mxfp8_pair(linear: torch.nn.Module) -> _WeightPair:
     return weight.T.contiguous(), paired_scales.squeeze(-1)
 
 
-def _stage_activations(buffer, hidden_states, quantize) -> None:
+def _quantize_into(hidden_states, values, scales, quantize, dst_type, **kwargs):
     num_rows = hidden_states.shape[0]
-    quantized_states, scales = quantize(
-        hidden_states.contiguous(),
+    quantized, block_scales = quantize(
+        hidden_states,
         axis=1,
         round_mode="rint",
-        dst_type=torch.float8_e4m3fn,
+        dst_type=dst_type,
         block_size=32,
+        **kwargs,
     )
-    buffer.x[:num_rows].copy_(quantized_states)
+    if dst_type != torch.float8_e4m3fn:
+        # Each byte contains two E2M1 values. Preserve the packed bits.
+        quantized = quantized.contiguous().view(torch.int8).reshape(num_rows, -1)
+    values[:num_rows].copy_(quantized)
 
     # DeepGEMM stores two E8M0 scale bytes per int16 without a numeric cast.
-    scale_buffer = buffer.x_sf[:num_rows]
-    paired_scales = scales.contiguous().view(scale_buffer.dtype)
+    scale_buffer = scales[:num_rows]
+    paired_scales = block_scales.contiguous().view(scale_buffer.dtype)
     scale_buffer.copy_(paired_scales.view_as(scale_buffer))
 
 
-def _stage_tile(buffer, hidden_states, topk_ids, topk_weights, quantize) -> None:
+def _stage_tile(
+    buffer, hidden_states, topk_ids, topk_weights, quantize, *, w4a4: bool
+) -> None:
     """Stage only the inputs that MegaMHC and MegaGate did not write directly."""
     num_rows = hidden_states.shape[0]
     if num_rows == 0:
@@ -156,7 +166,21 @@ def _stage_tile(buffer, hidden_states, topk_ids, topk_weights, quantize) -> None
         return
 
     if not mega_moe_input_in_buffer(hidden_states, buffer, num_rows):
-        _stage_activations(buffer, hidden_states, quantize)
+        x = hidden_states.contiguous()
+        _quantize_into(x, buffer.x, buffer.x_sf, quantize, torch.float8_e4m3fn)
+        if w4a4:
+            import torch_npu
+
+            # Match MegaMHC's E2M1 scale divisor on staged and tiled inputs.
+            _quantize_into(
+                x,
+                buffer.x_A4,
+                buffer.x_A4_sf,
+                torch.ops.npu.npu_dynamic_mx_quant,
+                torch_npu.float4_e2m1fn_x2,
+                scale_alg=2,
+                dst_type_max=7.25,
+            )
 
     # MegaGate can write IDs and weights directly into these workspace slices.
     if topk_ids.data_ptr() != buffer.topk_idx.data_ptr():
@@ -186,6 +210,8 @@ class DeepGemmMegaMoE:
             )
 
         self.ops = inference
+        self.w4a4 = config.layer._mega_moe_w4a4
+        self._pack = inference.transform_weights_for_mega_moe
         self._quantize = torch.ops.npu.npu_dynamic_mx_quant
         self.group = parallel.tp_group.device_group
         self.swiglu_limit = config.swiglu_limit
@@ -197,6 +223,12 @@ class DeepGemmMegaMoE:
             intermediate_hidden=config.intermediate_size_per_partition,
             num_max_tokens_per_rank=self.capacity,
         )
+        if self.w4a4:
+            if "y_fp4" not in signature(inference.fp8_fp4_mega_moe).parameters:
+                raise ValueError("W4A4 requires DeepGEMM-Ascend with y_fp4 support")
+            # Packed E2M1 changes both the routed weight layout and the EP buffers.
+            self.geometry["input_dtype"] = torch.int8
+            self._pack = partial(self._pack, input_dtype=torch.int8)
         self.routed: _ExpertWeights | None = None
         self.shared: _ExpertWeights | None = None
         self._shared_expert: torch.nn.Module | None = None
@@ -208,9 +240,7 @@ class DeepGemmMegaMoE:
 
         gate_up = (layer.w13_weight, layer.w13_weight_scale_inv)
         down = (layer.w2_weight, layer.w2_weight_scale_inv)
-        packed = self.ops.transform_weights_for_mega_moe(
-            _fp4_pair(*gate_up), _fp4_pair(*down)
-        )
+        packed = self._pack(_fp4_pair(*gate_up), _fp4_pair(*down))
         self.routed = _install_packed_weights((gate_up, down), packed)
         layer._derived_weight_cache_error = (
             "Online weight updates are unsupported for packed Ascend DeepGEMM weights. "
@@ -238,7 +268,7 @@ class DeepGemmMegaMoE:
         self._shared_expert = moe.shared_experts
 
     def buffer_key(self, is_draft: bool):
-        return self.group, "deepgemm", is_draft, self.low_latency
+        return self.group, "deepgemm", is_draft, self.low_latency, self.w4a4
 
     def bind_mhc_input(self):
         """Use the same MXFP8 scale rule whether or not a batch fits in one tile."""
@@ -256,8 +286,11 @@ class DeepGemmMegaMoE:
         buffer = self._registered_buffer(is_draft=False)
         if buffer is None:
             return None
-        # On Ascend the shared and routed experts read the same MXFP8 scales.
-        return MegaMoeInput(buffer, rows, buffer.x[:rows], buffer.x_sf[:rows], None, 0)
+        # Shared experts still need FP8 even when routed experts consume FP4.
+        fp4 = (buffer.x_A4[:rows], buffer.x_A4_sf[:rows]) if self.w4a4 else None
+        return MegaMoeInput(
+            buffer, rows, buffer.x[:rows], buffer.x_sf[:rows], None, 0, fp4
+        )
 
     def _registered_buffer(self, is_draft: bool):
         """Borrow existing slots. Only a collective call can allocate the buffer."""
@@ -286,9 +319,7 @@ class DeepGemmMegaMoE:
             raise RuntimeError("DeepGEMM requires a replicated MXFP8 shared FFN")
         gate_up = self._shared_expert.gate_up_proj
         down = self._shared_expert.down_proj
-        packed = self.ops.transform_weights_for_mega_moe(
-            _mxfp8_pair(gate_up), _mxfp8_pair(down)
-        )
+        packed = self._pack(_mxfp8_pair(gate_up), _mxfp8_pair(down))
         self.shared = _install_packed_weights(
             (
                 (gate_up.weight, gate_up.weight_scale_inv),
@@ -317,7 +348,7 @@ class DeepGemmMegaMoE:
         return _run_prefill_tiles(x, state, max_rows, self.group, run_tile)
 
     def _run_tile(self, buffer, x, ids, weights, out):
-        _stage_tile(buffer, x, ids, weights, self._quantize)
+        _stage_tile(buffer, x, ids, weights, self._quantize, w4a4=self.w4a4)
         gate_up, down = self.routed
         shared_gate_up, shared_down = self.shared
         self._mega_moe(
@@ -329,6 +360,7 @@ class DeepGemmMegaMoE:
             shared_l2_weights=shared_down,
             activation_clamp=self.swiglu_limit,
             low_latency=self.low_latency,
+            **({"y_fp4": buffer.x_A4[: x.shape[0]]} if self.w4a4 else {}),
         )
 
 
