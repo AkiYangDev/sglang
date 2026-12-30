@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import TYPE_CHECKING, Optional
 
 import torch
@@ -27,6 +28,20 @@ if TYPE_CHECKING:
     from sglang.srt.layers.moe.topk import TopKConfig, TopKOutput
 
 
+def _use_visual_bias(forward_batch) -> bool:
+    return (
+        forward_batch is None
+        or forward_batch.forward_mode.is_extend_without_speculative()
+    )
+
+
+def visual_topk_kwargs(moe, input_ids, forward_batch):
+    bias = moe.gate.e_score_correction_bias_vl
+    if bias is None or input_ids is None or not _use_visual_bias(forward_batch):
+        return {}
+    return {"image_inputs": (input_ids, moe.config.image_token_id, bias)}
+
+
 def fused_topk_npu(
     hidden_states: torch.Tensor,
     router_logits: torch.Tensor,
@@ -34,6 +49,8 @@ def fused_topk_npu(
     num_token_non_padded: Optional[torch.Tensor] = None,
     expert_location_dispatch_info: Optional["ExpertLocationDispatchInfo"] = None,
     layer_id: Optional[int] = None,
+    *,
+    image_inputs: Optional[tuple[torch.Tensor, int, torch.Tensor]] = None,
 ) -> "TopKOutput":
     use_grouped_topk = topk_config.use_grouped_topk
     renormalize = topk_config.renormalize
@@ -48,21 +65,38 @@ def fused_topk_npu(
     # un-biased scores. norm_type=2 fuses softplus/sqrt/topk/gather/norm/cast.
     if topk_config.scoring_func == "sqrtsoftplus":
         routed_scaling_factor = (
-            topk_config.routed_scaling_factor
+            float(topk_config.routed_scaling_factor)
             if topk_config.apply_routed_scaling_factor_on_output
             else 1.0
         )
+        logits = router_logits.float()
         topk_weights, topk_ids, _ = moe_gating_top_k(
-            x=router_logits.to(torch.float32),
+            x=logits,
             k=k_routed,
-            bias=(
-                correction_bias.to(torch.float32)
-                if correction_bias is not None
-                else None
-            ),
+            bias=correction_bias.float() if correction_bias is not None else None,
             norm_type=2,
-            routed_scaling_factor=float(routed_scaling_factor),
+            routed_scaling_factor=routed_scaling_factor,
         )
+        image_mask = None
+        if image_inputs is not None:
+            from sglang.srt.hardware_backend.npu.moe.mega_moe import get_image_mask
+
+            input_ids, image_token_id, image_bias = image_inputs
+            image_mask = get_image_mask(
+                logits.shape[0], input_ids, image_token_id, skip_text_only=True
+            )
+        if image_mask is not None:
+            # CANN accepts one bias vector per call, not one per token.
+            image_weights, image_ids, _ = moe_gating_top_k(
+                x=logits,
+                k=k_routed,
+                bias=image_bias,
+                norm_type=2,
+                routed_scaling_factor=routed_scaling_factor,
+            )
+            image_mask = image_mask[:, None]
+            topk_weights = torch.where(image_mask, image_weights, topk_weights)
+            topk_ids = torch.where(image_mask, image_ids, topk_ids)
         topk_weights = topk_weights.to(torch.float32)
 
     # Fast path: simple top-k without grouped routing and bias. The op applies
@@ -224,8 +258,7 @@ def _finalize_topk_npu(
     recorder_ids = routed_ids
     if (
         num_token_non_padded is not None
-        # Check the configured mode because recording can start after capture.
-        # The graph must already mask padded expert IDs with -1 for the recorder.
+        # Recording can start after capture. Mask padded IDs in the graph too.
         and get_exec().moe.expert_distribution_recorder_mode is not None
     ):
         rows = torch.arange(topk_ids.shape[0], device=topk_ids.device)
@@ -234,3 +267,84 @@ def _finalize_topk_npu(
         )
     get_global_expert_distribution_recorder().on_select_experts(topk_ids=recorder_ids)
     return StandardTopKOutput(topk_weights, topk_ids, router_logits)
+
+
+# DeepGEMM-Ascend layout::kNumMaxTokens is independent of workspace capacity.
+_MEGA_GATE_MAX_TOKENS = 1 << 20
+
+
+@lru_cache(maxsize=1)
+def supports_mega_gate() -> bool:
+    from sglang.srt.hardware_backend.npu.utils import is_npu_arch35
+
+    if not is_npu_arch35():
+        return False
+    try:
+        from deep_gemm import bf16_mega_gate
+    except ImportError:
+        return False
+    return callable(bf16_mega_gate)
+
+
+def finalize_mega_gate_routes(
+    moe, hidden_states, ids, weights, bound, valid, dispatch_info
+):
+    """Capture logical routes, record physical routes and pad only for dispatch."""
+    ids = ids.to(torch.int32)
+    if not moe.is_hash:
+        capture_routed_experts_if_allowed(moe.topk.topk_config, moe.layer_id, ids)
+
+    if dispatch_info is not None:
+        # MegaGate marks padding with -1, which must not index the placement map.
+        if valid is not None:
+            ids = torch.where(valid[:, None], ids, 0)
+        ids = topk_ids_logical_to_physical(ids, dispatch_info)
+    recorder_ids = ids
+    if (
+        dispatch_info is not None
+        and valid is not None
+        and get_exec().moe.expert_distribution_recorder_mode is not None
+    ):
+        recorder_ids = torch.where(valid[:, None], ids, -1)
+    get_global_expert_distribution_recorder().on_select_experts(topk_ids=recorder_ids)
+
+    # Dispatch counts zero-weight routes. Choose padding in physical space so
+    # expert rebalancing cannot move every rank's padding to the same peer.
+    if valid is not None:
+        from sglang.srt.hardware_backend.npu.moe.mega_moe import get_padding_expert_ids
+
+        dispatcher = moe.experts.dispatcher
+        padding_ids = get_padding_expert_ids(
+            ids.shape[1],
+            ids.device,
+            expert_start=dispatcher.ep_rank * dispatcher.num_local_experts,
+            num_experts=dispatcher.num_experts,
+        )
+        ids = torch.where(valid[:, None], ids, padding_ids)
+    return ids, weights
+
+
+def try_mega_gate(
+    moe, hidden_states, input_ids, forward_batch
+) -> StandardTopKOutput | None:
+    """Fuse the gate projection and routing for AscendOps, or use the regular router."""
+    from sglang.srt.layers.moe import mega_gate
+
+    if not mega_gate.should_use_mega_gate(moe, hidden_states, forward_batch):
+        return None
+    if hidden_states.shape[0] > _MEGA_GATE_MAX_TOKENS:
+        return None
+    if not moe.is_hash and not _use_visual_bias(forward_batch):
+        input_ids = None
+    routing = mega_gate.run_mega_gate(moe, hidden_states, input_ids)
+    if routing is None:
+        return None
+
+    # AscendOps consumes only the selected weights and IDs. Hash routes
+    # come from the checkpoint and need not contain distinct expert IDs.
+    get_forward().set("npu_moe_valid_topk_ids", not moe.is_hash)
+    return StandardTopKOutput(
+        routing.topk_weights,
+        routing.topk_ids,
+        hidden_states.new_empty((0, moe.gate.weight.shape[0])),
+    )

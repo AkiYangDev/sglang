@@ -17,9 +17,14 @@ from sglang.srt.layers.moe.topk import (
 )
 from sglang.srt.runtime_context import get_exec, get_forward, get_parallel
 from sglang.srt.state_capturer.routed_experts import get_global_experts_capturer
-from sglang.srt.utils import get_device_sm
+from sglang.srt.utils import get_device_sm, is_npu
 
 _device_sm = get_device_sm()
+if is_npu():
+    from sglang.srt.hardware_backend.npu.moe import topk as npu_topk
+else:
+    npu_topk = None
+
 
 # Per-forward cache of the gate's row masks, installed by mega_gate_forward_scope.
 _ROW_MASKS_ATTR = "_mega_gate_row_masks"
@@ -34,8 +39,8 @@ class MegaGateRouting(NamedTuple):
 
 def mega_gate_supported(moe) -> bool:
     if (
-        _device_sm // 10 != 10
-        or moe.config.model_type != "deepseek_v41"
+        moe.config.model_type != "deepseek_v41"
+        or not _supports_mega_gate()
         or moe.topk.enable_waterfill
         or moe.num_fused_shared_experts
         or get_exec().deterministic.enable_deterministic_inference
@@ -144,7 +149,9 @@ def mega_gate_forward_scope(forward_batch):
             pass
 
 
-def _gate_row_masks(moe, num_tokens, bound, image_input_ids, device, forward_batch):
+def _cuda_gate_row_masks(
+    moe, num_tokens, bound, image_input_ids, device, forward_batch
+):
     """(valid-row mask, image-token mask) for the gate, built once per forward."""
     cache = getattr(forward_batch, _ROW_MASKS_ATTR, None)
     key = (
@@ -257,6 +264,17 @@ def run_mega_gate(
         )
         return MegaGateRouting(None, None, 1.0, True)
 
+    ids, weights = _finalize_routes(
+        moe, hidden_states, ids, weights, bound, valid, dispatch_info
+    )
+    return MegaGateRouting(
+        weights, ids, 1.0 if fused_in_topk else routed_scaling_factor, False
+    )
+
+
+def _cuda_finalize_routes(
+    moe, hidden_states, ids, weights, bound, valid, dispatch_info
+):
     if moe.is_hash:
         config = TopKConfig(
             top_k=moe.topk.topk,
@@ -280,6 +298,19 @@ def run_mega_gate(
         get_global_expert_distribution_recorder().on_select_experts(
             topk_ids=recorder_ids
         )
-    return MegaGateRouting(
-        weights, ids, 1.0 if fused_in_topk else routed_scaling_factor, False
+    return ids, weights
+
+
+if npu_topk is not None:
+    from sglang.srt.hardware_backend.npu.moe.mega_moe import (
+        mega_gate_row_masks as _gate_row_masks,
     )
+
+    _supports_mega_gate = npu_topk.supports_mega_gate
+    _finalize_routes = npu_topk.finalize_mega_gate_routes
+else:
+    _gate_row_masks = _cuda_gate_row_masks
+    _finalize_routes = _cuda_finalize_routes
+
+    def _supports_mega_gate():
+        return _device_sm // 10 == 10
