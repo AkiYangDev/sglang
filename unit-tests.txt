@@ -1,0 +1,13 @@
+full 8494 git blobs verified
+.................................................................. [ 88%]
+.......................                                                  [100%]
+197 passed, 16 warnings, 42 subtests passed in 16.49s
+routing-pr 8493 git blobs verified
+.....................................................            [100%]
+53 passed, 16 warnings, 8 subtests passed in 13.10s
+adapter 8489 git blobs verified
+....................................................        [100%]
+52 passed, 16 warnings, 13 subtests passed in 15.14s
+integration 8488 git blobs verified
+......................................................           [100%]
+54 passed, 16 warnings, 8 subtests passed in 13.72s
