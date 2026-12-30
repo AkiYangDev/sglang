@@ -1,0 +1,11 @@
+version=9.3.0.P250
+innerversion=V100R001C13SPC001B221
+[2026-12-30 07:52:14 TP0 EP0 PID103] Load weight end. elapsed=50.84 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=3.00 GB, mem usage=75.39 GB.
+[2026-12-30 07:52:17 TP0 EP0 PID103] DSV4 memory calculation: unified=False, unified_fp8=False, dspark_draft_bf16=False, bytes_per_full_token=970.00, available_bytes=2.12 GB, c128_state_fixed=0.00 GB, c2_state_fixed=0.00 GB, swa_fixed=0.71 GB, swa_ring_fixed=0.00 GB, c4_state_fixed=0.00 GB, full_token=1559552
+[2026-12-30 07:52:17 TP0 EP0 PID103] DSV4 pool sizes: full=1559552, swa=34944, c4=389888, c128=12184, c4_state=0, c128_state=0
+[2026-12-30 07:52:17 TP0 EP0 PID103] DSV4 pool sizes: full=335872, swa=34944, c4=83968, c128=2624, c4_state=0, c128_state=0
+[2026-12-30 07:52:17 TP0 EP0 PID103] Memory pool end. avail mem=2.00 GB
+[2026-12-30 07:52:17 TP0 EP0 PID103] Capture target decode NPU graph begin. backend=full, num_tokens_per_req=1, avail mem=1.98 GB
+[2026-12-30 07:52:54 TP0 EP0 PID103] Capture target decode NPU graph end. bs=[64], elapsed=36.77 s, mem usage=1.01 GB, avail mem=0.98 GB.
+[2026-12-30 07:52:54 TP0 EP0 PID103] max_total_num_tokens=335872, chunked_prefill_size=1024, max_prefill_tokens=16384, max_running_requests=64, context_len=8192, available_gpu_mem=0.98 GB
+[2026-12-30 07:53:05] The server is fired up and ready to roll!

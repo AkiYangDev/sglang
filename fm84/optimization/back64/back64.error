@@ -1,0 +1,9 @@
+    return self.gate(
+           ^^^^^^^^^^
+  File "/work/python/sglang/srt/layers/engram.py", line 2216, in gate
+    return engram_gate(
+           ^^^^^^^^^^^^
+  File "/work/python/sglang/srt/layers/engram.py", line 2109, in engram_gate
+    dot = (h * weight * key).sum(-1) * rstd * dim**-0.5
+           ~~~~~~~~~~~^~~~~
+torch.OutOfMemoryError: NPU out of memory. Tried to allocate 80.00 MiB (NPU 0; 91.75 GiB total capacity; 77.04 GiB already allocated; 77.04 GiB current active; 117.87 MiB free; 77.36 GiB reserved in total by PyTorch).If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.

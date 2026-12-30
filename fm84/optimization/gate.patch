@@ -1,0 +1,14 @@
+--- a/python/sglang/srt/layers/engram.py
++++ b/python/sglang/srt/layers/engram.py
+@@ -2106,7 +2106,10 @@
+     rstd = torch.rsqrt(h.square().mean(-1) + eps) * torch.rsqrt(
+         key.square().mean(-1) + eps
+     )
+-    dot = (h * weight * key).sum(-1) * rstd * dim**-0.5
++    # Reuse the temporary product and release the FP32 key before the
++    # broadcast below. Never write through a view of x or kv.
++    dot = (h * weight).mul_(key).sum(-1) * rstd * dim**-0.5
++    del key, h
+     # Signed square root before the sigmoid, matching the training kernel.
+     magnitude = dot.abs().clamp_min(clamp_value).sqrt()
+     model_ops = _get_model_ops()
