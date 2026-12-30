@@ -152,7 +152,7 @@ class NPUW4A8MXFP4FusedMoEMethod(FusedMoEMethodBase):
             )
 
             self.fuse_routed_scaling_factor_in_topk = should_scale_in_topk(
-                moe_runner_config.top_k
+                moe_runner_config.top_k, w4a4=layer._mega_moe_w4a4
             )
 
         self.runner = create_ascend_moe_runner(

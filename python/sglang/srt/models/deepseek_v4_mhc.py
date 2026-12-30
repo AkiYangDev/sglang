@@ -920,6 +920,7 @@ def _post_fusion(
             y_fp8=y_fp8,
             y_gemm_sf=y_sf,
             moe_input=None if moe_input is None else moe_input.views(),
+            moe_fp4=None if moe_input is None else moe_input.fp4,
         )
         if y_fp8 is not None:
             pair = deepgemm_mxfp8_linear_input(y_fp8, y_sf)

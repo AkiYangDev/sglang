@@ -1064,7 +1064,8 @@ class ExecMoe(msgspec.Struct):
         "Enable the W4A4 MXFP4 MegaMoE path: DeepGEMM's mxf4xmxf4 MMA type "
         "with --moe-a2a-backend megamoe, or FlashInfer's SM107 MXFP4 x MXFP4 "
         "MegaMoE for FP4-expert checkpoints with --moe-a2a-backend "
-        "flashinfer_megamoe.",
+        "flashinfer_megamoe. On Ascend 950 with the AscendOps DeepGEMM provider, "
+        "use MXFP4 activations for routed experts and keep shared experts in MXFP8.",
     ] = False
     deepep_v2_mode: A[
         Literal["direct", "hybrid"],
