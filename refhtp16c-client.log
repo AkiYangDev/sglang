@@ -1,0 +1,9 @@
+start 16384 1 32
+warmup seed=1000 requests=32 16384/1 elapsed_s=23.379482 input_tok_s=22425.133 output_tok_s=1.369 ttft_ms=20882.498 tpot_ms=NA e2e_ms=20882.498 cached=0 retracted=0
+measure seed=1001 requests=32 16384/1 elapsed_s=6.849074 input_tok_s=76548.746 output_tok_s=4.672 ttft_ms=4406.708 tpot_ms=NA e2e_ms=4406.708 cached=0 retracted=0
+measure seed=1002 requests=32 16384/1 elapsed_s=6.798776 input_tok_s=77115.053 output_tok_s=4.707 ttft_ms=4274.338 tpot_ms=NA e2e_ms=4274.338 cached=0 retracted=0
+measure seed=1003 requests=32 16384/1 elapsed_s=6.823257 input_tok_s=76838.378 output_tok_s=4.690 ttft_ms=4347.921 tpot_ms=NA e2e_ms=4347.921 cached=0 retracted=0
+measure seed=1004 requests=32 16384/1 elapsed_s=6.813801 input_tok_s=76945.015 output_tok_s=4.696 ttft_ms=4312.836 tpot_ms=NA e2e_ms=4312.836 cached=0 retracted=0
+MEASURED
+profile seed=1010 requests=32 16384/1 elapsed_s=23.870587 input_tok_s=21963.766 output_tok_s=1.341 ttft_ms=19487.581 tpot_ms=NA e2e_ms=19487.581 cached=0 retracted=0
+DONE

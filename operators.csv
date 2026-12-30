@@ -1,0 +1,4 @@
+run,stage,count,mean_span_us,median_span_us,mean_kernel_us,mean_other_us
+basep16c,prefill,1280,38063.1876,9330.7275,37495.7574,567.4301
+refhtp16c,prefill,1280,12793.189,5098.529,12699.5747,93.6143
+stackp16c,prefill,1280,32058.497,5150.3855,31964.7532,93.7438
