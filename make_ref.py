@@ -43,6 +43,27 @@ with tarfile.open("stack.tar.gz") as ar:
     def src(path):
         return ar.extractfile(path).read().decode()
 
+    # The reference wraps NPU forwards too. Keep only its routing scope;
+    # QKV index reuse belongs to the attention comparison.
+    model = SRT + "models/deepseek_v4.py"
+    assert "with mega_gate_forward_scope(forward_batch):" in old(model)
+    entry = src(model)
+    anchor = entry.index(
+        "from sglang.srt.layers.moe.mega_gate import mega_gate_forward_scope"
+    )
+    start = entry.rindex("        if not _is_cuda:", 0, anchor)
+    edits[model] = (
+        entry[:start]
+        + """        if not _is_cuda:
+            from sglang.srt.layers.moe.mega_gate import mega_gate_forward_scope
+
+            with mega_gate_forward_scope(forward_batch):
+                return self._forward_impl(
+                    input_ids, positions, forward_batch, input_embeds, pp_proxy_tensors
+                )
+        """
+        + entry[anchor:]
+    )
     g = src(G)
     prefix = g[: g.index("@contextmanager\ndef mega_gate_forward_scope")]
     scope = ref_gate[
@@ -100,7 +121,7 @@ with tarfile.open("stack.tar.gz") as ar:
         """                max_rows=max_rows,
                 low_latency=not is_prefill,
                 tile_count=(max(max_rows,1)+buffer_capacity-1)//buffer_capacity,
-                tile_barrier_group=self.fused_experts.cpu_group if self.fused_experts and max_rows > buffer_capacity else None,""",
+                tile_barrier_group=get_parallel().tp_group.cpu_group if self.fused_experts and max_rows > buffer_capacity else None,""",
     )
     d = src(D)
     d = one(

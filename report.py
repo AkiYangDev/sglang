@@ -10,7 +10,7 @@ from pathlib import Path
 from collections import Counter
 
 cases = [(256, 128), (256, 1), (2048, 1)]
-names = sys.argv[1:] or ["base1", "gate1", "moe1", "stack1", "ref1"]
+names = sys.argv[1:] or ["base1", "gate1", "moe1", "stack1", "ref2", "stack2"]
 dest = Path("public")
 dest.mkdir(exist_ok=True)
 

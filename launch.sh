@@ -4,15 +4,16 @@ set -eo pipefail
 : "${SGLANG_ADMIN_API_KEY:?Set a temporary key in both terminals to collect profiling}"
 case "$1" in
   base1)  tree=base;  gate=0; provider=cann ;;
-  ref1)   tree=ref;   gate=1; provider=deepgemm ;;
-  stack1) tree=stack; gate=1; provider=deepgemm ;;
+  ref2)   tree=ref;   gate=1; provider=deepgemm ;;
+  stack2) tree=stack; gate=1; provider=deepgemm ;;
+  stack1) tree=original; gate=1; provider=deepgemm ;;
   gate1)  tree=gate;  gate=1; provider=cann ;;
-  moe1)   tree=stack; gate=0; provider=deepgemm ;;
+  moe1)   tree=original; gate=0; provider=deepgemm ;;
   *) exit 2 ;;
 esac
 export PYTHONDONTWRITEBYTECODE=1 TORCH_USE_RTLD_GLOBAL=1 OMP_NUM_THREADS=2 HF_HUB_OFFLINE=1
 export LD_LIBRARY_PATH=$(echo "$LD_LIBRARY_PATH"|tr ':' '\n'|grep -v /devlib/device|paste -sd:)
-export CANNBOTDSL_CACHE_DIR=$PWD/dsl93 TORCH_EXTENSIONS_DIR=$PWD/ext93
+export CANNBOTDSL_CACHE_DIR="${CANNBOTDSL_CACHE_DIR:-$PWD/dsl93}" TORCH_EXTENSIONS_DIR=$PWD/ext93
 mkdir -p "$CANNBOTDSL_CACHE_DIR"
 export HCCL_OP_EXPANSION_MODE=AIV HCCL_CONNECT_TIMEOUT=240 HCCL_EXEC_TIMEOUT=68
 export HCCL_SOCKET_IFNAME=lo GLOO_SOCKET_IFNAME=lo
