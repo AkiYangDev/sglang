@@ -1,0 +1,55 @@
+capacity 128 workspace MiB 296.0 mode None cores 32
+exact 128 128
+exact 128 1
+exact 128 16
+exact 128 127
+exact 128 -128
+rank0_ms 128 0.7988459896296263
+capacity 2048 workspace MiB 612.0 mode None cores 32
+exact 2048 2048
+exact 2048 1
+exact 2048 16
+exact 2048 2047
+exact 2048 -2048
+rank0_ms 2048 1.4278640039265156
+capacity 4096 workspace MiB 950.0 mode None cores 32
+exact 4096 4096
+exact 4096 1
+exact 4096 16
+exact 4096 4095
+exact 4096 -4096
+rank0_ms 4096 2.6024580001831055
+capacity 8192 workspace MiB 1620.0 mode False cores 32
+exact 8192 8192
+exact 8192 1
+exact 8192 16
+exact 8192 8191
+exact 8192 -8192
+exact 8192 4095
+exact 8192 4096
+exact 8192 4097
+exact 8192 -4097
+rank0_ms 8192 5.009825015440583
+capacity 16384 workspace MiB 2964.0 mode False cores 32
+exact 16384 16384
+exact 16384 1
+exact 16384 16
+exact 16384 16383
+exact 16384 -16384
+exact 16384 4095
+exact 16384 4096
+exact 16384 4097
+exact 16384 -4097
+rank0_ms 16384 9.794639004394412
+capacity 32768 workspace MiB 5654.0 mode False cores 32
+exact 32768 32768
+exact 32768 1
+exact 32768 16
+exact 32768 32767
+exact 32768 -32768
+exact 32768 4095
+exact 32768 4096
+exact 32768 4097
+exact 32768 -4097
+rank0_ms 32768 19.569276040419936
+DONE

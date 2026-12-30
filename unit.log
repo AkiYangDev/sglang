@@ -1,0 +1,11 @@
+five41 8493 git blobs verified
+verified prefill False 128 1 4096 4096
+verified null False 128 1 8192 8192
+verified null False 128 1 16384 16384
+verified prefill False 128 1 32768 32768
+verified decode False 128 1 32768 128
+verified decode False 1024 5 8192 640
+verified decode True 128 1 32768 32768
+verified decode False None 1 16384 16384
+57 passed, 17 warnings, 24 subtests passed in 16.46s
+195 passed, 18 warnings, 37 subtests passed in 14.76s
