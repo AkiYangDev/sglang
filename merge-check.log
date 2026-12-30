@@ -5,3 +5,14 @@ upstream 6d1222c9457ee3bd0f8b8bcb7fa3515f3337bb68 expected 20fcdcde978a81ac0a70c
 4 all subsets agree
 5 all subsets agree
 all 120 squash orders agree 20fcdcde978a81ac0a70c8d2406b56cfdd52ea81
+
+four 4f13211ee18eafd55b025b993911318880234127
+engram cbc156a6cc9d6f7ae75502314168b7a6a22e32cf
+five 305bc774842050fd85fc44ef910471eb3cf28e51 0f98f617306dee8a2880bf455071b8cac9229c55
+upstream 67f19a30b0c1d0c17b55734ad3fee5fe66bef886 expected a369d7da0d50fe327d7dae3ce79225adf7202528
+1 all subsets agree
+2 all subsets agree
+3 all subsets agree
+4 all subsets agree
+5 all subsets agree
+all 120 squash orders agree a369d7da0d50fe327d7dae3ce79225adf7202528
