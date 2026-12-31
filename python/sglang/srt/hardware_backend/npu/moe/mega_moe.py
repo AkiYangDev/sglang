@@ -256,9 +256,13 @@ def prepare_arch35_workspace(model, device) -> None:
             continue
         if dispatcher.fused_experts is not None:
             # The EP buffer is shared, but each layer packs its own shared FFN.
-            _prepare_deepgemm_workspace(
-                dispatcher.fused_experts, torch.device(device), is_draft=False
-            )
+            provider = dispatcher.fused_experts
+            _prepare_deepgemm_workspace(provider, torch.device(device), is_draft=False)
+            provider.prepare_decode()
+            if provider.decode is not None:
+                _prepare_deepgemm_workspace(
+                    provider.decode, torch.device(device), is_draft=False
+                )
         elif isinstance(getattr(layer, "w2_kernel", None), NPUW4A4MXFP4MoEMethod):
             fp4 = _get_float4_e2m1fn_x2_dtype()
             if type(fp4) is not int:
@@ -802,10 +806,9 @@ def run_mega_moe(
     x: torch.Tensor, config: MoeRunnerConfig, state: _MegaMoEState
 ) -> torch.Tensor:
     if state.deepgemm is not None:
-        buffer = _prepare_deepgemm_workspace(
-            state.deepgemm, x.device, config.layer.is_draft
-        )
-        return state.deepgemm.run(x, buffer, state)
+        provider = state.deepgemm.for_forward()
+        buffer = _prepare_deepgemm_workspace(provider, x.device, config.layer.is_draft)
+        return provider.run(x, buffer, state)
 
     mega_moe, _ = _mega_moe_ops()
 
