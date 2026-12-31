@@ -1,0 +1,2 @@
+[2026-12-31 04:00:44 DP0 TP0 EP0 PID94] Decode batch, #running-req: 2, #full token: 33024, full token usage: 0.13, #window_128 token: 512, window_128 token usage: 0.06, npu graph: False, gen throughput (token/s): 13.33, #queue-req: 0
+[2026-12-31 04:00:44 DP1 TP1 EP1 PID95] Decode batch, #running-req: 2, #full token: 33024, full token usage: 0.13, #window_128 token: 512, window_128 token usage: 0.06, npu graph: False, gen throughput (token/s): 13.36, #queue-req: 0

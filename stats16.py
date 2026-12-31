@@ -41,6 +41,8 @@ for name in tags:
                 event=dict(tag=name,stage=stage,rank=s['rank'],step=i//40+1,layer=i%40+1,
                     start_ns=r['timestamp_ns'],span_us=r['span_us'],kernel_us=r['kernel_us'],
                     gate_us=sum(t for op,t in zip(seq,r['durations_us']) if op=='MegaGate'),
+                    select_count=seq.count('SelectV2'),
+                    select_us=sum(t for op,t in zip(seq,r['durations_us']) if op=='SelectV2'),
                     sequence=' > '.join(seq))
                 events.append(event)
                 samples.append(event)
@@ -49,7 +51,10 @@ for name in tags:
         count=Counter(r['sequence'] for r in samples)
         common,hits=count.most_common(1)[0]
         phases.append(dict(tag=name,stage=stage,steps=str(steps),intervals=len(samples),
-            gate_hits=sum('MegaGate' in r['sequence'] for r in samples),kernel_p50=st.median(kernels),
+            gate_hits=sum('MegaGate' in r['sequence'] for r in samples),
+            select_count=sum(r['select_count'] for r in samples),
+            select_sum_p50=st.median(r['select_us'] for r in samples),
+            kernel_p50=st.median(kernels),
             span_p50=st.median(spans),span_p95=quantile(spans,.95),span_max=max(spans),
             first_layer_p50=st.median(spans[::40]),other_layers_p50=st.median([v for i,v in enumerate(spans) if i%40]),
             common=common,common_count=hits))
@@ -68,6 +73,8 @@ def comparisons():
     yield 'main3','ref36'
     yield 'combo2','combo35'
     yield 'ref36','combo35'
+    yield 'ref37','combo35'
+    yield 'main3','ref37'
     for arch,main in [('32','main3'),('28','main28')]:
         stack,ref,gate,moe,plain,route=[k+arch for k in ['combo','ref','gate','moe','plain','route']]
         if arch=='32':

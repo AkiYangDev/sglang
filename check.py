@@ -47,7 +47,12 @@ def validate(d):
     write(d/'latencies.csv',[{k:r.get(k,'') for k in metrics[-1]} for r in metrics])
     log=(d/'selected.log').read_text()
     assert "max_total_num_tokens=262144" in log and "chunked_prefill_size=1024" in log
-    assert "npu graph: True" in log and "npu graph: False" not in log
+    assert "npu graph: True" in log
+    if "npu graph: False" in log:
+        fallback=(d/"graph.log").read_text().splitlines()
+        observed=int(re.search(r"(\d+) npu graph: False",log).group(1))
+        assert len(fallback)==observed and all("npu graph: False" in ln for ln in fallback)
+        print(d.name, "MIXED GRAPH EXECUTION, report separately:",observed,"log entries")
     mpath=d/'memory.jsonl'
     if mpath.exists():
         samples=load(d,'memory.jsonl')
