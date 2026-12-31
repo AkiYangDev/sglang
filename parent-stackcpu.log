@@ -1,0 +1,4 @@
+2b7c961c88a7f709c45935754208e672a1454a45
+........................................................         [100%]
+56 passed, 18 warnings, 8 subtests passed in 13.93s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

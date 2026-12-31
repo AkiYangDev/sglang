@@ -1,0 +1,18 @@
+2b7c961c88a7f709c45935754208e672a1454a45
+........................................................         [100%]
+56 passed, 17 warnings, 8 subtests passed in 15.79s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+Device Ascend950DT_9572 2.13.0+cpu 2.13.0.post1
+rows=1 renorm=False enabled=True scale=3 old_err=0.2385752 new_err=5.960464e-08
+rows=1 renorm=False enabled=False scale=3 old_err=1.490116e-08 new_err=1.490116e-08
+rows=1 renorm=False enabled=True scale=1 old_err=1.490116e-08 new_err=1.490116e-08
+rows=1 renorm=True enabled=True scale=3 old_err=0.2426761 new_err=5.960464e-08
+rows=1 renorm=True enabled=False scale=3 old_err=1.490116e-08 new_err=1.490116e-08
+rows=1 renorm=True enabled=True scale=1 old_err=1.490116e-08 new_err=1.490116e-08
+rows=128 renorm=False enabled=True scale=3 old_err=0.2385752 new_err=5.960464e-08
+rows=128 renorm=False enabled=False scale=3 old_err=1.490116e-08 new_err=1.490116e-08
+rows=128 renorm=False enabled=True scale=1 old_err=1.490116e-08 new_err=1.490116e-08
+rows=128 renorm=True enabled=True scale=3 old_err=0.2426761 new_err=5.960464e-08
+rows=128 renorm=True enabled=False scale=3 old_err=1.490116e-08 new_err=1.490116e-08
+rows=128 renorm=True enabled=True scale=1 old_err=1.490116e-08 new_err=1.490116e-08
+PASS 12 cases, 4 reproduced mismatches and 8 unchanged controls
