@@ -1,0 +1,5 @@
+tag,stage,steps,intervals,gate_hits,kernel_p50,span_p50,span_p95,span_max,first_layer_p50,other_layers_p50,common,common_count
+route2,prefill,Counter({'step[EXTEND bs=1 toks=1024]': 40}),1600,0,3025.513,3354.4314999999997,6800.3222,9039534.107,5392.017,3336.654,MatMulV3 > DynamicMxQuant > QuantBatchMatmulV3 > ClippedSwiglu > DynamicMxQuant > QuantBatchMatmulV3 > Cast > MoeGatingTopK > _fill_padded_rows_kernel > Fill > SelectV2 > SelectV2 > MegaMoe > Axpy,1560
+route2,decode,Counter({'step[DECODE bs=2]': 40}),1600,0,110.9935,166.07,189.174,4926.661,1907.1525000000001,165.54649999999998,MatMulV3 > DynamicMxQuant > QuantBatchMatmulV3 > ClippedSwiglu > DynamicMxQuant > QuantBatchMatmulV3 > Cast > MoeGatingTopK > _fill_padded_rows_kernel > Fill > SelectV2 > SelectV2 > MegaMoe > Axpy,1560
+combo2,prefill,Counter({'step[EXTEND bs=1 toks=1024]': 40}),1600,1600,2476.737,2549.6225000000004,5781.972649999999,8200572.312,7353.0345,2524.533,MegaGate > DynamicMxQuant > TensorMove > DeepGEMM MegaMoE,1560
+combo2,decode,Counter({'step[DECODE bs=2]': 40}),1600,1600,119.807,130.8255,170.274,5433.841,3025.8845,130.53449999999998,MegaGate > DynamicMxQuant > DeepGEMM MegaMoE,1560

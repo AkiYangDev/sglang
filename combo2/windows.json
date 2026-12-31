@@ -1,0 +1,48 @@
+[
+  {
+    "stage": "prefill",
+    "name": "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb0ELj436Eu6__bf16Lb0ELb0ELj0ELb0ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl",
+    "kernel_us": 1016.35,
+    "stream": "57",
+    "timestamp_ns": "1798679027250249928",
+    "type": "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb0ELj436Eu6__bf16Lb0ELb0ELj0ELb0ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl",
+    "state": "N/A",
+    "span_us": 1418.735,
+    "ops": [
+      "_ZN9deep_gemm9mega_gate14mega_gate_implILj384ELj640ELj256ELj192ELj128ELj256ELj192ELj64ELj4ELj2ELj32EL22asc_load_l2_cache_mode4ELS2_0ELj6ELj0ELj0ELb1ELb0ELb1ELb0ELb0ELb0ELb0ELj8ELj8ELb1EEEvNS0_6layout10KernelArgsIu6__bf16EE",
+      "DynamicMxQuant",
+      "TensorMove",
+      "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb0ELj436Eu6__bf16Lb0ELb0ELj0ELb0ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl"
+    ],
+    "durations_us": [
+      25.263,
+      7.67,
+      5.632,
+      1016.35
+    ],
+    "left_ns": "1798679027249847565",
+    "right_ns": "1798679027251266300"
+  },
+  {
+    "stage": "decode",
+    "name": "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb0ELj436Eu6__bf16Lb0ELb0ELj0ELb0ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl",
+    "kernel_us": 169.996,
+    "stream": "21",
+    "timestamp_ns": "1798679050295265856",
+    "type": "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb0ELj436Eu6__bf16Lb0ELb0ELj0ELb0ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl",
+    "state": "N/A",
+    "span_us": 180.971,
+    "ops": [
+      "_ZN9deep_gemm9mega_gate14mega_gate_implILj384ELj640ELj16ELj96ELj128ELj16ELj96ELj64ELj8ELj2ELj32EL22asc_load_l2_cache_mode0ELS2_4ELj6ELj0ELj0ELb1ELb0ELb1ELb0ELb0ELb0ELb0ELj1ELj8ELb0EEEvNS0_6layout10KernelArgsIu6__bf16EE",
+      "DynamicMxQuant",
+      "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb0ELj436Eu6__bf16Lb0ELb0ELj0ELb0ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl"
+    ],
+    "durations_us": [
+      5.526,
+      4.224,
+      169.996
+    ],
+    "left_ns": "1798679050295254903",
+    "right_ns": "1798679050295435874"
+  }
+]
