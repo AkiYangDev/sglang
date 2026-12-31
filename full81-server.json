@@ -1,0 +1,53 @@
+{
+  "args": {
+    "attention_backend": "dsv4",
+    "device": "npu",
+    "attn_dp_size": 8,
+    "load_balance_method": "round_robin",
+    "tp_size": 8,
+    "ep_size": 8,
+    "random_seed": 61681,
+    "max_total_tokens": 393216,
+    "context_length": 131072,
+    "chunked_prefill_size": 1024,
+    "max_running_requests": 128,
+    "disable_shared_experts_fusion": true,
+    "enable_deterministic_inference": false,
+    "cuda_graph_backend_prefill": "disabled",
+    "cuda_graph_backend_decode": "full",
+    "cuda_graph_bs_decode": [
+      1,
+      2,
+      4,
+      8,
+      12,
+      16
+    ],
+    "moe_a2a_backend": "ascend_ops",
+    "moe_ascend_ops_config": "{\"prefill\":\"fused_op\",\"decode\":\"fused_op\",\"fused_op_provider\":\"deepgemm\"}",
+    "speculative_algorithm": null,
+    "disable_radix_cache": false,
+    "reasoning_parser": "deepseek-v4",
+    "mem_fraction_static": 0.875,
+    "kv_cache_dtype": "bfloat16",
+    "language_model_only": true,
+    "page_size": 128
+  },
+  "observations": {
+    "http": {
+      "200": 198
+    },
+    "decode_log_lines_graph": {
+      "True": 7186,
+      "False": 16
+    },
+    "prefill_log_lines_graph": {
+      "False": 128
+    },
+    "cached_tokens_in_prefill_log": 0,
+    "max_rank_running": 16,
+    "tracebacks": 0,
+    "graph_captures": 8
+  },
+  "server_log_sha256": "6597a6e39c4f4c3755e8187b8e488a10886e31cdf66be39560f60ea96ab9e2a2"
+}

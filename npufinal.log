@@ -1,0 +1,23 @@
+stack
+stack 8587 git blobs verified
+  13 rows |    78 expert IDs and weights match
+ 256 rows |  1536 expert IDs and weights match
+   1 rows |     6 expert IDs and weights match
+   2 rows |    12 expert IDs and weights match
+ 128 rows |   768 expert IDs and weights match
+1024 rows |  6144 expert IDs and weights match
+  17 rows |   102 expert IDs and weights match
+  47 rows |   282 expert IDs and weights match
+ 257 rows |  1542 expert IDs and weights match
+ 512 rows |  3072 expert IDs and weights match
+ 513 rows |  3078 expert IDs and weights match
+ 768 rows |  4608 expert IDs and weights match
+2048 rows | 12288 expert IDs and weights match
+PASS masked MegaGate rows 128 97
+PASS masked MegaGate rows 128 128
+PASS masked MegaGate rows 128 71
+PASS masked MegaGate rows 128 0
+PASS masked MegaGate rows 128 127
+200 passed, 18 warnings, 37 subtests passed in 16.03s
+alone
+195 passed, 17 warnings, 37 subtests passed in 15.31s
