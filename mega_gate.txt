@@ -1,0 +1,102 @@
+mega_gate.4f233840efc1c65e00d0500fe51211e3
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.5ca81a6dc8ec22131a204de53fc2cd67
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.91545dc5fe92463c1969ef3855013142
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.ccfb63735aa48ee8f8161386b6399b5a
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.f42278b531962e015e5d2832e9a3b0b8
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.ae2515762256f3114b0f1a6177818705
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.b79eed4ff3beb6537542c109589ff875
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.67bcdf0b2e3d26a9220b77d4e9e87b78
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.0352545db42cafdc77cee7eca5a4df94
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.421d7c4a9a25b90ad3981b73b22b79df
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.3a76348ba7f667250201cc815a32733f
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.e30f8ed4c7b8666da0482c64d1855662
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.1cc8b31d3bcb7c526a61385cb59c9f73
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.c7c7fe1ed47484c9e4a8f410902b6b26
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.1413db858d33d2646555270fa0ce8e12
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.f8316e804f3c63f7d8e8996a7f7dfaca
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.7444868c404c83b5dd1b4fb1edf2f566
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.e031c3ca5f1a64626ba4e3eb9daa9d9c
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.12ee0634574b25f5751634ab4942c7cf
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.9baed138d65bc750ed9f396a53a36ec1
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.b8adabd23b3433309c28604fd1fbf203
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.55ede12b734c0eb375eca5661828ba3e
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.08204813705eb25909a6afb5dba6652b
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.346888b7a2a70a3030abd5c2422d26c0
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.883b8b72b5831a3882d1edfaf56ac734
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.ae85bdb3771d21dfdcbb694ed7888211
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.29c6f3cbe5e86b319cc1ef3e9dc7daa5
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.43ef622341ccab5a9ee8971a9bc5c58d
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.59c6c691268cc52bbe16abd6792a585e
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.f41d14578f143e8e25f8399f0b583af3
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.911cd4371f501d75bfc0898d86909cca
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.e9fa69dcc6e2d32f21e1d5cc14bd02c4
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.4bcd3eb653528b77a486af0f8bc44685
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<
+mega_gate.c78c67d838fa0df2045dc152f253af12
+#define DG_MEGA_GATE_CANN_COMPAT 1
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_gate::mega_gate_impl<

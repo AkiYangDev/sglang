@@ -1,0 +1,6 @@
+mega_moe.968505c3d529f48ef2e3311640cfc624
+#define DG_SHARED_POST_SCALE_BITS 1069547520u
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_moe::mega_moe_impl<8, 384, 1, 1024, 6, 5120, 2304, true, 436, bfloat16_t, false, false, 0, true, 6, 1024, 5120>);
+mega_moe.0605eeee430d35d884c3502676723ff1
+#define DG_SHARED_POST_SCALE_BITS 1069547520u
+    auto p = reinterpret_cast<void*>(&deep_gemm::mega_moe::mega_moe_impl<8, 384, 1, 1024, 6, 5120, 2304, true, 436, bfloat16_t, false, false, 0, false, 6, 1024, 5120>);
