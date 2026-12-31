@@ -1,0 +1,6 @@
+/tmp/suite/python/sglang/srt/layers/quantization/awq/awq.py:55: UserWarning: Only CUDA, HIP and XPU support AWQ currently.
+  warnings.warn(f"Only CUDA, HIP and XPU support AWQ currently.")
+PASS CANN dispatch prefill and decode: provider omitted
+PASS CANN dispatch prefill and decode: {'fused_op_provider': 'cann'}
+PASS deep_gemm absent and adapter unloaded
+PASS rejected 4 invalid configs
