@@ -61,7 +61,7 @@ write(dest/"latencies.csv",values)
 if footprints:write(dest/"memory.csv",footprints)
 write(dest/"intervals.csv",events)
 write(dest/"waves.csv",[r for name in tags for r in loadcsv(Path(name)/'waves.csv')])
-for a,b in [('main3','combo2'),('ref4','combo3'),('ref4','combo2'),('main3','route2'),('route2','plain2'),('plain2','gate2'),('plain2','moe2'),('gate2','combo2'),('moe2','combo2'),('combo2','combo3')]:
+for a,b in [('main3','combo2'),('ref6','combo3'),('ref6','combo2'),('main3','route2'),('route2','plain2'),('plain2','gate3'),('plain2','moe2'),('gate3','combo2'),('moe2','combo2'),('combo2','combo3')]:
     if a not in tags or b not in tags: continue
     for c,n in [('16','1'),('32','1'),('16','128'),('32','128')]:
         def series(tag):
@@ -71,3 +71,4 @@ for a,b in [('main3','combo2'),('ref4','combo3'),('ref4','combo2'),('main3','rou
         changes.append(dict(baseline=a,test=b,concurrency=c,output=n,tps_delta_pct=100*(sum(A)/sum(B)-1),
             waves_faster=sum(x>0 for x in diffs),min_pct=min(diffs),max_pct=max(diffs),wave_deltas_pct=diffs))
 if changes:write(dest/'changes.csv',changes)
+

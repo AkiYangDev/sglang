@@ -1,0 +1,5 @@
+[2026-12-31 02:00:07] DP attention is enabled. chunked prefill size is adjusted from 1024 to 128.
+[2026-12-31 02:00:07] ascend_ops MoE backend enabled for main=True, draft=False with prefill=fused_op, decode=fused_op, low_latency comm_alg dispatch='fullmesh_v1' combine=''.
+[2026-12-31 02:06:35 DP0 TP0 EP0 PID108] max_total_num_tokens=24576, chunked_prefill_size=128, max_prefill_tokens=16384, max_running_requests=2, context_len=8192, available_gpu_mem=19.65 GB
+Thu Dec 31 01:59:39 AM UTC 2026
+main 8531 git blobs verified
