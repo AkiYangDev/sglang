@@ -1,0 +1,14 @@
+Device Ascend950DT_9572 2.13.0+cpu 2.13.0.post1
+rows=1 renorm=False enabled=True scale=3 old_err=0.2385752 new_err=2.980232e-08
+rows=1 renorm=False enabled=False scale=3 old_err=1.490116e-08 new_err=1.490116e-08
+rows=1 renorm=False enabled=True scale=1 old_err=1.490116e-08 new_err=1.490116e-08
+rows=1 renorm=True enabled=True scale=3 old_err=1.063407 new_err=2.384186e-07
+rows=1 renorm=True enabled=False scale=3 old_err=5.960464e-08 new_err=5.960464e-08
+rows=1 renorm=True enabled=True scale=1 old_err=5.960464e-08 new_err=5.960464e-08
+rows=128 renorm=False enabled=True scale=3 old_err=0.2385752 new_err=2.980232e-08
+rows=128 renorm=False enabled=False scale=3 old_err=1.490116e-08 new_err=1.490116e-08
+rows=128 renorm=False enabled=True scale=1 old_err=1.490116e-08 new_err=1.490116e-08
+rows=128 renorm=True enabled=True scale=3 old_err=1.063407 new_err=2.384186e-07
+rows=128 renorm=True enabled=False scale=3 old_err=5.960464e-08 new_err=5.960464e-08
+rows=128 renorm=True enabled=True scale=1 old_err=5.960464e-08 new_err=5.960464e-08
+PASS 12 cases, 4 reproduced mismatches and 8 unchanged controls
