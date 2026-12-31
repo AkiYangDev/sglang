@@ -1,0 +1,13 @@
+Processing ./sgl_deepgemm_ascend-0.1.6+sgl.ee7cdcca806a.torch2.13.0.cann92.nosyrk-cp312-cp312-linux_aarch64.whl
+Installing collected packages: sgl-deepgemm-ascend
+Successfully installed sgl-deepgemm-ascend-0.1.6+sgl.ee7cdcca806a.torch2.13.0.cann92.nosyrk
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+npu alone
+......................................................           [100%]
+54 passed, 17 warnings, 8 subtests passed in 15.29s
+npu full
+................................................................ [ 32%]
+................................................................................................................... [ 91%]
+................                                                         [100%]
+195 passed, 18 warnings, 37 subtests passed in 16.58s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

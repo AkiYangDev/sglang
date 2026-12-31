@@ -1,0 +1,15 @@
+cpu alone
+/tmp/suite/python/sglang/srt/layers/quantization/awq/awq.py:55: UserWarning: Only CUDA, HIP and XPU support AWQ currently.
+  warnings.warn(f"Only CUDA, HIP and XPU support AWQ currently.")
+/tmp/suite/python/sglang/srt/layers/moe/token_dispatcher/ascend_ops.py deep_gemm absent
+......................................................           [100%]
+54 passed, 17 warnings, 8 subtests passed in 12.74s
+cpu full
+................................................................ [ 32%]
+................................................................................................................... [ 91%]
+................                                                         [100%]
+195 passed, 18 warnings, 37 subtests passed in 14.78s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+......................................... [ 70%]
+.................                                                        [100%]
+58 passed, 17 warnings, 31 subtests passed in 14.24s
