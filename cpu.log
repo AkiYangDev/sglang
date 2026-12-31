@@ -1,0 +1,20 @@
+86eef81ba8eaae7bd9ec2f7a3e9b0d8e9d2684e3
+/tmp/suite/python/sglang/srt/layers/quantization/awq/awq.py:55: UserWarning: Only CUDA, HIP and XPU support AWQ currently.
+  warnings.warn(f"Only CUDA, HIP and XPU support AWQ currently.")
+PASS CANN dispatch prefill and decode: provider omitted
+PASS CANN dispatch prefill and decode: {'fused_op_provider': 'cann'}
+PASS deep_gemm absent and adapter unloaded
+PASS rejected 4 invalid configs
+PASS Verify capacity: mixed 640, P 512, D 640, role switch, auto requests and plain decode
+PASS disabled chunk rejected for mixed, prefill and switchable decode, allowed for fixed decode
+PASS local and peer boundary: accepted 640, rejected 641
+PASS model combine: empty and active ranks, unfused control 3 * 2.5 + 7
+......................................................           [100%]
+54 passed, 17 warnings, 8 subtests passed in 11.53s
+................................... [ 57%]
+..........................                                               [100%]
+61 passed, 18 warnings, 37 subtests passed in 14.95s
+e3aa88ff613f59437340383efc22d2847e1bfac9
+.........................................................        [100%]
+57 passed, 18 warnings, 8 subtests passed in 13.52s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

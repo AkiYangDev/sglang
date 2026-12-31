@@ -1,0 +1,17 @@
+fd354b267d9ff1889e781f3091038552ce1aca66
+Device Ascend950DT_9572 2.13.0+cpu 2.13.0.post1
+rows=1 renorm=False enabled=True scale=3 old_err=0.2385752 new_err=5.960464e-08
+rows=1 renorm=False enabled=False scale=3 old_err=1.490116e-08 new_err=1.490116e-08
+rows=1 renorm=False enabled=True scale=1 old_err=1.490116e-08 new_err=1.490116e-08
+rows=1 renorm=True enabled=True scale=3 old_err=0.2426761 new_err=5.960464e-08
+rows=1 renorm=True enabled=False scale=3 old_err=1.490116e-08 new_err=1.490116e-08
+rows=1 renorm=True enabled=True scale=1 old_err=1.490116e-08 new_err=1.490116e-08
+rows=128 renorm=False enabled=True scale=3 old_err=0.2385752 new_err=5.960464e-08
+rows=128 renorm=False enabled=False scale=3 old_err=1.490116e-08 new_err=1.490116e-08
+rows=128 renorm=False enabled=True scale=1 old_err=1.490116e-08 new_err=1.490116e-08
+rows=128 renorm=True enabled=True scale=3 old_err=0.2426761 new_err=5.960464e-08
+rows=128 renorm=True enabled=False scale=3 old_err=1.490116e-08 new_err=1.490116e-08
+rows=128 renorm=True enabled=True scale=1 old_err=1.490116e-08 new_err=1.490116e-08
+PASS 12 cases, 4 reproduced mismatches and 8 unchanged controls
+...................................................              [100%]
+51 passed, 16 warnings, 8 subtests passed in 13.79s
