@@ -1,0 +1,7 @@
+PASS: 24 waves, 192 rank cohorts, 12288 identical-order step records, no cache hits
+decode8 HT-LL full strings 48 / 48 earliest difference (64=none) 64 same logprob 3072 / 3072 max |delta| 0.0
+decode8 HT-HT full strings 24 / 24 earliest difference (64=none) 64 same logprob 1536 / 1536 max |delta| 0.0
+decode8 LL-LL full strings 24 / 24 earliest difference (64=none) 64 same logprob 1536 / 1536 max |delta| 0.0
+decode128 HT-LL full strings 768 / 768 earliest difference (64=none) 64 same logprob 49152 / 49152 max |delta| 0.0
+decode128 HT-HT full strings 384 / 384 earliest difference (64=none) 64 same logprob 24576 / 24576 max |delta| 0.0
+decode128 LL-LL full strings 384 / 384 earliest difference (64=none) 64 same logprob 24576 / 24576 max |delta| 0.0

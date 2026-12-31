@@ -1,0 +1,4 @@
+CAPTURE45 40 ShapeKey(size=16, variant_label=None, attention_variant=None, logits_variant=None) 8192 False
+CAPTURE45 40 ShapeKey(size=16, variant_label=None, attention_variant=None, logits_variant=None) 16 True
+CAPTURE45 40 ShapeKey(size=1, variant_label=None, attention_variant=None, logits_variant=None) 8192 False
+CAPTURE45 40 ShapeKey(size=1, variant_label=None, attention_variant=None, logits_variant=None) 16 True
