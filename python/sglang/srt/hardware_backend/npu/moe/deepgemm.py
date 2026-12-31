@@ -194,6 +194,8 @@ class DeepGemmMegaMoE:
         has_hash_layers = getattr(moe.config, "num_hash_layers", 0) > 0
         force_general = has_hash_layers or self.capacity > LOW_LATENCY_MAX_ROWS
         self.low_latency = False if force_general else None
+        if force_general and "ht_only" in _mega_moe_parameters(self.ops.SymmBuffer):
+            self.geometry["ht_only"] = True
         # Match the separate FFN path: round the routed sum to BF16, scale
         # it, then add the unscaled shared output. Bind this once per layer.
         if not moe.routed_scaling_factor_fused_in_topk:
