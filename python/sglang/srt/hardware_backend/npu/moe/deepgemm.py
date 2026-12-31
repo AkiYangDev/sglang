@@ -7,6 +7,7 @@ Weight packing adapted from randgun/sglang's dsv41-perf-1202.
 from __future__ import annotations
 
 from collections.abc import Callable
+from copy import copy
 from functools import cache, partial
 from inspect import signature
 from typing import TYPE_CHECKING
@@ -169,6 +170,8 @@ class DeepGemmMegaMoE:
                 "Use a build with num_ai_cores support or select the CANN provider."
             )
 
+        self._ep8_mte = cores == 28 and parallel.moe_ep_group.world_size == 8
+        self.decode = None
         self.ops = inference
         self.group = parallel.tp_group.device_group
         self.swiglu_limit = config.swiglu_limit
@@ -196,6 +199,9 @@ class DeepGemmMegaMoE:
         self.low_latency = False if force_general else None
         if force_general and "ht_only" in _mega_moe_parameters(self.ops.SymmBuffer):
             self.geometry["ht_only"] = True
+        self._split_decode = (
+            not has_hash_layers and "ht_only" in self.geometry and self._ep8_mte
+        )
         # Match the separate FFN path: round the routed sum to BF16, scale
         # it, then add the unscaled shared output. Bind this once per layer.
         if not moe.routed_scaling_factor_fused_in_topk:
@@ -254,6 +260,43 @@ class DeepGemmMegaMoE:
         )
         self._shared_expert = None
 
+    def prepare_decode(self):
+        if not self._split_decode or self.decode is not None:
+            return
+        from sglang.srt.model_executor.cuda_graph_config import Backend
+        from sglang.srt.runtime_context import get_spec
+
+        graph = get_exec().graph.cuda_graph_config.decode
+        if graph.backend != Backend.FULL or get_spec().speculative_algorithm:
+            return
+        capacity = max(graph.bs) if graph.bs else graph.max_bs
+        if not capacity or capacity > LOW_LATENCY_MAX_ROWS:
+            return
+
+        # Graph buckets are identical across EP ranks, including idle ranks.
+        # Share packed weights but keep LL return banks separate from HT.
+        decode = copy(self)
+        decode.capacity = capacity
+        decode.geometry = dict(
+            self.geometry, num_max_tokens_per_rank=capacity, ht_only=False
+        )
+        decode.low_latency = True
+        self.decode = decode
+
+    def for_forward(self):
+        if self.decode is None:
+            return self
+        from sglang.srt.model_executor.runner_utils.capture_mode import (
+            get_is_capture_mode,
+        )
+        from sglang.srt.model_executor.runner_utils.prefill_graph import (
+            is_in_prefill_graph_scope,
+        )
+
+        if get_is_capture_mode() and not is_in_prefill_graph_scope():
+            return self.decode
+        return self
+
     def buffer_key(self, is_draft: bool):
         return self.group, "deepgemm", is_draft, self.low_latency
 
@@ -261,11 +304,12 @@ class DeepGemmMegaMoE:
         self, is_draft: bool, rows: int
     ) -> tuple[torch.Tensor, torch.Tensor] | None:
         """Borrow existing slots. Only a collective call can allocate the buffer."""
-        if rows > self.capacity:
+        provider = self.for_forward()
+        if rows > provider.capacity:
             return None
         buffers = get_buffer(_BUFFER_NAME, dict)
-        geometry, buffer = buffers.get(self.buffer_key(is_draft), (None, None))
-        if geometry != self.geometry:
+        geometry, buffer = buffers.get(provider.buffer_key(is_draft), (None, None))
+        if geometry != provider.geometry:
             return None
         return buffer.topk_idx[:rows], buffer.topk_weights[:rows]
 
