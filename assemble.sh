@@ -21,9 +21,15 @@ for rev in "$gate" "$provider" "$integration" "$routing" "$visual";do
   git -C "$out/combo" merge --no-edit --no-ff "$rev"
 done
 git worktree add --detach "$out/ref" "$(git -C "$out/combo" rev-parse HEAD)"
-git -C "$out/ref" apply --index "$here/1202-on-main.patch"
+patch=1202-on-main.patch
+reftree=6d4c774234eaccb016f98ff3637a6d1758e8e4a3
+if [[ ${CORES:-32} == 28 ]];then
+  patch=1202-28core.patch
+  reftree=b1e00d7016ed261cf8fb9f6727215504b3f85e6e
+fi
+git -C "$out/ref" apply --index "$here/$patch"
 git -C "$out/ref" commit -m "Benchmark only: 1202 MoE on the same integration tree"
-for pair in main:3b60266872f628a9cc852f499ceeadb6e9d417d3 ref:6d4c774234eaccb016f98ff3637a6d1758e8e4a3 route:4c3ad6c61aec9813d600dae1f274b091ddc0bd88 combo:ad128468dbe2a84651f2afa3be9013c22a0f88b7;do
+for pair in main:3b60266872f628a9cc852f499ceeadb6e9d417d3 ref:$reftree route:4c3ad6c61aec9813d600dae1f274b091ddc0bd88 combo:ad128468dbe2a84651f2afa3be9013c22a0f88b7;do
   name=${pair%:*}
   test "$(git -C "$out/$name" rev-parse HEAD:python/sglang)" = "${pair#*:}"
   echo "$name verified"
