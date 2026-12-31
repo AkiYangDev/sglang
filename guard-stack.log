@@ -1,0 +1,8 @@
+566e11d9fe9996505e28439e435445c0da48d120
+/tmp/test/python/sglang/srt/layers/quantization/awq/awq.py:55: UserWarning: Only CUDA, HIP and XPU support AWQ currently.
+  warnings.warn(f"Only CUDA, HIP and XPU support AWQ currently.")
+PASS non-NPU config rejects AscendOps for main and draft
+PASS forward_deepep, 72 CPU checks including simulated MegaGate hit/fallback, simulated streams, expert calls and empty ranks 4b9779a62f78afb1
+.........................................................        [100%]
+57 passed, 18 warnings, 8 subtests passed in 13.57s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
