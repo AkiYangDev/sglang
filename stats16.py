@@ -61,7 +61,25 @@ write(dest/"latencies.csv",values)
 if footprints:write(dest/"memory.csv",footprints)
 write(dest/"intervals.csv",events)
 write(dest/"waves.csv",[r for name in tags for r in loadcsv(Path(name)/'waves.csv')])
-for a,b in [('main3','combo2'),('ref6','combo3'),('ref6','combo2'),('main3','route2'),('route2','plain2'),('plain2','gate3'),('plain2','moe2'),('gate3','combo2'),('moe2','combo2'),('combo2','combo3')]:
+def comparisons():
+    yield 'main3','combo2'
+    yield 'main3','route2'
+    for arch,main in [('32','main3'),('28','main28')]:
+        stack,ref,gate,moe,plain,route=[k+arch for k in ['combo','ref','gate','moe','plain','route']]
+        if arch=='32':
+            route='route2'
+            yield 'combo2',stack
+        else:
+            yield main,route
+        yield main,ref
+        yield main,stack
+        yield ref,stack
+        yield route,plain
+        yield plain,gate
+        yield plain,moe
+        yield gate,stack
+        yield moe,stack
+for a,b in comparisons():
     if a not in tags or b not in tags: continue
     for c,n in [('16','1'),('32','1'),('16','128'),('32','128')]:
         def series(tag):

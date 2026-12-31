@@ -1,0 +1,37 @@
+[2026-12-31 02:47:54] DP attention is enabled. chunked prefill size is adjusted from 8192 to 1024.
+[2026-12-31 02:47:54] ascend_ops MoE backend enabled for main=True, draft=False with prefill=fused_op, decode=fused_op, fused_op_provider=deepgemm, low_latency comm_alg dispatch='fullmesh_v1' combine=''.
+[2026-12-31 02:49:57 DP7 TP7 EP7 PID99] Load weight begin. avail mem=90.88 GB
+[2026-12-31 02:49:57 DP6 TP6 EP6 PID98] Load weight begin. avail mem=90.88 GB
+[2026-12-31 02:49:57 DP5 TP5 EP5 PID97] Load weight begin. avail mem=90.88 GB
+[2026-12-31 02:49:57 DP4 TP4 EP4 PID96] Load weight begin. avail mem=90.88 GB
+[2026-12-31 02:49:57 DP0 TP0 EP0 PID92] Load weight begin. avail mem=90.58 GB
+[2026-12-31 02:49:57 DP1 TP1 EP1 PID93] Load weight begin. avail mem=90.88 GB
+[2026-12-31 02:49:57 DP3 TP3 EP3 PID95] Load weight begin. avail mem=90.88 GB
+[2026-12-31 02:49:57 DP2 TP2 EP2 PID94] Load weight begin. avail mem=90.87 GB
+[2026-12-31 02:50:42 DP5 TP5 EP5 PID97] Load weight end. elapsed=45.46 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=20.58 GB, mem usage=70.30 GB.
+[2026-12-31 02:50:44 DP0 TP0 EP0 PID92] Load weight end. elapsed=47.57 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=20.28 GB, mem usage=70.30 GB.
+[2026-12-31 02:50:47 DP3 TP3 EP3 PID95] Load weight end. elapsed=50.58 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=20.58 GB, mem usage=70.30 GB.
+[2026-12-31 02:50:49 DP6 TP6 EP6 PID98] Load weight end. elapsed=52.00 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=20.58 GB, mem usage=70.30 GB.
+[2026-12-31 02:50:53 DP2 TP2 EP2 PID94] Load weight end. elapsed=55.71 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=20.57 GB, mem usage=70.30 GB.
+[2026-12-31 02:50:53 DP7 TP7 EP7 PID99] Load weight end. elapsed=56.16 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=20.58 GB, mem usage=70.30 GB.
+[2026-12-31 02:50:53 DP4 TP4 EP4 PID96] Load weight end. elapsed=56.64 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=20.57 GB, mem usage=70.30 GB.
+[2026-12-31 02:50:54 DP1 TP1 EP1 PID93] Load weight end. elapsed=56.77 s, type=DeepseekV4ForCausalLM, quant=fp8, avail mem=20.57 GB, mem usage=70.30 GB.
+[2026-12-31 02:51:00 DP0 TP0 EP0 PID92] Memory pool end. avail mem=19.36 GB
+[2026-12-31 02:51:00 DP2 TP2 EP2 PID94] Memory pool end. avail mem=19.65 GB
+[2026-12-31 02:51:00 DP5 TP5 EP5 PID97] Memory pool end. avail mem=19.66 GB
+[2026-12-31 02:51:00 DP7 TP7 EP7 PID99] Memory pool end. avail mem=19.66 GB
+[2026-12-31 02:51:00 DP4 TP4 EP4 PID96] Memory pool end. avail mem=19.66 GB
+[2026-12-31 02:51:00 DP6 TP6 EP6 PID98] Memory pool end. avail mem=19.66 GB
+[2026-12-31 02:51:00 DP1 TP1 EP1 PID93] Memory pool end. avail mem=19.66 GB
+[2026-12-31 02:51:00 DP3 TP3 EP3 PID95] Memory pool end. avail mem=19.66 GB
+[2026-12-31 02:53:54 DP7 TP7 EP7 PID99] Capture target decode NPU graph end. bs=[1, 2, 4], elapsed=174.17 s, mem usage=0.14 GB, avail mem=19.52 GB.
+[2026-12-31 02:53:54 DP5 TP5 EP5 PID97] Capture target decode NPU graph end. bs=[1, 2, 4], elapsed=174.18 s, mem usage=0.14 GB, avail mem=19.52 GB.
+[2026-12-31 02:53:55 DP2 TP2 EP2 PID94] Capture target decode NPU graph end. bs=[1, 2, 4], elapsed=174.30 s, mem usage=0.14 GB, avail mem=19.51 GB.
+[2026-12-31 02:53:55 DP4 TP4 EP4 PID96] Capture target decode NPU graph end. bs=[1, 2, 4], elapsed=174.30 s, mem usage=0.14 GB, avail mem=19.52 GB.
+[2026-12-31 02:53:55 DP6 TP6 EP6 PID98] Capture target decode NPU graph end. bs=[1, 2, 4], elapsed=174.30 s, mem usage=0.14 GB, avail mem=19.52 GB.
+[2026-12-31 02:53:55 DP3 TP3 EP3 PID95] Capture target decode NPU graph end. bs=[1, 2, 4], elapsed=174.29 s, mem usage=0.14 GB, avail mem=19.52 GB.
+[2026-12-31 02:53:55 DP1 TP1 EP1 PID93] Capture target decode NPU graph end. bs=[1, 2, 4], elapsed=174.40 s, mem usage=0.14 GB, avail mem=19.52 GB.
+[2026-12-31 02:53:55 DP0 TP0 EP0 PID92] Capture target decode NPU graph end. bs=[1, 2, 4], elapsed=174.52 s, mem usage=0.14 GB, avail mem=19.22 GB.
+[2026-12-31 02:53:55 DP0 TP0 EP0 PID92] max_total_num_tokens=262144, chunked_prefill_size=1024, max_prefill_tokens=16384, max_running_requests=4, context_len=32768, available_gpu_mem=19.22 GB
+    248 npu graph: True
+   6922 #cached-token: 0

@@ -84,7 +84,6 @@ def profile(d):
             calls=sample['calls']
             assert len(calls)==200 and len(sample['streams'])==1, (sample['rank'],len(calls))
             for i,x in enumerate(calls):
-                if i<40:continue
                 kernels.append(x['kernel_us'])
                 if 'span_us' in x:
                     spans.append(x['span_us'])
