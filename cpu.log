@@ -1,0 +1,30 @@
+alone
+/tmp/alone/python/sglang/srt/layers/quantization/awq/awq.py:55: UserWarning: Only CUDA, HIP and XPU support AWQ currently.
+  warnings.warn(f"Only CUDA, HIP and XPU support AWQ currently.")
+PASS CANN dispatch prefill and decode: provider omitted
+PASS CANN dispatch prefill and decode: {'fused_op_provider': 'cann'}
+PASS deep_gemm absent and adapter unloaded
+PASS rejected 4 invalid configs
+PASS 24 fixed, mixed and switchable PD cases, invalid phase, explicit defaults, CANN and unknown role key
+PASS Verify capacity: mixed 640, P 512, D 640, role switch, auto requests and plain decode
+PASS disabled chunk rejected for mixed, prefill and switchable decode, allowed for fixed decode
+PASS local and peer boundary: accepted 640, rejected 641
+PASS model combine: empty and active ranks, unfused control 3 * 2.5 + 7
+PASS independent of 0/1/128/8192 and no env read, CANN controls, dispatcher boundaries 192
+/tmp/alone/python/sglang/srt/layers/quantization/awq/awq.py:55: UserWarning: Only CUDA, HIP and XPU support AWQ currently.
+  warnings.warn(f"Only CUDA, HIP and XPU support AWQ currently.")
+PASS non-NPU config rejects AscendOps for main and draft
+PASS forward_deepep, 36 CPU checks, simulated streams, expert calls and empty ranks cef8f68637ea24d4
+................................... [ 57%]
+..........................                                               [100%]
+61 passed, 18 warnings, 37 subtests passed in 12.83s
+......................................................           [100%]
+54 passed, 17 warnings, 8 subtests passed in 9.83s
+stack
+/tmp/stack/python/sglang/srt/layers/quantization/awq/awq.py:55: UserWarning: Only CUDA, HIP and XPU support AWQ currently.
+  warnings.warn(f"Only CUDA, HIP and XPU support AWQ currently.")
+PASS non-NPU config rejects AscendOps for main and draft
+PASS forward_deepep, 72 CPU checks including simulated MegaGate hit/fallback, simulated streams, expert calls and empty ranks 4b9779a62f78afb1
+.........................................................        [100%]
+57 passed, 18 warnings, 8 subtests passed in 11.72s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

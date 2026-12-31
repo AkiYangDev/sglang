@@ -1,0 +1,32 @@
+e13aefae81ad406e09d46a78117cc9d1e0102256ddc7b823a7a5cb6231e01f5b  /usr/local/python3.12.16/lib/python3.12/site-packages/sgl_kernel_npu/operators/moe/deepgemm_mega_moe.py
+Processing /work/sgl_deepgemm_ascend-0.1.6+sgl.ee7cdcca806a.torch2.13.0.cann92.nosyrk-cp312-cp312-linux_aarch64.whl
+Installing collected packages: sgl-deepgemm-ascend
+Successfully installed sgl-deepgemm-ascend-0.1.6+sgl.ee7cdcca806a.torch2.13.0.cann92.nosyrk
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+/usr/local/python3.12.16/lib/python3.12/site-packages/sgl_kernel_npu/__init__.py:64: UserWarning: sgl_kernel_npu detected Python dependency mismatch (CANN 9.3.0, arch 3510).
+Affected operators may fail to load or raise runtime errors:
+  - cannbot-dsl: not installed, expected ==0.8.5
+      Required by arch35 *_dsl operators (attention/indexer DSL backends). Install a compatible version, e.g. pip install 'cannbot-dsl==0.8.5'.
+  check_python_dependencies(_manifest)
+[W1231 18:11:20.128437320 socket.cpp:207] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+/tmp/kernel/tests/python/operators/moe/deepgemm_mega_moe_worker.py:112: UserWarning: Cannot create tensor with internal format while allow_internal_format=False, tensor will be created with base format. (Triggered internally at ../torch_npu/csrc/aten/common/TensorFactories.cpp:406.)
+  down[..., 0].copy_(torch.nn.functional.one_hot(columns, h).to(torch.int8) * 2)
+/usr/local/python3.12.16/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+DeepGEMM MegaMoE matched the BF16 reference exactly
+alone
+/usr/local/python3.12.16/lib/python3.12/site-packages/sgl_kernel_npu/__init__.py:64: UserWarning: sgl_kernel_npu detected Python dependency mismatch (CANN 9.3.0, arch 3510).
+Affected operators may fail to load or raise runtime errors:
+  - cannbot-dsl: not installed, expected ==0.8.5
+      Required by arch35 *_dsl operators (attention/indexer DSL backends). Install a compatible version, e.g. pip install 'cannbot-dsl==0.8.5'.
+  check_python_dependencies(_manifest)
+PASS accepted cann NPUW4A8MXFP4OnlineMoEMethod
+PASS accepted cann NPUW4A8MXFP4FusedMoEMethod
+PASS rejected at dispatcher creation: DeepGEMM MegaMoE requires the DeepSeek V4 MXFP4 checkpoint loader, got NPUW4A8MXFP4OnlineMoEMethod. Check --quantization and fused_op_provider.
+PASS accepted deepgemm NPUW4A8MXFP4FusedMoEMethod
+......................................................           [100%]
+54 passed, 17 warnings, 8 subtests passed in 11.76s
+stack
+.........................................................        [100%]
+57 passed, 18 warnings, 8 subtests passed in 13.24s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
