@@ -1,0 +1,64 @@
+[
+  {
+    "stage": "prefill",
+    "name": "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb1ELj436Eu6__bf16Lb0ELb0ELj0ELb0ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl",
+    "kernel_us": 2041.709,
+    "stream": "57",
+    "timestamp_ns": "1798687863869254681",
+    "type": "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb1ELj436Eu6__bf16Lb0ELb0ELj0ELb0ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl",
+    "state": "N/A",
+    "span_us": 2103.096,
+    "ops": [
+      "MatMulV3",
+      "Cast",
+      "MoeGatingTopK",
+      "_fill_padded_rows_kernel",
+      "DynamicMxQuant",
+      "TensorMove",
+      "Cast",
+      "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb1ELj436Eu6__bf16Lb0ELb0ELj0ELb0ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl"
+    ],
+    "durations_us": [
+      20.141,
+      4.428,
+      16.871,
+      2.383,
+      8.631,
+      5.317,
+      2.061,
+      2041.709
+    ],
+    "left_ns": "1798687863869193316",
+    "right_ns": "1798687863871296412"
+  },
+  {
+    "stage": "decode",
+    "name": "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb1ELj436Eu6__bf16Lb0ELb0ELj0ELb1ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl",
+    "kernel_us": 77.8,
+    "stream": "21",
+    "timestamp_ns": "1798687885388554985",
+    "type": "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb1ELj436Eu6__bf16Lb0ELb0ELj0ELb1ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl",
+    "state": "N/A",
+    "span_us": 96.039,
+    "ops": [
+      "MatMulV3",
+      "Cast",
+      "MoeGatingTopK",
+      "_fill_padded_rows_kernel",
+      "DynamicMxQuant",
+      "Cast",
+      "_ZN9deep_gemm8mega_moe13mega_moe_implILj8ELj384ELj1ELj1024ELj6ELj5120ELj2304ELb1ELj436Eu6__bf16Lb0ELb0ELj0ELb1ELj6ELj1024ELj5120EEEvPT8_PiNS0_6layout7WeightsEjfNS_6layout9SymBufferES3_fPl"
+    ],
+    "durations_us": [
+      4.613,
+      1.528,
+      3.302,
+      1.105,
+      4.563,
+      1.285,
+      77.8
+    ],
+    "left_ns": "1798687885388536768",
+    "right_ns": "1798687885388632807"
+  }
+]
