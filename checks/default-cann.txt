@@ -1,0 +1,6 @@
+full 8494 git blobs verified
+NO_DEEP_GEMM
+CANN_SMOKE 0 200 8
+CANN_SMOKE 1 200 8
+[2026-12-30 15:53:11] ascend_ops MoE backend enabled for main=True, draft=False with prefill=fused_op, decode=fused_op, fused_op_provider=cann, low_latency comm_alg dispatch='fullmesh_v1' combine=''.
+NATIVE_PASS

@@ -1,0 +1,9 @@
+GPQA Diamond | sgl-eval | one sample per question
+Unique questions verified: 198/198
+Correct (sgl-eval symbolic_correct): 182/198 (91.92%)
+Valid choices: 198/198 | With reasoning: 198/198
+Stop: 198 | Token limit: 0 | Other: 0
+num_generated_tokens: mean 7340.1, median 3441.5, max 81411
+num_reasoning_tokens: mean 7248.8, median 3368.5, max 81345
+Request window: 1537.68 s
+DONE

@@ -1,0 +1,30 @@
+{
+  "rank": 0,
+  "first_forward": 47,
+  "last_forward": 57,
+  "prefill_window_steps": 10,
+  "prefill_window_tokens": 327680,
+  "prefill_window_seconds": 20.561,
+  "prefill_step_ms": 2056.1,
+  "prefill_tokens_per_s_per_gpu": 15936.96804630125,
+  "eight_rank_mean_tokens_per_s_per_card": 15936.96804630125,
+  "rank_window_tokens": {
+    "0": 327680,
+    "1": 327680,
+    "2": 327680,
+    "3": 327680,
+    "4": 327680,
+    "5": 327680,
+    "6": 327680,
+    "7": 327680
+  },
+  "requests": 1664,
+  "failures": 0,
+  "cached_per_request": 126976,
+  "client_wall_s": 85.22548284986988,
+  "client_e2e_mean_ms": 35079.178171295585,
+  "client_new_tok_s_per_card": 9996.634474935108,
+  "verify_steps": 0,
+  "actual_draft_acceptance": null,
+  "actual_accept_length": null
+}

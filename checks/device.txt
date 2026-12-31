@@ -1,0 +1,19 @@
+2048 False False fused True OK
+2048 True False fused True OK
+2048 False True fused True OK
+2049 False False fused True OK
+2049 True False fused True OK
+2049 False True fused True OK
+8192 False False fused True OK
+8192 True False fused True OK
+8192 False True fused True OK
+8193 False False fused False OK
+8193 True False fused False OK
+8193 False True fused False OK
+DEVICE_BOUNDARY_PASS
+DIRECT_SCALE False 0.9999999403953552
+DIRECT_SCALE True 2.499999761581421
+ROUTE_SLOT_PASS full
+VISUAL_CALLS False 3
+VISUAL_CALLS True 9
+DEVICE_VISUAL_PADDING_PASS

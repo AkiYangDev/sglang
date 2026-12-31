@@ -1,0 +1,21 @@
+nvis 8536 git blobs verified
+VISUAL_GRAPH_REPLAY_PASS 4
+device 28 0.1.6+sgl.e6f54c1d3b4e.torch2.13.0.cann92.nosyrk
+SLICES 1 False checks 0 ops 61 cache 1
+SLICES 1 True checks 0 ops 120 cache 1
+SLICES 2 False checks 0 ops 61 cache 1
+SLICES 2 True checks 0 ops 120 cache 1
+SLICES 8 False checks 0 ops 61 cache 1
+SLICES 8 True checks 0 ops 120 cache 1
+SLICE_ISOLATION_PASS
+device 28 0.1.6+sgl.e6f54c1d3b4e.torch2.13.0.cann92.nosyrk
+ROUTE PASS 128
+ms 128 60_layers 6.431354908272624 6.590520031750202
+ROUTE PASS 2048
+ms 2048 60_layers 6.474225083366036 6.622915039770305
+ROUTE PASS 8192
+ms 8192 60_layers 7.2852050652727485 7.305640145204961
+ms 8192 enqueue 2.283414942212403 0.09235506877303123
+PASS nvis 192 forward_deepep branch and output checks
+....................................................             [100%]
+52 passed, 17 warnings, 8 subtests passed in 13.81s
