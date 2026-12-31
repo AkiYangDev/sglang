@@ -64,6 +64,10 @@ write(dest/"waves.csv",[r for name in tags for r in loadcsv(Path(name)/'waves.cs
 def comparisons():
     yield 'main3','combo2'
     yield 'main3','route2'
+    yield 'main3','combo35'
+    yield 'main3','ref36'
+    yield 'combo2','combo35'
+    yield 'ref36','combo35'
     for arch,main in [('32','main3'),('28','main28')]:
         stack,ref,gate,moe,plain,route=[k+arch for k in ['combo','ref','gate','moe','plain','route']]
         if arch=='32':
