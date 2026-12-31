@@ -1,0 +1,9 @@
+tag,stage,cores,LL,layers,moe_p50,gate_p50,nonkernel_p50,interval_p50,interval_p95,interval_2_40_p50,interval_first_p50,sequence
+combo28,prefill,28,1,1600,1808.024,29.937,44.482,1863.31,3932.76,1856.983,3896.33,MegaGate > DynamicMxQuant > TensorMove > DeepGEMM MegaMoE
+combo28,decode,28,1,1600,80.319,5.402,11.098,91.477,115.665,91.0,852.27,MegaGate > DynamicMxQuant > DeepGEMM MegaMoE
+ref28,prefill,28,0,1600,1815.999,29.822,44.301,1877.229,4043.917,1870.171,3249.851,MegaGate > DynamicMxQuant > TensorMove > DeepGEMM MegaMoE
+ref28,decode,20,1,1600,101.493,5.492,11.268,112.718,147.032,112.218,198.179,MegaGate > DynamicMxQuant > DeepGEMM MegaMoE
+combo35,prefill,32,0,1600,2216.312,25.435,39.821,2336.917,4761.526,2327.492,3991.518,MegaGate > DynamicMxQuant > TensorMove > DeepGEMM MegaMoE
+combo35,decode,32,0,1600,119.138,5.302,11.054,130.081,164.711,129.574,2613.432,MegaGate > DynamicMxQuant > DeepGEMM MegaMoE
+ref36,prefill,32,0,1600,2442.451,24.989,39.275,2546.61,5358.863,2532.358,4258.903,MegaGate > DynamicMxQuant > TensorMove > DeepGEMM MegaMoE
+ref36,decode,32,0,1600,119.786,5.31,11.118,130.876,171.531,130.51,1559.135,MegaGate > DynamicMxQuant > DeepGEMM MegaMoE

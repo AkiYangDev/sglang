@@ -1,0 +1,1172 @@
+diff --git a/python/sglang/kernels/ops/moe/mega_gate.py b/python/sglang/kernels/ops/moe/mega_gate.py
+index 31c02439..e5bafaf8 100644
+--- a/python/sglang/kernels/ops/moe/mega_gate.py
++++ b/python/sglang/kernels/ops/moe/mega_gate.py
+@@ -20,6 +20,11 @@ def bf16_mega_gate(
+     to_physical_map: Optional[torch.Tensor] = None,
+     logical_count: Optional[torch.Tensor] = None,
+     out: Optional[tuple[torch.Tensor, torch.Tensor]] = None,
++    round_robin: bool = False,
++    ep_size: int = 1,
++    deal_offset: int = 0,
++    override_weight_scale: float = 1.0,
++    num_token_non_padded: Optional[torch.Tensor] = None,
+ ) -> tuple[torch.Tensor, torch.Tensor]:
+     import deep_gemm
+ 
+@@ -32,6 +37,15 @@ def bf16_mega_gate(
+         weights = torch.empty_like(ids, dtype=torch.float32)
+     else:
+         ids, weights = out
++    routing_override = {}
++    if round_robin:
++        routing_override = dict(
++            round_robin=True,
++            ep_size=ep_size,
++            deal_offset=deal_offset,
++            override_weight_scale=override_weight_scale,
++            num_token_non_padded=num_token_non_padded,
++        )
+     deep_gemm.bf16_mega_gate(
+         hidden_states,
+         weight,
+@@ -54,5 +68,6 @@ def bf16_mega_gate(
+         to_physical_map=to_physical_map,
+         logical_count=logical_count,
+         out=(ids, weights),
++        **routing_override,
+     )
+     return weights, ids
+diff --git a/python/sglang/srt/hardware_backend/npu/dsv4/mxfp8_handoff.py b/python/sglang/srt/hardware_backend/npu/dsv4/mxfp8_handoff.py
+new file mode 100644
+index 00000000..0037afc3
+--- /dev/null
++++ b/python/sglang/srt/hardware_backend/npu/dsv4/mxfp8_handoff.py
+@@ -0,0 +1,249 @@
++# SPDX-License-Identifier: Apache-2.0
++"""Ascend MXFP8 direct write from Mega-mHC into the next sublayer.
++
++The Mega-mHC boundary kernel already materializes the next hyper-connection's
++normed rows. DeepGEMM-Ascend's ``mega_mhc`` can write those same rows a second
++time as MXFP8 -- ``y_fp8`` plus exactly one scale destination -- while they are
++still in UB, which removes the standalone ``npu_dynamic_mx_quant`` the next
++sublayer would otherwise run and, for the MegaMoE flavour, the two ``copy_``s
++into the EP symmetric buffer as well.
++
++Two destinations exist and differ only in the scale layout:
++
++``routed``
++    Row-major ``[rows, hidden // 64]`` int16 UE8M0 words, two block-32 exponent
++    bytes packed per word. This is ``x``/``x_sf`` of the DeepGEMM-Ascend
++    ``SymmBuffer`` that MegaMoE reads, so the producer writes the buffer the
++    consumer loads from and no staging copy is left.
++``gemm``
++    Column-major ``[rows, hidden // 64]`` int16 (``stride(0) == 1``), which is
++    what ``deep_gemm.experimental.v41f_qkv_lora`` takes for its activation SF.
++
++The producer tags the rows tensor it filled; each consumer verifies the tag and
++the exact view it is about to read. A missed tag, a re-viewed activation, a
++different buffer or a changed row count all fall back to the ordinary dynamic
++quantization, so the handoff can only ever skip work it actually did.
++"""
++
++from __future__ import annotations
++
++from functools import lru_cache
++from inspect import signature
++from typing import Any, NamedTuple, Optional
++
++import torch
++
++from sglang.srt.environ import envs
++
++# Set on the normed rows the producer filled, mirroring the CUDA MegaMoE
++# ``MEGA_MOE_INPUT_TAG`` handoff in ``layers/moe/mega_moe.py``. A tensor
++# attribute is bound to one Python object, so a re-viewed or copied activation
++# reads no tag and takes the fallback.
++MXFP8_HANDOFF_TAG = "_npu_mhc_mxfp8_handoff"
++
++# ``aclnnDynamicMxQuant`` scale_algorithm: 0 derives the E8M0 exponent straight
++# from the block maximum, 1 rounds it up to the destination FP8 range. The
++# Mega-mHC epilogue quantizes with 1, so the fallback has to ask for the same
++# exponent or the same rows would quantize differently depending on which path
++# produced them.
++SCALE_ALG_CEIL = 1
++
++# Row bound for the scratch ``gemm`` flavour only. That consumer is the fused
++# DSv4.1 QKV kernel, which runs for decode and target verify, so the pair is a
++# per-graph temporary. Native attention also uses a scratch pair, while MegaMoE
++# borrows the EP registration, which is already sized for prefill.
++MAX_HANDOFF_ROWS = 4096
++MAX_NATIVE_ATTN_HANDOFF_ROWS = 32768
++
++# The producer is the same kernel in both flavours, and it requires the hidden
++# size it normalizes to be a positive multiple of 1024.
++HIDDEN_MULTIPLE = 1024
++
++
++class Mxfp8Handoff(NamedTuple):
++    """MXFP8 rows the Mega-mHC kernel wrote for one sublayer's input."""
++
++    rows: int
++    x_fp8: torch.Tensor
++    sf: torch.Tensor
++    routed: bool
++    # The ``SymmBuffer`` these views belong to; None for a scratch pair.
++    buffer: Any = None
++
++    def covers(self, rows: int, hidden: int) -> bool:
++        return (
++            self.rows == rows
++            and self.x_fp8.shape == (rows, hidden)
++            and self.sf.shape == (rows, hidden // 64)
++            and self.x_fp8.dtype == torch.float8_e4m3fn
++            and self.sf.dtype == torch.int16
++        )
++
++
++@lru_cache(maxsize=1)
++def has_mega_mhc_fp8_output() -> bool:
++    """Whether the installed DeepGEMM-Ascend can write the MXFP8 epilogue."""
++    try:
++        import deep_gemm
++    except ImportError:
++        return False
++    mega_mhc = getattr(deep_gemm, "mega_mhc", None)
++    if not callable(mega_mhc):
++        return False
++    try:
++        params = signature(mega_mhc).parameters
++    except (TypeError, ValueError):
++        params = {}
++    # The Python wrapper can be newer than its loaded pybind extension; pybind
++    # also exposes the accepted keywords in the function docstring.
++    doc = getattr(mega_mhc, "__doc__", None) or ""
++    return all(
++        name in params or name in doc for name in ("y_fp8", "y_gemm_sf", "y_routed_sf")
++    )
++
++
++def handoff_enabled() -> bool:
++    return False  # no producer outside the MoE comparison
++
++
++def fallback_scale_alg() -> Optional[int]:
++    """The ``npu_dynamic_mx_quant`` algorithm every fallback must ask for.
++
++    Pinned for the whole model, not per call: the handoff and the fallback then
++    agree on the E8M0 exponent for identical input rows.
++    """
++    return SCALE_ALG_CEIL if handoff_enabled() else None
++
++
++def stage(rows: torch.Tensor, handoff: Mxfp8Handoff) -> None:
++    """Publish ``handoff`` for the consumer of these exact activation rows."""
++    setattr(rows, MXFP8_HANDOFF_TAG, handoff)
++
++
++def take(
++    rows: torch.Tensor,
++    *,
++    buffer: Any = None,
++    routed: Optional[bool] = None,
++) -> Optional[Mxfp8Handoff]:
++    """The handoff staged for these rows, if it is the one a caller can use."""
++    handoff = getattr(rows, MXFP8_HANDOFF_TAG, None)
++    if not isinstance(handoff, Mxfp8Handoff):
++        return None
++    if not handoff.covers(rows.shape[0], rows.shape[-1]):
++        return None
++    if routed is not None and handoff.routed != routed:
++        return None
++    if buffer is not None and handoff.buffer is not buffer:
++        return None
++    return handoff
++
++
++def _symm_buffer_of(moe) -> Any:
++    """The DeepGEMM-Ascend EP symmetric buffer behind this MoE module."""
++    candidates = (
++        moe,
++        getattr(moe, "experts", None),
++        getattr(getattr(moe, "experts", None), "dispatcher", None),
++    )
++    for candidate in candidates:
++        buffer = getattr(candidate, "_mega_moe_symm_buffer", None)
++        if buffer is not None:
++            return buffer
++    return None
++
++
++def _stages_through_the_buffer(moe) -> bool:
++    """Whether this layer's MoE is the DeepGEMM provider, i.e. `_stage_tile`.
++
++    The provider owns that staging for both phases: ``dispatch`` routes every
++    DeepGEMM fused op through it regardless of the phase mode, while the CANN
++    provider and the MC2 low-latency path take their activations as arguments and
++    never read the symmetric buffer.
++    """
++    dispatcher = getattr(getattr(moe, "experts", None), "dispatcher", None)
++    config = getattr(dispatcher, "moe_ascend_ops_config", None)
++    return getattr(config, "fused_op_provider", None) == "deepgemm"
++
++
++def mega_moe_destination(moe, rows: int) -> Optional[Mxfp8Handoff]:
++    """The symmetric-buffer rows the next MegaMoE will load, if writable.
++
++    The DeepGEMM provider registers the buffer on the layer's first MoE call, so
++    the first forward of the process -- and every layer before its own first
++    call in that forward -- gets None and quantizes as before. Both capture
++    warmups and the captured graph itself already see it.
++
++    All local rows must fit in this registration. The first prefill tile then
++    preserves the tagged tensor, even if peers need more tiles; later calls
++    keep serving peers with zero local rows.
++    """
++    if not handoff_enabled():
++        return None
++    if not _stages_through_the_buffer(moe):
++        return None
++    buffer = _symm_buffer_of(moe)
++    if buffer is None:
++        return None
++    x, sf = getattr(buffer, "x", None), getattr(buffer, "x_sf", None)
++    if x is None or sf is None or x.dim() != 2 or sf.dim() != 2:
++        return None
++    # The kernel writes fp8 bytes and int16 scale words; a differently typed
++    # registration would make either side a numeric cast instead of a copy.
++    if x.dtype != torch.float8_e4m3fn or sf.dtype != torch.int16:
++        return None
++    hidden = x.shape[1]
++    if hidden <= 0 or hidden % HIDDEN_MULTIPLE or sf.shape[1] * 64 != hidden:
++        return None
++    if rows <= 0 or rows > min(x.shape[0], sf.shape[0]):
++        return None
++    # A borrowed view over the registration, not a copy: the kernel writes the
++    # exact rows MegaMoE pulls from.
++    dst_x, dst_sf = x[:rows], sf[:rows]
++    if not dst_x.is_contiguous() or not dst_sf.is_contiguous():
++        return None
++    return Mxfp8Handoff(rows, dst_x, dst_sf, True, buffer)
++
++
++def attention_destination(
++    rows: int, hidden: int, device, *, enabled_checked: bool = False
++) -> Optional[Mxfp8Handoff]:
++    """A per-forward MXFP8 pair for the fused QKV kernel's activation input."""
++    if not enabled_checked and not handoff_enabled():
++        return None
++    if rows <= 0 or rows > MAX_HANDOFF_ROWS or rows % 4 or hidden % HIDDEN_MULTIPLE:
++        return None
++    x_fp8 = torch.empty((rows, hidden), dtype=torch.float8_e4m3fn, device=device)
++    # Column-major: the kernel wants the SF MN-major, and the row stride must be
++    # at least the token count and a multiple of four.
++    sf = torch.empty_strided(
++        (rows, hidden // 64), (1, rows), dtype=torch.int16, device=device
++    )
++    return Mxfp8Handoff(rows, x_fp8, sf, False)
++
++
++def native_attention_destination(
++    rows: int, hidden: int, device, *, enabled_checked: bool = False
++) -> Optional[Mxfp8Handoff]:
++    """A per-forward row-major MXFP8 pair for native NPU ``wq_a``/``wkv`` projections."""
++    if not enabled_checked and not handoff_enabled():
++        return None
++    if (
++        rows <= 0
++        or rows > MAX_NATIVE_ATTN_HANDOFF_ROWS
++        or hidden <= 0
++        or hidden % HIDDEN_MULTIPLE
++    ):
++        return None
++    x_fp8 = torch.empty((rows, hidden), dtype=torch.float8_e4m3fn, device=device)
++    sf = torch.empty((rows, hidden // 64), dtype=torch.int16, device=device)
++    return Mxfp8Handoff(rows, x_fp8, sf, True)
++
++
++def handoff_sf_bytes(handoff: Mxfp8Handoff) -> torch.Tensor:
++    """The row-major E8M0 bytes of a ``routed`` handoff.
++
++    ``npu_dynamic_mx_quant`` returns the scale as ``[rows, hidden / 32]``
++    one-byte exponents; the packed int16 words view straight back to them.
++    """
++    return handoff.sf.view(torch.uint8)
+diff --git a/python/sglang/srt/hardware_backend/npu/moe/deepgemm.py b/python/sglang/srt/hardware_backend/npu/moe/deepgemm.py
+index 84714b90..8fe949a4 100644
+--- a/python/sglang/srt/hardware_backend/npu/moe/deepgemm.py
++++ b/python/sglang/srt/hardware_backend/npu/moe/deepgemm.py
+@@ -227,6 +227,11 @@ class DeepGemmMegaMoE:
+                 self._mega_moe, shared_routed_post_scale=moe.routed_scaling_factor
+             )
+         self._shared_expert = moe.shared_experts
++        self.ref_scale = (
++            1.0
++            if moe.routed_scaling_factor_fused_in_topk
++            else moe.routed_scaling_factor
++        )
+ 
+     def _pack_weights(
+         self,
+@@ -277,6 +282,27 @@ class DeepGemmMegaMoE:
+             _shared_mxfp8_pair,
+         )
+         self._shared_expert = None
++        from types import SimpleNamespace
++        from .deepgemm_prefill import PackedSharedExpert
++
++        (w13, s13), (w2, s2) = self.routed
++        layer = SimpleNamespace(
++            w13_weight=w13,
++            w13_weight_scale_inv=s13,
++            w2_weight=w2,
++            w2_weight_scale_inv=s2,
++            _ascend_shared_weights=PackedSharedExpert(*self.shared, self.ref_scale),
++        )
++        self.ref_config = SimpleNamespace(
++            hidden_size=self.geometry["hidden"],
++            swiglu_limit=self.swiglu_limit,
++            layer=layer,
++        )
++
++    def run(self, x, buffer, state):
++        from .deepgemm_prefill import run_deepgemm_mega_moe
++
++        return run_deepgemm_mega_moe(x, self.ref_config, state, buffer)
+ 
+     def buffer_key(self, is_draft: bool):
+         return self.group, "deepgemm", is_draft, self.low_latency
+@@ -292,39 +318,3 @@ class DeepGemmMegaMoE:
+         if geometry != self.geometry:
+             return None
+         return buffer.topk_idx[:rows], buffer.topk_weights[:rows]
+-
+-    def run(
+-        self, x: torch.Tensor, buffer: SymmBuffer, state: _MegaMoEState
+-    ) -> torch.Tensor:
+-        if (
+-            x.dtype != torch.bfloat16
+-            or x.ndim != 2
+-            or x.size(1) != self.geometry["hidden"]
+-        ):
+-            raise ValueError("DeepGEMM expects token-major BF16 input")
+-
+-        # Idle ranks skip staging but still join the collective.
+-        rows = x.shape[0]
+-        if rows:
+-            ids, weights = state.topk_ids, state.topk_weights
+-            if not _mega_moe_input_in_buffer(x, buffer, rows):
+-                _stage_activations(buffer, x)
+-            if ids.data_ptr() != buffer.topk_idx.data_ptr():
+-                buffer.topk_idx[:rows].copy_(ids)
+-            if weights.data_ptr() != buffer.topk_weights.data_ptr():
+-                buffer.topk_weights[:rows].copy_(weights)
+-
+-        gate_up, down = self.routed
+-        shared_gate_up, shared_down = self.shared
+-        output = x.new_empty(x.shape)
+-        self._mega_moe(
+-            output,
+-            gate_up,
+-            down,
+-            buffer,
+-            shared_l1_weights=shared_gate_up,
+-            shared_l2_weights=shared_down,
+-            activation_clamp=self.swiglu_limit,
+-            low_latency=self.low_latency,
+-        )
+-        return output
+diff --git a/python/sglang/srt/hardware_backend/npu/moe/deepgemm_prefill.py b/python/sglang/srt/hardware_backend/npu/moe/deepgemm_prefill.py
+new file mode 100644
+index 00000000..632380e1
+--- /dev/null
++++ b/python/sglang/srt/hardware_backend/npu/moe/deepgemm_prefill.py
+@@ -0,0 +1,368 @@
++# SPDX-License-Identifier: Apache-2.0
++"""DeepGEMM-Ascend weight packing and execution for Prefill and Decode MegaMoE."""
++
++from __future__ import annotations
++
++import logging
++from contextlib import contextmanager
++from contextvars import ContextVar
++from functools import lru_cache
++from inspect import signature
++from types import ModuleType
++from typing import TYPE_CHECKING, NamedTuple
++
++import torch
++import torch.distributed as dist
++
++if TYPE_CHECKING:
++    from sglang.srt.layers.moe.moe_runner.base import MoeRunnerConfig
++    from sglang.srt.layers.moe.token_dispatcher.ascend_ops import _MegaMoEState
++
++
++logger = logging.getLogger(__name__)
++
++
++class _PrefillWorkspaceFence:
++    """Track the last use of the symmetric buffer within one eager forward."""
++
++    def __init__(self):
++        self.event = None
++        self.group = None
++
++    def record(self, stream, group):
++        if self.group is not None:
++            raise RuntimeError("Next MegaMoE workspace use missed its completion fence")
++        if self.event is None:
++            self.event = torch.npu.Event()
++            _log_deferred_fence()
++        self.event.record(stream)
++        self.group = group
++
++    def wait(self):
++        if self.group is None:
++            return
++        # The event waits for this rank's kernel. The CPU barrier waits for
++        # every other rank's event, so their remote reads have finished too.
++        # Later attention work on this stream stays in flight.
++        self.event.synchronize()
++        dist.barrier(group=self.group)
++        self.group = None
++
++
++@lru_cache(maxsize=1)
++def _log_deferred_fence():
++    logger.info("MegaMoE Prefill defers its workspace fence until the next writer")
++
++
++_workspace_fence = ContextVar("deepgemm_prefill_workspace_fence", default=None)
++
++
++@contextmanager
++def defer_prefill_workspace_fence():
++    """Defer the last tile's peer fence until the next buffer writer."""
++    fence = _PrefillWorkspaceFence()
++    token = _workspace_fence.set(fence)
++    try:
++        yield
++    except BaseException:
++        # Do not enter a collective during rank-local error cleanup.
++        raise
++    else:
++        fence.wait()
++    finally:
++        _workspace_fence.reset(token)
++
++
++def wait_prefill_workspace_fence():
++    """Wait at the next writer or before another collective or graph replay."""
++    fence = _workspace_fence.get()
++    if fence is not None:
++        fence.wait()
++
++
++@lru_cache(maxsize=1)
++def get_deepgemm_ascend() -> ModuleType:
++    """Resolve the optional Ascend provider only when it is requested."""
++    try:
++        import deep_gemm
++        from deep_gemm.mega import inference
++    except ImportError as exc:
++        raise RuntimeError("Install DeepGEMM-Ascend for AscendOps DeepGEMM") from exc
++    symm_buffer = getattr(deep_gemm, "SymmBuffer", None)
++    if (
++        not callable(symm_buffer)
++        or symm_buffer is not getattr(inference, "SymmBuffer", None)
++        or not callable(getattr(deep_gemm, "transform_weights_for_mega_moe", None))
++        or not callable(getattr(deep_gemm, "fp8_fp4_mega_moe", None))
++    ):
++        raise RuntimeError("The installed DeepGEMM lacks the Ascend MegaMoE API")
++    return deep_gemm
++
++
++@lru_cache(maxsize=1)
++def require_deepgemm_shared_expert() -> None:
++    """Check the required Python and extension APIs before loading weights."""
++    provider = get_deepgemm_ascend()
++    extension = getattr(provider, "_C", None)
++    moe = getattr(extension, "fp8_fp4_mega_moe", None)
++    try:
++        shared_scale = (
++            "shared_routed_post_scale"
++            in signature(provider.fp8_fp4_mega_moe).parameters
++        )
++    except (TypeError, ValueError):
++        shared_scale = False
++    # The Python wrapper can be newer than its loaded pybind extension.
++    # pybind exposes the accepted keyword in the native function docstring.
++    if (
++        not shared_scale
++        or not callable(moe)
++        or "shared_routed_post_scale" not in (getattr(moe, "__doc__", None) or "")
++    ):
++        raise RuntimeError(
++            "DeepGEMM shared expert fusion requires the Shared Expert build. "
++            "Rebuild DeepGEMM-Ascend using 3rdparty/ascend/deepgemm/README.md."
++        )
++
++
++@lru_cache(maxsize=1)
++def has_deepgemm_mega_gate() -> bool:
++    """Probe the independent optional router once per worker."""
++    try:
++        from deep_gemm import bf16_mega_gate
++    except ImportError:
++        bf16_mega_gate = None
++    if not callable(bf16_mega_gate):
++        logger.warning(
++            "Installed DeepGEMM does not export bf16_mega_gate. "
++            "Ascend MoE will use the standard router."
++        )
++        return False
++    return True
++
++
++@lru_cache(maxsize=1)
++def has_deepgemm_mega_gate_round_robin() -> bool:
++    """Probe the loaded extension, since a stale wheel can still run ordinary Gate."""
++    if not has_deepgemm_mega_gate():
++        return False
++    from deep_gemm import bf16_mega_gate
++
++    signature = bf16_mega_gate.__doc__ or ""
++    supported = all(
++        name in signature
++        for name in (
++            "round_robin", "ep_size", "deal_offset", "override_weight_scale",
++            "num_token_non_padded",
++        )
++    )
++    if not supported:
++        logger.warning("DeepGEMM MegaGate lacks round-robin support; keeping the simulator.")
++    return supported
++
++
++def prepare_deepgemm_prefill_weights(layer: torch.nn.Module, *, up_first: bool) -> None:
++    """Pack checkpoint bytes directly, without retaining a second weight layout."""
++    if up_first:
++        raise ValueError("DeepGEMM Prefill requires gate-first FP4 checkpoint weights")
++    if getattr(layer, "_deepgemm_prefill_weights_ready", False):
++        raise RuntimeError("DeepGEMM Prefill weights can only be packed once")
++    gate_up = (layer.w13_weight, layer.w13_weight_scale_inv)
++    down = (layer.w2_weight, layer.w2_weight_scale_inv)
++    for weight, scale in (gate_up, down):
++        if (
++            weight.ndim != 3
++            or weight.dtype != torch.uint8
++            or scale.dtype != torch.uint8
++            or weight.device != scale.device
++            or scale.shape[:-1] != weight.shape[:-1]
++            or weight.shape[-1] != scale.shape[-1] * 16
++            or scale.shape[-1] % 2
++        ):
++            raise ValueError("Invalid packed FP4 weights or block-32 E8M0 scales")
++
++    def as_vendor_pair(pair):
++        weight, scale = pair
++        return (
++            weight.detach().contiguous().view(torch.int8),
++            scale.detach().contiguous().view(torch.int16),
++        )
++
++    l1, l2 = get_deepgemm_ascend().transform_weights_for_mega_moe(
++        as_vendor_pair(gate_up), as_vendor_pair(down)
++    )
++    for original, packed in ((gate_up, l1), (down, l2)):
++        for param, tensor in zip(original, packed, strict=True):
++            param.data = tensor
++    layer._deepgemm_prefill_weights_ready = True
++    layer._derived_weight_cache_error = (
++        "Online weight updates are unsupported for packed Ascend DeepGEMM weights. "
++        "Restart the worker to load a different checkpoint."
++    )
++
++
++class PackedSharedExpert(NamedTuple):
++    gate_up: tuple[torch.Tensor, torch.Tensor]
++    down: tuple[torch.Tensor, torch.Tensor]
++    routed_post_scale: float
++
++
++def pack_shared_weights(shared, routed_post_scale: float) -> PackedSharedExpert:
++    """Convert the NPU linear layout [K,N] with paired E8M0 scales to MegaMoE."""
++
++    def pair(linear):
++        weight, scales = linear.weight.detach(), linear.weight_scale_inv.detach()
++        if (
++            weight.ndim != 2
++            or weight.dtype != torch.float8_e4m3fn
++            or weight.size(0) % 64
++            or scales.shape != (weight.size(0) // 64, weight.size(1), 2)
++            or scales.element_size() != 1
++            or scales.device != weight.device
++            or linear.bias is not None
++        ):
++            raise ValueError(
++                "Expected a bias-free MXFP8 shared projection [K,N] with "
++                "paired E8M0 scales [K/64,N,2] on the same device; "
++                f"got weight {tuple(weight.shape)} ({weight.dtype}, {weight.device}), "
++                f"scales {tuple(scales.shape)} ({scales.dtype}, {scales.device})"
++            )
++        # One vendor scale word holds two adjacent block-32 E8M0 bytes.
++        # Keep the pair together when transposing from [K/64, N, 2].
++        k, n = weight.shape
++        return (
++            weight.T.contiguous(),
++            scales.transpose(0, 1).contiguous().view(torch.int16).reshape(n, k // 64),
++        )
++
++    gate_up, down = get_deepgemm_ascend().transform_weights_for_mega_moe(
++        pair(shared.gate_up_proj), pair(shared.down_proj)
++    )
++    return PackedSharedExpert(gate_up, down, routed_post_scale)
++
++
++def _stage_tile(x, topk_ids, topk_weights, sym_buffer) -> None:
++    rows = x.shape[0]
++    if rows:
++        # The Mega-mHC epilogue may already have written these exact rows as
++        # MXFP8 into this buffer, which removes both the quantize and the two
++        # copies below. Anything it did not fill falls back to quantizing here.
++        from sglang.srt.hardware_backend.npu.dsv4.mxfp8_handoff import (
++            fallback_scale_alg,
++            take,
++        )
++
++        staged = take(x, buffer=sym_buffer, routed=True)
++        if staged is None:
++            quant, scales = torch.ops.npu.npu_dynamic_mx_quant(
++                x.contiguous(),
++                axis=1,
++                round_mode="rint",
++                dst_type=torch.float8_e4m3fn,
++                block_size=32,
++                scale_alg=fallback_scale_alg(),
++            )
++            sym_buffer.x[:rows].copy_(quant)
++            scale_dst = sym_buffer.x_sf[:rows]
++            scale_dst.copy_(
++                scales.contiguous().view(scale_dst.dtype).view_as(scale_dst)
++            )
++        # MegaGate may already have written these rows in place.
++        if topk_ids.data_ptr() != sym_buffer.topk_idx.data_ptr():
++            sym_buffer.topk_idx[:rows].copy_(topk_ids)
++        if topk_weights.data_ptr() != sym_buffer.topk_weights.data_ptr():
++            sym_buffer.topk_weights[:rows].copy_(topk_weights)
++    else:
++        # A rank with no local tokens must still serve remote expert traffic.
++        sym_buffer.x[:1].zero_()
++        sym_buffer.x_sf[:1].zero_()
++        sym_buffer.topk_idx[:1].fill_(-1)
++        sym_buffer.topk_weights[:1].zero_()
++
++
++def run_deepgemm_mega_moe(
++    x: torch.Tensor, config: MoeRunnerConfig, state: _MegaMoEState, sym_buffer
++) -> torch.Tensor:
++    rows = x.shape[0]
++    if x.dtype != torch.bfloat16 or x.shape != (rows, config.hidden_size):
++        raise ValueError("DeepGEMM Prefill requires token-major BF16 activations")
++    output = x.new_empty((max(rows, 1), config.hidden_size))
++    mega_moe = get_deepgemm_ascend().fp8_fp4_mega_moe
++    layer = config.layer
++    gate_up = (layer.w13_weight, layer.w13_weight_scale_inv)
++    down = (layer.w2_weight, layer.w2_weight_scale_inv)
++
++    shared = getattr(layer, "_ascend_shared_weights", None)
++    shared_args = {}
++    if shared is not None:
++        # MegaGate direct writes already include the routed scale. Decide
++        # from the original routing before slicing tiles or switching buffers.
++        prescaled = rows > 0 and (
++            state.topk_weights.data_ptr() == sym_buffer.topk_weights.data_ptr()
++        )
++        shared_args = dict(
++            shared_l1_weights=shared.gate_up,
++            shared_l2_weights=shared.down,
++            shared_routed_post_scale=1.0 if prescaled else shared.routed_post_scale,
++        )
++
++    def run_tile(tile_input, tile_ids, tile_weights, tile_output) -> None:
++        _stage_tile(tile_input, tile_ids, tile_weights, sym_buffer)
++        mega_moe(
++            tile_output,
++            gate_up,
++            down,
++            sym_buffer,
++            **shared_args,
++            activation_clamp=config.swiglu_limit,
++            low_latency=state.low_latency,
++        )
++
++    fence = _workspace_fence.get()
++    if fence is not None and fence.group is not None:
++        raise RuntimeError("MegaMoE workspace is still awaiting peer completion")
++    if state.tile_count == 1 and state.tile_barrier_group is None:
++        run_tile(x, state.topk_ids, state.topk_weights, output)
++        return output if rows else output[:0]
++
++    stream = torch.npu.current_stream(x.device)
++    tile_rows = state.buffer_capacity
++    idle_buffers = None
++    for tile_index in range(state.tile_count):
++        start = tile_index * tile_rows
++        if tile_index == 0 and rows <= tile_rows:
++            # Keep the MXFP8 handoff tag when the first tile covers this rank,
++            # including when peers need later tiles with no local rows.
++            run_tile(x, state.topk_ids, state.topk_weights, output)
++        elif start < rows:
++            tile = slice(start, start + tile_rows)
++            run_tile(
++                x[tile],
++                state.topk_ids[tile],
++                state.topk_weights[tile],
++                output[tile],
++            )
++        else:
++            # Idle ranks still serve peer experts. Reuse a sentinel output
++            # and an empty activation view for all remaining calls.
++            if idle_buffers is None:
++                empty_activations = x[:0] if rows else x
++                sentinel_output = (
++                    x.new_empty((1, config.hidden_size)) if rows else output
++                )
++                idle_buffers = (empty_activations, sentinel_output)
++            empty_activations, sentinel_output = idle_buffers
++            run_tile(
++                empty_activations,
++                state.topk_ids,
++                state.topk_weights,
++                sentinel_output,
++            )
++        # Intermediate tiles reuse the workspace immediately. The last tile
++        # can defer its fence because the next layer starts with attention.
++        if fence is not None and tile_index + 1 == state.tile_count:
++            fence.record(stream, state.tile_barrier_group)
++        else:
++            stream.synchronize()
++            dist.barrier(group=state.tile_barrier_group)
++    return output if rows else output[:0]
+diff --git a/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py b/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py
+index c91ca238..7fffc7e4 100644
+--- a/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py
++++ b/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py
+@@ -104,57 +104,29 @@ def _finalize_ids(moe, ids, valid, dispatch_info):
+ def try_mega_gate(
+     moe, hidden_states, input_ids, forward_batch
+ ) -> StandardTopKOutput | None:
+-    """Return fused Top-K output or None to use the regular AscendOps router."""
+-    if not mega_gate.should_use_mega_gate(
+-        moe, hidden_states, forward_batch, max_rows=_MEGA_GATE_MAX_TOKENS
+-    ):
+-        return None
+-    rows = hidden_states.shape[0]
+-    provider = moe.experts.dispatcher.fused_experts
+-    limit = envs.SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK
+-    # Only the scheduler-sized provider can exceed the default workspace limit.
+-    if rows > limit.get() and (
+-        provider is None or limit.is_set() or rows > provider.capacity
+-    ):
+-        return None
++    from types import SimpleNamespace
++    from sglang.srt.layers.moe import mega_gate
+ 
+-    routing_inputs = mega_gate.resolve_routing_inputs(moe, input_ids)
+-    if routing_inputs is None:
+-        return None
+-    bound, dispatch_info = routing_inputs
+-
+-    image = None
+-    if (
+-        not moe.is_hash
+-        and moe.gate.e_score_correction_bias_vl is not None
+-        and forward_batch.forward_mode.is_extend_without_speculative()
+-    ):
+-        if get_image_mask is None:
+-            return None
+-        if input_ids is not None:
+-            image = get_image_mask(rows, input_ids, moe.config.image_token_id)
+-
+-    valid = None
+-    if bound is not None:
+-        valid = _get_active_mask(rows, bound.flatten(), dtype=torch.bool)
+-    out = _route_slots(moe, provider, rows, dispatch_info)
+-    # AscendOps can scale at combine even when the gate writes directly.
+-    weights, ids = mega_gate.compute_mega_gate(
+-        moe,
+-        hidden_states,
+-        input_ids,
+-        bound=bound,
+-        dispatch_info=dispatch_info,
+-        valid=valid,
+-        image=image,
+-        scale_in_gate=moe.routed_scaling_factor_fused_in_topk,
+-        out=out,
++    provider = moe.experts.dispatcher.fused_experts
++    slots = provider.route_slots(moe.experts.is_draft, hidden_states.shape[0])
++    buf = (
++        SimpleNamespace(topk_idx=slots[0], topk_weights=slots[1])
++        if slots is not None
++        else None
+     )
+-    if out is None:
+-        ids = _finalize_ids(moe, ids, valid, dispatch_info)
+-    # Checkpoint hash routes may repeat expert IDs.
++    routing = mega_gate.run_mega_gate(moe, hidden_states, input_ids, buf, forward_batch)
++    if routing is None:
++        return None
++    if routing.in_buffer:
++        return StandardTopKOutput(
++            buf.topk_weights,
++            buf.topk_idx,
++            hidden_states.new_empty((0, moe.gate.weight.shape[0])),
++        )
++    weights, ids = routing.topk_weights, routing.topk_ids
++    # AscendOps consumes only the selected weights and IDs. Hash routes
++    # come from the checkpoint and need not contain distinct expert IDs.
+     get_forward().set("npu_moe_valid_topk_ids", not moe.is_hash)
+-    # AscendOps consumes only weights and IDs, so leave the logits empty.
+     return StandardTopKOutput(
+         weights, ids, hidden_states.new_empty((0, moe.gate.weight.shape[0]))
+     )
+diff --git a/python/sglang/srt/layers/moe/mega_gate.py b/python/sglang/srt/layers/moe/mega_gate.py
+index af694fae..0d4c4f8b 100644
+--- a/python/sglang/srt/layers/moe/mega_gate.py
++++ b/python/sglang/srt/layers/moe/mega_gate.py
+@@ -9,7 +9,6 @@ import torch
+ from sglang.kernels.ops.moe.mega_gate import bf16_mega_gate
+ from sglang.srt.environ import envs
+ from sglang.srt.eplb.expert_distribution import get_global_expert_distribution_recorder
+-from sglang.srt.eplb.expert_location_dispatch import ExpertLocationDispatchInfo
+ from sglang.srt.layers.moe.topk import (
+     TopKConfig,
+     _post_process_topk_ids,
+@@ -86,14 +85,14 @@ def mega_gate_config_supported(moe) -> bool:
+ 
+ 
+ def should_use_mega_gate(
+-    moe, hidden_states: torch.Tensor, forward_batch, *, max_rows: int | None = None
++    moe, hidden_states: torch.Tensor, forward_batch, *, max_rows=None
+ ) -> bool:
+     if not envs.SGLANG_OPT_DEEPGEMM_MEGA_GATE.get() or forward_batch is None:
+         return False
+     # Prefill, decode and verify; draft extend keeps the regular router.
+     mode = forward_batch.forward_mode
++    # The routing and the Mega-mHC input go to MegaMoE's buffer, sized to its token cap.
+     if max_rows is None:
+-        # GPU routing and Mega-mHC share the MegaMoE buffer.
+         max_rows = envs.SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK.get()
+     return (
+         (mode.is_decode() or mode.is_extend())
+@@ -130,6 +129,13 @@ def _physical_dispatch_maps(info) -> tuple[torch.Tensor, torch.Tensor]:
+     )
+ 
+ 
++_ROW_MASKS_CAPTURING_ATTR = "_mega_gate_row_masks_capturing"
++
++
++def _stream_is_capturing():
++    return torch.npu.is_current_stream_capturing()
++
++
+ @contextmanager
+ def mega_gate_forward_scope(forward_batch):
+     """One model forward: the gate's row masks are built once and shared by its
+@@ -137,18 +143,31 @@ def mega_gate_forward_scope(forward_batch):
+     if forward_batch is None or not envs.SGLANG_OPT_DEEPGEMM_MEGA_GATE.get():
+         yield
+         return
++    sentinel = object()
++    prev_masks = getattr(forward_batch, _ROW_MASKS_ATTR, sentinel)
++    prev_capturing = getattr(forward_batch, _ROW_MASKS_CAPTURING_ATTR, sentinel)
+     try:
+         setattr(forward_batch, _ROW_MASKS_ATTR, {})
++        # One driver query per scope instead of one per MoE layer; nested scopes
++        # (e.g. decoder replay tail warmup vs capture) sample their own mode.
++        setattr(forward_batch, _ROW_MASKS_CAPTURING_ATTR, _stream_is_capturing())
+     except (AttributeError, TypeError):
+         yield
+         return
+     try:
+         yield
+     finally:
+-        try:
+-            delattr(forward_batch, _ROW_MASKS_ATTR)
+-        except AttributeError:
+-            pass
++        for attr, prev in (
++            (_ROW_MASKS_ATTR, prev_masks),
++            (_ROW_MASKS_CAPTURING_ATTR, prev_capturing),
++        ):
++            try:
++                if prev is sentinel:
++                    delattr(forward_batch, attr)
++                else:
++                    setattr(forward_batch, attr, prev)
++            except AttributeError:
++                pass
+ 
+ 
+ def _gate_row_masks(moe, num_tokens, bound, image_input_ids, device, forward_batch):
+@@ -160,7 +179,12 @@ def _gate_row_masks(moe, num_tokens, bound, image_input_ids, device, forward_bat
+         id(image_input_ids) if image_input_ids is not None else None,
+         # A graph captured inside a forward (decoder replay tail) builds its own
+         # masks; ones from its eager warm-up runs would not be rebuilt on replay.
+-        isinstance(cache, dict) and torch.cuda.is_current_stream_capturing(),
++        isinstance(cache, dict)
++        and getattr(
++            forward_batch,
++            _ROW_MASKS_CAPTURING_ATTR,
++            None,
++        ),
+     )
+     if isinstance(cache, dict):
+         hit = cache.get(key)
+@@ -168,7 +192,10 @@ def _gate_row_masks(moe, num_tokens, bound, image_input_ids, device, forward_bat
+         if hit is not None and hit[0] is bound and hit[1] is image_input_ids:
+             return hit[2], hit[3]
+     valid = None
+-    if bound is not None:
++    draft = getattr(forward_batch, "_draft_gate_rows", None)
++    if draft is not None and draft[0] is bound and draft[1].numel() == num_tokens:
++        valid = draft[1]
++    elif bound is not None:
+         valid = (
+             torch.arange(num_tokens, device=device, dtype=torch.int32)
+             < bound.reshape(-1)[:1]
+@@ -181,85 +208,49 @@ def _gate_row_masks(moe, num_tokens, bound, image_input_ids, device, forward_bat
+     return valid, image
+ 
+ 
+-def resolve_routing_inputs(moe, input_ids: torch.Tensor | None):
+-    """Return the row bound and placement, or None to use the regular router."""
+-    if moe.is_hash and input_ids is None:
+-        return None
++def run_mega_gate(
++    moe, hidden_states, input_ids, buf=None, forward_batch=None
++) -> Optional[MegaGateRouting]:
+     bound, dispatch_info = moe.topk.routing_inputs()
+     if dispatch_info is not None and dispatch_info.ep_dispatch_algorithm in (
+         "lp",
+         "fake",
+     ):
+         return None
+-    return bound, dispatch_info
+-
+-
+-def run_mega_gate(
+-    moe, hidden_states, input_ids, buf=None, forward_batch=None
+-) -> Optional[MegaGateRouting]:
+-    routing_inputs = resolve_routing_inputs(moe, input_ids)
+-    if routing_inputs is None:
++    if moe.is_hash and input_ids is None:
+         return None
+-    bound, dispatch_info = routing_inputs
+     num_tokens = hidden_states.shape[0]
+     use_image = (
+         not moe.is_hash
+         and moe.gate.e_score_correction_bias_vl is not None
+         and input_ids is not None
+     )
+-    valid, image = _gate_row_masks(
+-        moe,
+-        num_tokens,
+-        bound,
+-        input_ids if use_image else None,
+-        hidden_states.device,
+-        forward_batch,
+-    )
+-    out = None
+-    if buf is not None and not captures_routed_experts(moe):
+-        out = buf.topk_idx[:num_tokens], buf.topk_weights[:num_tokens]
+-    # The GPU buffer bypasses the later routed-output scaling step.
+-    weights, ids = compute_mega_gate(
+-        moe,
+-        hidden_states,
+-        input_ids,
+-        bound=bound,
+-        dispatch_info=dispatch_info,
+-        valid=valid,
+-        image=image,
+-        scale_in_gate=out is not None or moe.routed_scaling_factor_fused_in_topk,
+-        out=out,
+-    )
+-    if out is not None:
+-        get_global_expert_distribution_recorder().on_select_experts(topk_ids=ids)
+-        return MegaGateRouting(None, None, 1.0, True)
+-
+-    return _finalize_routes(moe, hidden_states, weights, ids, bound, dispatch_info)
+-
+-
+-def compute_mega_gate(
+-    moe,
+-    hidden_states: torch.Tensor,
+-    input_ids: torch.Tensor | None,
+-    *,
+-    bound: torch.Tensor | None,
+-    dispatch_info: ExpertLocationDispatchInfo | None,
+-    valid: torch.Tensor | None,
+-    image: torch.Tensor | None,
+-    scale_in_gate: bool,
+-    out: tuple[torch.Tensor, torch.Tensor] | None,
+-) -> tuple[torch.Tensor, torch.Tensor]:
+-    """Write optional (ids, weights) slots and return (weights, ids)."""
++    routed_scaling_factor = float(moe.routed_scaling_factor)
++    fused_in_topk = moe.routed_scaling_factor_fused_in_topk
++    in_buffer = buf is not None and not captures_routed_experts(moe)
++    weight_scale = routed_scaling_factor if in_buffer and not fused_in_topk else 1.0
++    routing_override = {}
++    if routing_override:
++        # The simulator's prefix bound supersedes Gate's mask and scoring bias.
++        valid = image = None
++    else:
++        valid, image = _gate_row_masks(
++            moe,
++            num_tokens,
++            bound,
++            input_ids if use_image else None,
++            hidden_states.device,
++            forward_batch,
++        )
+     hash_ids = None
+     if moe.is_hash:
+-        token_ids = input_ids[: hidden_states.shape[0]]
++        token_ids = input_ids[:num_tokens]
+         if valid is not None:
+             token_ids = torch.where(valid, token_ids, 0)
+         hash_ids = moe.topk.tid2eid[token_ids].to(torch.int64)
+ 
+-    scale = float(moe.routed_scaling_factor) if scale_in_gate else 1.0
+     to_physical_map = logical_count = None
+-    if out is not None and dispatch_info is not None:
++    if in_buffer and dispatch_info is not None:
+         # NOTE(kpham-sgl): MegaMoE reads physical expert slots from this buffer, so
+         # under EPLB the gate must map logical ids in-kernel to stay on this path.
+         to_physical_map, logical_count = _physical_dispatch_maps(dispatch_info)
+@@ -267,18 +258,25 @@ def compute_mega_gate(
+         hidden_states,
+         moe.gate.weight,
+         moe.config.num_experts_per_tok,
+-        routed_scaling_factor=scale,
++        routed_scaling_factor=(
++            routed_scaling_factor if in_buffer or fused_in_topk else 1.0
++        ),
+         ep_rank=get_parallel().moe_ep_rank,
+-        bias=moe.gate.e_score_correction_bias,
++        bias=None if routing_override else moe.gate.e_score_correction_bias,
+         image_bias=moe.gate.e_score_correction_bias_vl if image is not None else None,
+         image_token_mask=image,
+         valid_token_mask=valid,
+         hash_topk_ids=hash_ids,
+         to_physical_map=to_physical_map,
+         logical_count=logical_count,
+-        out=out,
++        out=(
++            (buf.topk_idx[:num_tokens], buf.topk_weights[:num_tokens])
++            if in_buffer
++            else None
++        ),
++        **routing_override,
+     )
+-    if not moe.is_hash and routing_simulation_enabled():
++    if not routing_override and not moe.is_hash and routing_simulation_enabled():
+         top_k = ids.shape[1]
+         apply_routing_simulation(
+             ids,
+@@ -288,14 +286,16 @@ def compute_mega_gate(
+             top_k=top_k,
+             layer_id=moe.layer_id,
+             num_token_non_padded=bound,
+-            weight_scale=1.0 if moe.routed_scaling_factor_fused_in_topk else scale,
++            weight_scale=weight_scale,
+             to_physical_map=to_physical_map,
+             logical_count=logical_count,
+         )
+-    return weights, ids
+-
++    if in_buffer:
++        get_global_expert_distribution_recorder().on_select_experts(
++            topk_ids=buf.topk_idx[:num_tokens]
++        )
++        return MegaGateRouting(None, None, 1.0, True)
+ 
+-def _finalize_routes(moe, hidden_states, weights, ids, bound, dispatch_info):
+     if moe.is_hash:
+         config = TopKConfig(
+             top_k=moe.topk.topk,
+@@ -319,8 +319,6 @@ def _finalize_routes(moe, hidden_states, weights, ids, bound, dispatch_info):
+         get_global_expert_distribution_recorder().on_select_experts(
+             topk_ids=recorder_ids
+         )
+-    fused_in_topk = moe.routed_scaling_factor_fused_in_topk
+-    routed_scaling_factor = float(moe.routed_scaling_factor)
+     return MegaGateRouting(
+         weights, ids, 1.0 if fused_in_topk else routed_scaling_factor, False
+     )
+diff --git a/python/sglang/srt/layers/moe/token_dispatcher/ascend_ops.py b/python/sglang/srt/layers/moe/token_dispatcher/ascend_ops.py
+index 841cc45b..cd384d53 100644
+--- a/python/sglang/srt/layers/moe/token_dispatcher/ascend_ops.py
++++ b/python/sglang/srt/layers/moe/token_dispatcher/ascend_ops.py
+@@ -160,6 +160,9 @@ class _MegaMoEState:
+     valid_topk_ids: bool = False
+     ep_size: int = 0
+     padding_expert_start: int = 0
++    low_latency: bool = False
++    tile_count: int = 1
++    tile_barrier_group: object = None
+ 
+ 
+ AscendOpsForwardState = _MC2State | _AllGatherState | _AllToAllVState | _MegaMoEState
+@@ -313,6 +316,21 @@ class AscendOpsDispatcher(BaseDispatcher):
+         self, hidden_states: torch.Tensor, topk_output: TopKOutput
+     ) -> DispatchOutput:
+         topk_weights, topk_ids, _ = topk_output
++        if self.fused_experts is not None:
++            # The two phases share a packed weight layout. Select the fast
++            # kernel from rank-consistent row counts: eager TARGET_VERIFY
++            # also sets is_extend_in_batch, and idle ranks can have zero rows.
++            is_prefill = True
++            if self.moe_ascend_ops_config.decode == "fused_op":
++                counts = get_dp_global_num_tokens()
++                if counts and len(counts) == self.ep_size:
++                    is_prefill = max(counts) > min(self._fused_decode_capacity, 4096)
++                elif not get_is_extend_in_batch():
++                    # Decode graph capture uses a common padded token shape.
++                    is_prefill = False
++            return self._dispatch_fused_op(
++                hidden_states, topk_weights, topk_ids, is_prefill=is_prefill
++            )
+         is_prefill, mode = self._dispatch_mode()
+         if mode == "fused_op":
+             return self._dispatch_fused_op(
+@@ -385,6 +403,7 @@ class AscendOpsDispatcher(BaseDispatcher):
+                 padding_expert_start=self.ep_rank * self.num_local_experts,
+                 ep_size=self.ep_size,
+                 deepgemm=self.fused_experts,
++                low_latency=not is_prefill,
+             ),
+         )
+ 
+diff --git a/python/sglang/srt/models/deepseek_v4.py b/python/sglang/srt/models/deepseek_v4.py
+index c09dd3c9..f93069a9 100644
+--- a/python/sglang/srt/models/deepseek_v4.py
++++ b/python/sglang/srt/models/deepseek_v4.py
+@@ -4973,9 +4973,12 @@ class DeepseekV4Model(nn.Module):
+         pp_proxy_tensors: Optional[PPProxyTensors] = None,
+     ) -> Union[torch.Tensor, PPProxyTensors]:
+         if not _is_cuda:
+-            return self._forward_impl(
+-                input_ids, positions, forward_batch, input_embeds, pp_proxy_tensors
+-            )
++            from sglang.srt.layers.moe.mega_gate import mega_gate_forward_scope
++
++            with mega_gate_forward_scope(forward_batch):
++                return self._forward_impl(
++                    input_ids, positions, forward_batch, input_embeds, pp_proxy_tensors
++                )
+         from sglang.srt.layers.moe.mega_gate import mega_gate_forward_scope
+ 
+         try:
