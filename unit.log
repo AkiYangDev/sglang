@@ -1,0 +1,68 @@
+Fri Jan  1 06:40:41 AM UTC 2027
+	Aicore Count                   : 28
+Testing alone 60cdb47188f9a6b3a06859b845d83be57864654c
+PASS source /tmp/alone/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py /tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/mega_gate.py
+CANN 13 ids 1 weights 78 max 0.000990450382232666
+CANN 256 ids 40 weights 1536 max 0.03102591633796692
+CANN 1 ids 0 weights 6 max 0.0001980811357498169
+CANN 2 ids 2 weights 12 max 0.0008218586444854736
+CANN 128 ids 18 weights 768 max 0.022391319274902344
+CANN 1024 ids 175 weights 6144 max 0.04389066994190216
+CANN 17 ids 3 weights 102 max 0.014691323041915894
+CANN 47 ids 6 weights 282 max 0.01645280420780182
+CANN 257 ids 30 weights 1542 max 0.02971172332763672
+CANN 512 ids 90 weights 3072 max 0.03808705508708954
+CANN 513 ids 69 weights 3078 max 0.039010897278785706
+CANN 768 ids 128 weights 4608 max 0.04191051423549652
+CANN 2048 ids 341 weights 12288 max 0.04755185544490814
+PASS wrapper only, exact IDs and weights vs prior path for 14 sizes through 8192 CANN recorded separately
+PASS 24 staging and direct cases including Hash, static EPLB, masking, scale, pointer identity and sentinels
+PASS visual boundary alone
+MegaGate unavailable, using regular routing: missing lazy backend
+PASS missing operator, missing optional backend and propagated input errors
+MegaGate unavailable, using regular routing: cannot import name 'bf16_mega_gate' from 'sgl_kernel_npu.operators.moe' (/tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/__init__.py)
+................................................................ [ 32%]
+................................................................................................................... [ 91%]
+................                                                         [100%]
+195 passed, 16 warnings, 37 subtests passed in 15.70s
+Testing stack 5f75d07bc75875847d6a3531e3cd316cb6b283a5
+PASS source /tmp/stack/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py /tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/mega_gate.py
+CANN 13 ids 1 weights 78 max 0.000990450382232666
+CANN 256 ids 40 weights 1536 max 0.03102591633796692
+CANN 1 ids 0 weights 6 max 0.0001980811357498169
+CANN 2 ids 2 weights 12 max 0.0008218586444854736
+CANN 128 ids 18 weights 768 max 0.022391319274902344
+CANN 1024 ids 175 weights 6144 max 0.04389066994190216
+CANN 17 ids 3 weights 102 max 0.014691323041915894
+CANN 47 ids 6 weights 282 max 0.01645280420780182
+CANN 257 ids 30 weights 1542 max 0.02971172332763672
+CANN 512 ids 90 weights 3072 max 0.03808705508708954
+CANN 513 ids 69 weights 3078 max 0.039010897278785706
+CANN 768 ids 128 weights 4608 max 0.04191051423549652
+CANN 2048 ids 341 weights 12288 max 0.04755185544490814
+PASS wrapper only, exact IDs and weights vs prior path for 14 sizes through 8192 CANN recorded separately
+PASS 24 staging and direct cases including Hash, static EPLB, masking, scale, pointer identity and sentinels
+PASS visual boundary stack
+MegaGate unavailable, using regular routing: missing lazy backend
+MegaGate unavailable, using regular routing: cannot import name 'bf16_mega_gate' from 'sgl_kernel_npu.operators.moe' (/tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/__init__.py)
+PASS missing operator, missing optional backend and propagated input errors
+................................................................ [ 32%]
+................................................. [ 56%]
+.................................................................. [ 89%]
+.....................                                                    [100%]
+200 passed, 17 warnings, 37 subtests passed in 16.30s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+Testing CPU alone
+.............................................................................................................. [ 42%]
+..................................................................... [ 69%]
+....................................... [ 84%]
+........................................                           [100%]
+258 passed, 18 warnings, 76 subtests passed in 13.85s
+Testing CPU stack
+................................................................ [ 24%]
+................................................................................................................... [ 68%]
+......................................... [ 83%]
+...........................................                      [100%]
+263 passed, 18 warnings, 76 subtests passed in 13.93s
+PASS completed
+Fri Jan  1 06:44:01 AM UTC 2027

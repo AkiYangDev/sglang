@@ -1,0 +1,55 @@
+Fri Jan  1 06:46:32 AM UTC 2027
+	Aicore Count                   : 28
+sgl_deepgemm_ascend-0.1.6+sgl.4c483443e7a2.torch2.13.0.full.dist-info
+Testing alone 60cdb47188f9a6b3a06859b845d83be57864654c
+PASS source /tmp/alone/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py /tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/mega_gate.py
+CANN 13 ids 0 weights 0 max 0.0
+CANN 256 ids 0 weights 0 max 0.0
+CANN 1 ids 0 weights 0 max 0.0
+CANN 2 ids 0 weights 0 max 0.0
+CANN 128 ids 0 weights 0 max 0.0
+CANN 1024 ids 0 weights 0 max 0.0
+CANN 17 ids 0 weights 0 max 0.0
+CANN 47 ids 0 weights 0 max 0.0
+CANN 257 ids 0 weights 0 max 0.0
+CANN 512 ids 0 weights 0 max 0.0
+CANN 513 ids 0 weights 0 max 0.0
+CANN 768 ids 0 weights 0 max 0.0
+CANN 2048 ids 0 weights 0 max 0.0
+CANN 8192 ids 1386 weights 49151 max 0.0481378436088562
+CANN 2049 ids 323 weights 12293 max 0.044266149401664734
+PASS wrapper only, exact IDs and weights vs prior path for 15 sizes, CANN at 13 sizes through 2048
+PASS 24 staging and direct cases including Hash, static EPLB, masking, scale, pointer identity and sentinels
+PASS visual boundary alone
+PASS disabled, simulated routing and missing Hash tokens
+PASS NPU graph replay vs eager for 128, 53, 0, 127 live rows with new activations
+MegaGate unavailable, using regular routing: missing lazy backend
+PASS missing operator, missing optional backend and propagated input errors
+MegaGate unavailable, using regular routing: cannot import name 'bf16_mega_gate' from 'sgl_kernel_npu.operators.moe' (/tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/__init__.py)
+Testing stack 5f75d07bc75875847d6a3531e3cd316cb6b283a5
+PASS source /tmp/stack/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py /tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/mega_gate.py
+CANN 13 ids 0 weights 0 max 0.0
+CANN 256 ids 0 weights 0 max 0.0
+CANN 1 ids 0 weights 0 max 0.0
+CANN 2 ids 0 weights 0 max 0.0
+CANN 128 ids 0 weights 0 max 0.0
+CANN 1024 ids 0 weights 0 max 0.0
+CANN 17 ids 0 weights 0 max 0.0
+CANN 47 ids 0 weights 0 max 0.0
+CANN 257 ids 0 weights 0 max 0.0
+CANN 512 ids 0 weights 0 max 0.0
+CANN 513 ids 0 weights 0 max 0.0
+CANN 768 ids 0 weights 0 max 0.0
+CANN 2048 ids 0 weights 0 max 0.0
+CANN 8192 ids 1386 weights 49151 max 0.0481378436088562
+CANN 2049 ids 323 weights 12293 max 0.044266149401664734
+PASS wrapper only, exact IDs and weights vs prior path for 15 sizes, CANN at 13 sizes through 2048
+PASS 24 staging and direct cases including Hash, static EPLB, masking, scale, pointer identity and sentinels
+PASS visual boundary stack
+PASS disabled, simulated routing and missing Hash tokens
+PASS NPU graph replay vs eager for 128, 53, 0, 127 live rows with new activations
+MegaGate unavailable, using regular routing: missing lazy backend
+MegaGate unavailable, using regular routing: cannot import name 'bf16_mega_gate' from 'sgl_kernel_npu.operators.moe' (/tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/__init__.py)
+PASS missing operator, missing optional backend and propagated input errors
+PASS completed
+Fri Jan  1 06:48:55 AM UTC 2027
