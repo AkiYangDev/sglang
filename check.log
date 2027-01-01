@@ -1,0 +1,89 @@
+Fri Jan  1 03:32:19 PM UTC 2027
+	Aicore Count                   : 28
+deep_gemm-0.1.6+local.dist-info
+Testing alone 8d5876be175cc9f8c48cba80489cbff4c9356377
+/tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/__init__.py:64: UserWarning: sgl_kernel_npu detected Python dependency mismatch (CANN 9.3.0, arch 3510).
+Affected operators may fail to load or raise runtime errors:
+  - cannbot-dsl: not installed, expected ==0.8.5
+      Required by arch35 *_dsl operators (attention/indexer DSL backends). Install a compatible version, e.g. pip install 'cannbot-dsl==0.8.5'.
+  check_python_dependencies(_manifest)
+PASS source /tmp/alone/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py /tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/mega_gate.py
+CANN 13 ids 0 weights 0 max 0.0
+CANN 256 ids 0 weights 0 max 0.0
+CANN 1 ids 0 weights 0 max 0.0
+CANN 2 ids 0 weights 0 max 0.0
+CANN 128 ids 0 weights 0 max 0.0
+CANN 1024 ids 0 weights 0 max 0.0
+CANN 17 ids 0 weights 0 max 0.0
+CANN 47 ids 0 weights 0 max 0.0
+CANN 257 ids 0 weights 0 max 0.0
+CANN 512 ids 0 weights 0 max 0.0
+CANN 513 ids 0 weights 0 max 0.0
+CANN 768 ids 0 weights 0 max 0.0
+CANN 2048 ids 0 weights 0 max 0.0
+CANN 8192 ids 0 weights 0 max 0.0
+CANN 2049 ids 0 weights 0 max 0.0
+PASS wrapper only, exact IDs and weights vs prior path and CANN for 15 sizes through 8192
+PASS default and explicit limits, provider capacity and regular fallback at 8193
+PASS 24 staging and direct cases including Hash, static EPLB, masking, scale, pointer identity and sentinels
+PASS visual boundary alone
+PASS disabled, simulated routing and missing Hash tokens
+PASS NPU graph replay vs eager for 128, 53, 0, 127 live rows with new activations
+MegaGate unavailable, using regular routing: missing lazy backend
+PASS missing operator, missing optional backend and propagated input errors
+MegaGate unavailable, using regular routing: cannot import name 'bf16_mega_gate' from 'sgl_kernel_npu.operators.moe' (/tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/__init__.py)
+................................................................ [ 32%]
+................................................................................................................... [ 91%]
+................                                                         [100%]
+195 passed, 17 warnings, 37 subtests passed in 14.98s
+Testing stack c8d2d10c2ce608f70bd589da0646fb48fba4c442
+/tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/__init__.py:64: UserWarning: sgl_kernel_npu detected Python dependency mismatch (CANN 9.3.0, arch 3510).
+Affected operators may fail to load or raise runtime errors:
+  - cannbot-dsl: not installed, expected ==0.8.5
+      Required by arch35 *_dsl operators (attention/indexer DSL backends). Install a compatible version, e.g. pip install 'cannbot-dsl==0.8.5'.
+  check_python_dependencies(_manifest)
+PASS source /tmp/stack/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py /tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/mega_gate.py
+CANN 13 ids 0 weights 0 max 0.0
+CANN 256 ids 0 weights 0 max 0.0
+CANN 1 ids 0 weights 0 max 0.0
+CANN 2 ids 0 weights 0 max 0.0
+CANN 128 ids 0 weights 0 max 0.0
+CANN 1024 ids 0 weights 0 max 0.0
+CANN 17 ids 0 weights 0 max 0.0
+CANN 47 ids 0 weights 0 max 0.0
+CANN 257 ids 0 weights 0 max 0.0
+CANN 512 ids 0 weights 0 max 0.0
+CANN 513 ids 0 weights 0 max 0.0
+CANN 768 ids 0 weights 0 max 0.0
+CANN 2048 ids 0 weights 0 max 0.0
+CANN 8192 ids 0 weights 0 max 0.0
+CANN 2049 ids 0 weights 0 max 0.0
+PASS wrapper only, exact IDs and weights vs prior path and CANN for 15 sizes through 8192
+PASS default and explicit limits, provider capacity and regular fallback at 8193
+PASS 24 staging and direct cases including Hash, static EPLB, masking, scale, pointer identity and sentinels
+PASS visual boundary stack
+PASS disabled, simulated routing and missing Hash tokens
+PASS NPU graph replay vs eager for 128, 53, 0, 127 live rows with new activations
+MegaGate unavailable, using regular routing: missing lazy backend
+PASS missing operator, missing optional backend and propagated input errors
+MegaGate unavailable, using regular routing: cannot import name 'bf16_mega_gate' from 'sgl_kernel_npu.operators.moe' (/tmp/kernel/python/sgl_kernel_npu/sgl_kernel_npu/operators/moe/__init__.py)
+................................................................ [ 32%]
+................................................. [ 56%]
+.................................................................. [ 89%]
+.....................                                                    [100%]
+200 passed, 18 warnings, 37 subtests passed in 15.85s
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+Testing CPU alone
+.............................................................................................................. [ 42%]
+..................................................................... [ 69%]
+....................................... [ 84%]
+........................................                           [100%]
+258 passed, 18 warnings, 76 subtests passed in 13.67s
+Testing CPU stack
+................................................................ [ 24%]
+................................................................................................................... [ 68%]
+......................................... [ 83%]
+...........................................                      [100%]
+263 passed, 18 warnings, 76 subtests passed in 13.75s
+PASS completed
+Fri Jan  1 03:35:43 PM UTC 2027

@@ -1,0 +1,687 @@
+diff --git a/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py b/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
+index ff7af7d0d..02605b12a 100644
+--- a/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
++++ b/python/sglang/srt/hardware_backend/npu/attention/ascend_dsv4_backend.py
+@@ -2964,10 +2964,13 @@ class LowRatioCompressAscendBackendMixin:
+                 has_cmp_kv=ratio > 0,
+             )
+             key = f"kernel_metadata_{attention_type}"
++            # Warmup needs a valid schedule even for zero-length rows:
++            # MQSMLA only clears empty rows assigned to a core.
+             buf = self.graph_metadata.get(key)
+             if buf is None or buf.shape != probe.shape:
+-                buf = torch.zeros_like(probe)
++                buf = torch.empty_like(probe)
+                 self.graph_metadata[key] = buf
++            buf.copy_(probe)
+             metadata.kernel_metadata[f"{attention_type}_metadata"] = buf
+         for ratio in self._dsv41_low_ratios():
+             probe = ds41.quant_lightning_indexer_metadata_dsl(
+@@ -3523,6 +3526,11 @@ class DeepseekV4AscendAttnBackend(
+                 topk_blocks,
+             )
+ 
++    def _prefill_fits_kv_capacity(self, seq_lens_cpu: Optional[torch.Tensor]) -> bool:
++        if seq_lens_cpu is None or seq_lens_cpu.numel() == 0:
++            return True
++        return int(seq_lens_cpu.max()) <= self.max_kv_len
++
+     def can_run_prefill_cuda_graph(self, forward_batch: ForwardBatch) -> bool:
+         if not self._dsv4_has_low_ratio:
+             return True
+@@ -3537,22 +3545,14 @@ class DeepseekV4AscendAttnBackend(
+             return False
+         if forward_batch.forward_mode.is_idle():
+             return True
+-        seq_lens_cpu = forward_batch.seq_lens_cpu
+-        if seq_lens_cpu is not None and seq_lens_cpu.numel():
+-            if int(seq_lens_cpu.max()) > int(self.max_context_len):
+-                return False
+-        return True
++        return self._prefill_fits_kv_capacity(forward_batch.seq_lens_cpu)
+ 
+     def vote_prefill_cuda_graph(self, batch) -> bool:
+         if not self._dsv4_has_low_ratio:
+             return True
+         if batch.forward_mode.is_mixed():
+             return False
+-        seq_lens_cpu = batch.seq_lens_cpu
+-        if seq_lens_cpu is not None and seq_lens_cpu.numel():
+-            if int(seq_lens_cpu.max()) > int(self.max_context_len):
+-                return False
+-        return True
++        return self._prefill_fits_kv_capacity(batch.seq_lens_cpu)
+ 
+     def _validate_spec_support(self, spec_algorithm) -> None:
+         """The gate for every speculative-decoding constraint of this backend.
+diff --git a/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py b/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py
+new file mode 100644
+index 000000000..fdeb193c6
+--- /dev/null
++++ b/python/sglang/srt/hardware_backend/npu/moe/mega_gate.py
+@@ -0,0 +1,208 @@
++"""BF16 MegaGate routing for AscendOps."""
++
++import logging
++
++import torch
++
++from sglang.srt.environ import envs
++from sglang.srt.eplb.expert_distribution import get_global_expert_distribution_recorder
++from sglang.srt.eplb.expert_location_dispatch import topk_ids_logical_to_physical
++from sglang.srt.hardware_backend.npu.moe.mega_moe import (
++    _get_active_mask,
++    get_padding_expert_ids,
++)
++from sglang.srt.layers.moe import mega_gate
++from sglang.srt.layers.moe.topk import (
++    StandardTopKOutput,
++    capture_routed_experts_if_allowed,
++    routing_simulation_enabled,
++)
++from sglang.srt.runtime_context import get_exec, get_forward, get_parallel
++
++logger = logging.getLogger(__name__)
++
++# Fused and regular prefill must agree on visual routing across the row limit.
++try:
++    from sglang.srt.hardware_backend.npu.moe.visual import get_image_mask
++except ModuleNotFoundError as exc:
++    if exc.name != "sglang.srt.hardware_backend.npu.moe.visual":
++        raise
++    get_image_mask = None
++
++
++# The operator row limit is independent of the expert workspace size.
++_MAX_GATE_ROWS = 1 << 20
++
++
++def mega_gate_supported(moe) -> bool:
++    from sglang.srt.hardware_backend.npu.utils import is_npu_arch35
++
++    return is_npu_arch35() and mega_gate.mega_gate_config_supported(moe)
++
++
++def _within_gate_row_limit(rows: int, provider) -> bool:
++    limit = envs.SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK
++    if rows <= limit.get():
++        return True
++    # A scheduler-sized workspace can exceed the default, never an explicit limit.
++    return provider is not None and not limit.is_set() and rows <= provider.capacity
++
++
++def _direct_route_slots(moe, provider, rows, dispatch_info):
++    """Write into provider slots only when routing needs no postprocessing."""
++    if provider is None:
++        return None
++    if dispatch_info is not None and dispatch_info.ep_dispatch_algorithm != "static":
++        return None
++    if mega_gate.captures_routed_experts(moe):
++        return None
++    if get_exec().moe.expert_distribution_recorder_mode is not None:
++        return None
++    return provider.route_slots(moe.experts.is_draft, rows)
++
++
++def _finalize_staged_ids(moe, ids, valid_mask, dispatch_info, provider):
++    """Capture logical routes, record physical routes and pad only for dispatch."""
++    ids = ids.to(torch.int32)
++    if not moe.is_hash:
++        capture_routed_experts_if_allowed(moe.topk.topk_config, moe.layer_id, ids)
++
++    if dispatch_info is not None:
++        # MegaGate marks padding with -1, which must not index the placement map.
++        if valid_mask is not None:
++            ids = torch.where(valid_mask[:, None], ids, 0)
++        ids = topk_ids_logical_to_physical(ids, dispatch_info)
++        # DeepGEMM and the recorder both skip -1. Restore it after mapping.
++        if valid_mask is not None and (
++            provider is not None
++            or get_exec().moe.expert_distribution_recorder_mode is not None
++        ):
++            ids = torch.where(valid_mask[:, None], ids, -1)
++    get_global_expert_distribution_recorder().on_select_experts(topk_ids=ids)
++
++    if valid_mask is None or provider is not None:
++        return ids
++
++    dispatcher = moe.experts.dispatcher
++    if getattr(dispatcher, "pads_expert_ids", False):
++        # CANN MegaMoE assigns physical IDs while masking the activations.
++        return ids
++    # Other dispatchers count zero-weight routes. Spread them across EP ranks.
++    padding_ids = get_padding_expert_ids(
++        ids.shape[1],
++        ids.device,
++        expert_start=dispatcher.ep_rank * dispatcher.num_local_experts,
++        num_experts=dispatcher.num_experts,
++    )
++    return torch.where(valid_mask[:, None], ids, padding_ids)
++
++
++def _run_mega_gate(
++    moe, hidden_states, input_ids, *, valid_mask, image_mask, dispatch_info, out
++) -> tuple[torch.Tensor, torch.Tensor]:
++    """Return (IDs, weights), mapping IDs in the kernel only for direct writes."""
++    from sgl_kernel_npu.operators.moe import bf16_mega_gate
++
++    to_physical_map = logical_count = None
++    if out is not None and dispatch_info is not None:
++        to_physical_map, logical_count = mega_gate.physical_dispatch_maps(dispatch_info)
++
++    fix_routing_mask = hash_ids = None
++    if moe.is_hash:
++        rows = hidden_states.shape[0]
++        hash_ids = mega_gate.hash_topk_ids(moe, input_ids, rows, valid_mask)
++        fix_routing_mask = torch.ones(
++            rows, dtype=torch.bool, device=hidden_states.device
++        )
++
++    image_bias = moe.gate.e_score_correction_bias_vl if image_mask is not None else None
++    # Combine may own the routed scale even when the gate writes directly.
++    scale = 1.0
++    if moe.routed_scaling_factor_fused_in_topk:
++        scale = float(moe.routed_scaling_factor)
++
++    return bf16_mega_gate(
++        hidden_states,
++        moe.gate.weight,
++        moe.config.num_experts_per_tok,
++        routed_scaling_factor=scale,
++        ep_rank=get_parallel().moe_ep_rank,
++        bias=moe.gate.e_score_correction_bias,
++        image_bias=image_bias,
++        image_token_mask=image_mask,
++        mask=valid_mask,
++        fix_routing_mask=fix_routing_mask,
++        unmapped_topk_idx=hash_ids,
++        to_physical_map=to_physical_map,
++        logical_count=logical_count,
++        out=out,
++    )
++
++
++def try_mega_gate(
++    moe, hidden_states, input_ids, forward_batch
++) -> StandardTopKOutput | None:
++    """Return fused Top-K output or None to use the regular AscendOps router."""
++    if not mega_gate.should_use_mega_gate(
++        moe, hidden_states, forward_batch, max_rows=_MAX_GATE_ROWS
++    ):
++        return None
++    # The ordinary NPU router already applies the simulated expert assignment.
++    if not moe.is_hash and routing_simulation_enabled():
++        return None
++
++    rows = hidden_states.shape[0]
++    provider = getattr(moe.experts.dispatcher, "fused_experts", None)
++    if not _within_gate_row_limit(rows, provider):
++        return None
++
++    routing_inputs = mega_gate.resolve_routing_inputs(moe, input_ids)
++    if routing_inputs is None:
++        return None
++    num_token_non_padded, dispatch_info = routing_inputs
++
++    image_mask = None
++    if (
++        not moe.is_hash
++        and moe.gate.e_score_correction_bias_vl is not None
++        and forward_batch.forward_mode.is_extend_without_speculative()
++    ):
++        if get_image_mask is None:
++            return None
++        if input_ids is not None:
++            image_mask = get_image_mask(rows, input_ids, moe.config.image_token_id)
++
++    valid_mask = None
++    if num_token_non_padded is not None:
++        valid_mask = _get_active_mask(
++            rows, num_token_non_padded.flatten(), dtype=torch.bool
++        )
++
++    slots = _direct_route_slots(moe, provider, rows, dispatch_info)
++    try:
++        ids, weights = _run_mega_gate(
++            moe,
++            hidden_states,
++            input_ids,
++            valid_mask=valid_mask,
++            image_mask=image_mask,
++            dispatch_info=dispatch_info,
++            out=slots,
++        )
++    except ImportError as exc:
++        # Older wheels lack the operator. Its optional backend also loads lazily.
++        moe.mega_gate_supported = False
++        logger.warning_once("MegaGate unavailable, using regular routing: %s", str(exc))
++        return None
++
++    if slots is None:
++        ids = _finalize_staged_ids(moe, ids, valid_mask, dispatch_info, provider)
++
++    # Checkpoint hash routes may repeat expert IDs.
++    get_forward().set("npu_moe_valid_topk_ids", not moe.is_hash)
++    return StandardTopKOutput(
++        topk_weights=weights,
++        topk_ids=ids,
++        # AscendOps only consumes the selected IDs and weights.
++        router_logits=hidden_states.new_empty((0, moe.gate.weight.shape[0])),
++    )
+diff --git a/python/sglang/srt/hardware_backend/npu/moe/mega_moe.py b/python/sglang/srt/hardware_backend/npu/moe/mega_moe.py
+index 34ed9f98c..9d7725139 100644
+--- a/python/sglang/srt/hardware_backend/npu/moe/mega_moe.py
++++ b/python/sglang/srt/hardware_backend/npu/moe/mega_moe.py
+@@ -40,8 +40,9 @@ _COMPACT_INDEX_SOC_VERSION_LIMIT = 260
+ _ROW_INDICES: dict[tuple[torch.device, int], torch.Tensor] = {}
+ _DUMMY_IDS: dict[tuple[torch.device, int], torch.Tensor] = {}
+ _STATIC_ACTIVE_MASKS: dict[tuple[torch.device, int, int], torch.Tensor] = {}
+-_MASK_CACHE: dict[tuple[int, torch.device, int, torch.dtype], torch.Tensor] = {}
++_MASK_CACHE: dict[tuple, Optional[torch.Tensor]] = {}
+ _MASK_CACHE_OWNER: Optional[weakref.ReferenceType] = None
++_MASK_CACHE_CAPTURING = False
+ 
+ 
+ def _mega_moe_ops():
+@@ -608,12 +609,15 @@ def _compact_index_window_fits(
+ 
+ 
+ def _row_indices(rows: int, device: torch.device) -> torch.Tensor:
+-    key = (device, rows)
++    # Keep old buckets alive for captured graphs that still read them.
++    capacity = 1 << (rows - 1).bit_length()
++    key = (device, capacity)
+     index = _ROW_INDICES.get(key)
+     if index is None:
+-        index = torch.arange(rows, dtype=torch.int32, device=device)
+-        _ROW_INDICES[key] = index
+-    return index
++        index = torch.arange(capacity, dtype=torch.int32, device=device)
++        if not _is_npu_stream_capturing(device):
++            _ROW_INDICES[key] = index
++    return index[:rows]
+ 
+ 
+ def _dummy_ids(topk: int, device: torch.device) -> torch.Tensor:
+@@ -633,14 +637,21 @@ def _mask_cache_for_current_forward() -> Optional[dict]:
+     owner = get_forward_context().moe_num_token_non_padded
+     if owner is None:
+         return None
+-    global _MASK_CACHE, _MASK_CACHE_OWNER
+-    if _MASK_CACHE_OWNER is None or _MASK_CACHE_OWNER() is not owner:
++    global _MASK_CACHE_OWNER, _MASK_CACHE_CAPTURING
++    # A capture inside an eager forward must record its own mask operations.
++    capturing = is_npu() and torch.npu.is_current_stream_capturing()
++    if (
++        _MASK_CACHE_OWNER is None
++        or _MASK_CACHE_OWNER() is not owner
++        or _MASK_CACHE_CAPTURING != capturing
++    ):
+         try:
+             ref = weakref.ref(owner)
+         except TypeError:
+             return None
+         _MASK_CACHE_OWNER = ref
+-        _MASK_CACHE = {}
++        _MASK_CACHE_CAPTURING = capturing
++        _MASK_CACHE.clear()
+     return _MASK_CACHE
+ 
+ 
+@@ -668,6 +679,20 @@ def _get_active_mask(
+     return mask
+ 
+ 
++@lru_cache(maxsize=None)
++def get_padding_expert_ids(
++    topk: int, device: torch.device, *, expert_start: int, num_experts: int
++) -> torch.Tensor:
++    # Dispatch needs distinct physical IDs even for zero-weight rows.
++    ids = torch.arange(
++        expert_start, expert_start + topk, dtype=torch.int32, device=device
++    )
++    # When a shard is narrower than Top-K, wrap the last rank onto rank zero.
++    if expert_start + topk > num_experts:
++        ids.remainder_(num_experts)
++    return ids
++
++
+ def _is_npu_stream_capturing(device: torch.device) -> bool:
+     return device.type == "npu" and torch.npu.is_current_stream_capturing()
+ 
+diff --git a/python/sglang/srt/layers/moe/mega_gate.py b/python/sglang/srt/layers/moe/mega_gate.py
+index 228d9230e..10008d7c7 100644
+--- a/python/sglang/srt/layers/moe/mega_gate.py
++++ b/python/sglang/srt/layers/moe/mega_gate.py
+@@ -41,9 +41,12 @@ def _mega_gate_platform_supported() -> bool:
+ 
+ 
+ def mega_gate_supported(moe) -> bool:
++    return _mega_gate_platform_supported() and mega_gate_config_supported(moe)
++
++
++def mega_gate_config_supported(moe) -> bool:
+     if (
+-        not _mega_gate_platform_supported()
+-        or moe.config.model_type != "deepseek_v41"
++        moe.config.model_type != "deepseek_v41"
+         or moe.topk.enable_waterfill
+         or moe.num_fused_shared_experts
+         or get_exec().deterministic.enable_deterministic_inference
+@@ -89,7 +92,9 @@ def mega_gate_supported(moe) -> bool:
+     )
+ 
+ 
+-def should_use_mega_gate(moe, hidden_states: torch.Tensor, forward_batch) -> bool:
++def should_use_mega_gate(
++    moe, hidden_states: torch.Tensor, forward_batch, *, max_rows: int | None = None
++) -> bool:
+     if not envs.SGLANG_OPT_DEEPGEMM_MEGA_GATE.get() or forward_batch is None:
+         return False
+     mode = forward_batch.forward_mode
+@@ -97,8 +102,9 @@ def should_use_mega_gate(moe, hidden_states: torch.Tensor, forward_batch) -> boo
+         from sglang.srt.hardware_backend.sail.moe.mega_gate import batch_supported
+ 
+         return batch_supported(moe, hidden_states, mode)
+-    # The routing and the Mega-mHC input go to MegaMoE's buffer, sized to its token cap.
+-    max_rows = envs.SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK.get()
++    if max_rows is None:
++        # GPU routing and Mega-mHC share the MegaMoE buffer.
++        max_rows = envs.SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK.get()
+     return (mode.is_decode() or mode.is_extend()) and _mega_gate_batch_supported(
+         moe, hidden_states, max_rows
+     )
+@@ -114,7 +120,7 @@ def _mega_gate_batch_supported(moe, hidden_states, max_rows):
+     )
+ 
+ 
+-def _captures_routed_experts(moe) -> bool:
++def captures_routed_experts(moe) -> bool:
+     return (
+         not moe.is_hash
+         and moe.topk.topk_config.allow_routed_experts_capture
+@@ -127,7 +133,7 @@ def _ones(num_experts: int, device: torch.device) -> torch.Tensor:
+     return torch.ones(num_experts, dtype=torch.int32, device=device)
+ 
+ 
+-def _physical_dispatch_maps(info) -> tuple[torch.Tensor, torch.Tensor]:
++def physical_dispatch_maps(info) -> tuple[torch.Tensor, torch.Tensor]:
+     if info.mega_gate_maps is not None:
+         return info.mega_gate_maps
+     if info.ep_dispatch_algorithm == "static":
+@@ -190,17 +196,34 @@ def _gate_row_masks(moe, num_tokens, bound, image_input_ids, device, forward_bat
+     return valid, image
+ 
+ 
+-def run_mega_gate(
+-    moe, hidden_states, input_ids, buf=None, forward_batch=None
+-) -> Optional[MegaGateRouting]:
++def resolve_routing_inputs(moe, input_ids: torch.Tensor | None):
++    """Return the row bound and placement, or None to use the regular router."""
++    if moe.is_hash and input_ids is None:
++        return None
+     bound, dispatch_info = moe.topk.routing_inputs()
+     if dispatch_info is not None and dispatch_info.ep_dispatch_algorithm in (
+         "lp",
+         "fake",
+     ):
+         return None
+-    if moe.is_hash and input_ids is None:
++    return bound, dispatch_info
++
++
++def hash_topk_ids(moe, input_ids, num_tokens, valid_mask):
++    """Use a safe lookup index for padded tokens. The gate masks their routes."""
++    token_ids = input_ids[:num_tokens]
++    if valid_mask is not None:
++        token_ids = torch.where(valid_mask, token_ids, 0)
++    return moe.topk.tid2eid[token_ids].to(torch.int64)
++
++
++def run_mega_gate(
++    moe, hidden_states, input_ids, buf=None, forward_batch=None
++) -> Optional[MegaGateRouting]:
++    routing_inputs = resolve_routing_inputs(moe, input_ids)
++    if routing_inputs is None:
+         return None
++    bound, dispatch_info = routing_inputs
+     num_tokens = hidden_states.shape[0]
+     use_image = (
+         not moe.is_hash
+@@ -215,21 +238,16 @@ def run_mega_gate(
+         hidden_states.device,
+         forward_batch,
+     )
+-    hash_ids = None
+-    if moe.is_hash:
+-        token_ids = input_ids[:num_tokens]
+-        if valid is not None:
+-            token_ids = torch.where(valid, token_ids, 0)
+-        hash_ids = moe.topk.tid2eid[token_ids].to(torch.int64)
++    hash_ids = hash_topk_ids(moe, input_ids, num_tokens, valid) if moe.is_hash else None
+ 
+     routed_scaling_factor = float(moe.routed_scaling_factor)
+     fused_in_topk = moe.routed_scaling_factor_fused_in_topk
+-    in_buffer = buf is not None and not _captures_routed_experts(moe)
++    in_buffer = buf is not None and not captures_routed_experts(moe)
+     to_physical_map = logical_count = None
+     if in_buffer and dispatch_info is not None:
+         # NOTE(kpham-sgl): MegaMoE reads physical expert slots from this buffer, so
+         # under EPLB the gate must map logical ids in-kernel to stay on this path.
+-        to_physical_map, logical_count = _physical_dispatch_maps(dispatch_info)
++        to_physical_map, logical_count = physical_dispatch_maps(dispatch_info)
+     weights, ids = bf16_mega_gate(
+         hidden_states,
+         moe.gate.weight,
+diff --git a/python/sglang/srt/models/deepseek_v2.py b/python/sglang/srt/models/deepseek_v2.py
+index 9a701a523..8685f7e64 100644
+--- a/python/sglang/srt/models/deepseek_v2.py
++++ b/python/sglang/srt/models/deepseek_v2.py
+@@ -272,6 +272,11 @@ else:
+     _hip_act = None
+     _hip_moe = None
+ 
++if _is_npu:
++    from sglang.srt.hardware_backend.npu.moe import mega_gate as npu_mega_gate
++else:
++    npu_mega_gate = None
++
+ if _is_cuda:
+     from sglang.kernels.ops.gemm.tiny_gemm import tiny_gemm_bf16
+ elif _is_npu:
+@@ -1927,9 +1932,18 @@ class DeepseekV2MoE(nn.Module):
+             sbo_enabled_flag and SboFlags.enable_combine_shared_two_stream_overlap()
+         )
+ 
+-        if hidden_states.shape[0] > 0:
+-            # router_logits: (num_tokens, n_experts)
+-            router_logits = self.gate(hidden_states, forward_batch=forward_batch)
++        router_logits = None
++        if hidden_states.shape[0] == 0:
++            topk_output = self.topk.empty_topk_output(hidden_states.device)
++        else:
++            topk_output = None
++            if npu_mega_gate is not None and self.moe_a2a_backend.is_ascend_ops():
++                topk_output = npu_mega_gate.try_mega_gate(
++                    self, hidden_states, input_ids_global, forward_batch
++                )
++            if topk_output is None:
++                router_logits = self.gate(hidden_states, forward_batch=forward_batch)
++
+             if (
+                 not sbo_enabled_flag
+                 and self.num_fused_shared_experts == 0
+@@ -1950,6 +1964,9 @@ class DeepseekV2MoE(nn.Module):
+                         torch.cuda.current_stream().wait_event(shared_event)
+                 else:
+                     shared_output = self._forward_shared_experts(hidden_states)
++
++        # Keep the shared FFN between projection and Top-K on the regular path.
++        if router_logits is not None:
+             topk_kwargs = (
+                 {"input_ids": input_ids_global}
+                 if getattr(self, "is_hash", False)
+@@ -1960,10 +1977,6 @@ class DeepseekV2MoE(nn.Module):
+                 router_logits,
+                 **topk_kwargs,
+             )
+-        else:
+-            topk_output = self.topk.empty_topk_output(
+-                hidden_states.device,
+-            )
+ 
+         if sbo_overlap_dispatch_flag:
+             shared_output = None
+@@ -2295,6 +2308,9 @@ class DeepseekV2MoE(nn.Module):
+ 
+     @cached_property
+     def mega_gate_supported(self) -> bool:
++        if npu_mega_gate is not None:
++            return npu_mega_gate.mega_gate_supported(self)
++
+         from sglang.srt.layers.moe.mega_gate import mega_gate_supported
+ 
+         return mega_gate_supported(self)
+diff --git a/test/registered/unit/npu/attention/test_npu_dsv41_low_ratio_backend.py b/test/registered/unit/npu/attention/test_npu_dsv41_low_ratio_backend.py
+index bb9c9252d..cf16f14ec 100644
+--- a/test/registered/unit/npu/attention/test_npu_dsv41_low_ratio_backend.py
++++ b/test/registered/unit/npu/attention/test_npu_dsv41_low_ratio_backend.py
+@@ -82,7 +82,7 @@ class _Ds41Stub(ModuleType):
+     """Stand-in for the entry points ``_ds41_ops`` returns.
+ 
+     Only the metadata entry points are exercised by these tests; each returns
+-    a real int32 tensor so the graph-buffer ``torch.zeros_like`` probe works.
++    a real int32 tensor for the persistent graph buffers.
+     """
+ 
+     def __init__(self):
+@@ -97,8 +97,10 @@ class _Ds41Stub(ModuleType):
+ 
+     @staticmethod
+     def mixed_quant_sparse_flash_mla_metadata_dsl(*args, **kwargs):
+-        # The operator returns (2 * cube_core_num,) int32.
+-        return torch.zeros(48, dtype=torch.int32)
++        # Even empty queries need an enabled core for the output write.
++        table = torch.zeros(48, dtype=torch.int32)
++        table[0] = 1
++        return table
+ 
+     @staticmethod
+     def quant_lightning_indexer_metadata_dsl(*args, **kwargs):
+@@ -1409,10 +1411,13 @@ class TestGraphBuffers(CustomTestCase):
+         self.assertEqual(metadata.dsv41_win_sparse_indices.shape, (4, 1, 128))
+         self.assertEqual(metadata.dsv41_win_topk_length.shape, (4, 1))
+         self.assertEqual(metadata.dsv41_cmp_topk_length_c2.shape, (4, 1))
+-        # MQSMLA metadata is (2 * cube cores,), not the V4 fixed 1024.
+-        self.assertEqual(metadata.kernel_metadata["win_metadata"].shape, (48,))
+-        self.assertEqual(metadata.kernel_metadata["c1a_metadata"].shape, (48,))
+-        self.assertEqual(metadata.kernel_metadata["c2a_metadata"].shape, (48,))
++        schedules = {}
++        for key in ("win_metadata", "c1a_metadata", "c2a_metadata"):
++            table = metadata.kernel_metadata[key]
++            self.assertEqual(table.shape, (48,))
++            self.assertEqual(table[0].item(), 1)
++            schedules[key] = table
++            table.zero_()
+         # QLI metadata is the fixed 1024.
+         self.assertEqual(metadata.kernel_metadata["c1a_qli_metadata"].shape, (1024,))
+         self.assertEqual(metadata.kernel_metadata["c2a_qli_metadata"].shape, (1024,))
+@@ -1422,6 +1427,9 @@ class TestGraphBuffers(CustomTestCase):
+         lengths = metadata.dsv41_win_topk_length
+         lengths.fill_(3)
+         backend._init_dsv41_graph_metadata(metadata, bs=4, device="cpu", num_tokens=4)
++        for key, table in schedules.items():
++            self.assertIs(metadata.kernel_metadata[key], table)
++            self.assertEqual(table[0].item(), 1)
+         self.assertIs(metadata.dsv41_win_sparse_indices, indices)
+         self.assertIs(metadata.dsv41_win_topk_length, lengths)
+         self.assertTrue((lengths == 3).all())
+@@ -3772,7 +3780,7 @@ class TestV41PrefillCapability(unittest.TestCase):
+ class TestV41PrefillAdmission(unittest.TestCase):
+     def test_mixed_and_over_context_batches_are_rejected(self):
+         backend = _low_ratio_backend()
+-        backend.max_context_len = 10
++        backend.max_kv_len = 10
+         mixed = SimpleNamespace(
+             forward_mode=SimpleNamespace(is_mixed=lambda: True, is_idle=lambda: False),
+             _original_forward_mode=None,
+@@ -3796,10 +3804,14 @@ class TestV41PrefillAdmission(unittest.TestCase):
+         ok = SimpleNamespace(
+             forward_mode=SimpleNamespace(is_mixed=lambda: False, is_idle=lambda: False),
+             _original_forward_mode=None,
+-            seq_lens_cpu=torch.tensor([9], dtype=torch.int32),
++            seq_lens_cpu=None,
+         )
+-        self.assertTrue(backend.can_run_prefill_cuda_graph(ok))
+-        self.assertTrue(backend.vote_prefill_cuda_graph(ok))
++        for lengths in (None, [], [9], [1, 10]):
++            ok.seq_lens_cpu = (
++                None if lengths is None else torch.tensor(lengths, dtype=torch.int32)
++            )
++            self.assertTrue(backend.can_run_prefill_cuda_graph(ok))
++            self.assertTrue(backend.vote_prefill_cuda_graph(ok))
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/test/registered/unit/npu/moe/test_npu_topk.py b/test/registered/unit/npu/moe/test_npu_topk.py
+index 83d840370..db9a710a9 100644
+--- a/test/registered/unit/npu/moe/test_npu_topk.py
++++ b/test/registered/unit/npu/moe/test_npu_topk.py
+@@ -60,6 +60,57 @@ def _softmax_result():
+     return weights, ids, "aux"
+ 
+ 
++class TestMegaGateDirectSlots(CustomTestCase):
++    def test_direct_slots_preserve_routed_scaling(self):
++        """Writing into provider slots must not scale routed weights twice."""
++        from sglang.srt.hardware_backend.npu.moe import mega_gate as npu_gate
++        from sglang.srt.layers.moe import mega_gate
++
++        slots = (torch.empty(2, 2, dtype=torch.int64), torch.empty(2, 2))
++        provider = SimpleNamespace(route_slots=lambda draft, rows: slots)
++        moe = SimpleNamespace(
++            is_hash=False,
++            routed_scaling_factor=2.5,
++            config=SimpleNamespace(num_experts_per_tok=2),
++            gate=SimpleNamespace(
++                weight=torch.empty(2, 256),
++                e_score_correction_bias=None,
++                e_score_correction_bias_vl=None,
++            ),
++            topk=SimpleNamespace(
++                routing_inputs=lambda: (None, None),
++                topk_config=_cfg(allow_routed_experts_capture=False),
++            ),
++            experts=SimpleNamespace(
++                dispatcher=SimpleNamespace(fused_experts=provider), is_draft=False
++            ),
++        )
++
++        def gate(x, weight, k, *, out, routed_scaling_factor, **kwargs):
++            ids, weights = out
++            ids.copy_(torch.arange(k))
++            weights.fill_(routed_scaling_factor / k)
++            return ids, weights
++
++        hidden = torch.ones(2, 256, dtype=torch.bfloat16)
++        with (
++            get_context().override_server_args(expert_distribution_recorder_mode=None),
++            patch.object(mega_gate, "should_use_mega_gate", return_value=True),
++            patch.object(
++                npu_gate, "get_parallel", return_value=SimpleNamespace(moe_ep_rank=0)
++            ),
++            patch("sgl_kernel_npu.operators.moe.bf16_mega_gate", gate, create=True),
++        ):
++            for scale_in_topk, expected_sum in ((False, 1.0), (True, 2.5)):
++                moe.routed_scaling_factor_fused_in_topk = scale_in_topk
++                routing = npu_gate.try_mega_gate(moe, hidden, None, None)
++                self.assertEqual(routing.topk_ids.data_ptr(), slots[0].data_ptr())
++                self.assertEqual(routing.topk_weights.data_ptr(), slots[1].data_ptr())
++                torch.testing.assert_close(
++                    routing.topk_weights.sum(1), torch.full((2,), expected_sum)
++                )
++
++
+ class TestFusedTopkSqrtSoftplus(CustomTestCase):
+     def test_scaling_and_bias_are_forwarded(self):
+         weights, ids, aux = _softmax_result()
